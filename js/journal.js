@@ -134,7 +134,7 @@ export async function rendreJournal() {
     }
     ul.append(carte(f, ouvrirFiche));
   }
-  if (!ul.children.length) ul.innerHTML = '<p class="aide">Aucune intervention. Touche « Nouvelle intervention » après ta nuit de travail.</p>';
+  if (!ul.children.length) ul.innerHTML = '<p class="aide">Aucune intervention.</p>';
 }
 
 // ---------- Sauvegarde ----------
@@ -256,17 +256,17 @@ function initRapport() {
   $("#rapport-partager").onclick = async () => {
     const texte = await texteAPartager();
     try { await navigator.share({ title: `Rapport du ${$("#rapport-date").value}`, text: texte }); }
-    catch { await navigator.clipboard?.writeText(texte); $("#rapport-etat").textContent = "Partage indisponible : texte copié."; }
+    catch { await navigator.clipboard?.writeText(texte); $("#rapport-etat").textContent = "Texte copié."; }
   };
   $("#rapport-copier").onclick = async () => {
     await navigator.clipboard.writeText(await texteAPartager());
-    $("#rapport-etat").textContent = "✓ Texte copié.";
+    $("#rapport-etat").textContent = "✓ Copié.";
   };
   $("#rapport-pdf").onclick = async () => { await majRapport(); window.print(); };
   $("#rapport-agent").onclick = async () => {
     const brut = await majRapport();
     const etat = $("#rapport-etat");
-    etat.textContent = "🧠 L'agent local rédige le rapport…";
+    etat.textContent = "🧠 Rédaction…";
     try {
       const propre = await generer([
         { role: "system", content: CONSIGNES_RAPPORT },
@@ -274,9 +274,9 @@ function initRapport() {
       ], (t) => ($("#rapport-apercu").textContent = t), 1200);
       $("#rapport-apercu").textContent = propre;
       texteFinal = propre;
-      etat.textContent = "✓ Rapport mis en forme. Tu peux le partager ou le copier.";
+      etat.textContent = "✓ Prêt.";
     } catch (err) {
-      etat.textContent = `✗ Agent local indisponible (${err.message}).`;
+      etat.textContent = "✗ Agent indisponible.";
     }
   };
 }

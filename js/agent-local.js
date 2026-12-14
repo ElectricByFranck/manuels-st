@@ -5,9 +5,9 @@ import { extrait, rechercher } from "./recherche.js";
 
 // Modèles proposés (testés pour tenir dans la mémoire d'un iPhone 15 Pro / Pro Max).
 export const MODELES = {
-  leger: { id: "Qwen3-0.6B-q4f16_1-MLC", nom: "Léger · Qwen3 0,6B · rapide, peu précis" },
-  equilibre: { id: "Qwen3-1.7B-q4f16_1-MLC", nom: "Équilibré · Qwen3 1,7B · si « Précis » manque de mémoire" },
-  precis: { id: "Qwen3-4B-q4f16_1-MLC", nom: "Précis · Qwen3 4B · recommandé sur iPhone 15 Pro" },
+  leger: { id: "Qwen3-0.6B-q4f16_1-MLC", nom: "Léger (0,6B)" },
+  equilibre: { id: "Qwen3-1.7B-q4f16_1-MLC", nom: "Équilibré (1,7B)" },
+  precis: { id: "Qwen3-4B-q4f16_1-MLC", nom: "Précis (4B) ⭐" },
 };
 const NB_EXTRAITS = 4;      // le modèle a une mémoire de travail limitée (4 096 jetons)
 const TAILLE_EXTRAIT = 700; // caractères par extrait

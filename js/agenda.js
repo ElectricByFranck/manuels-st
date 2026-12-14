@@ -135,7 +135,7 @@ async function rendreMois() {
   zone.innerHTML = "";
   zone.append(titreJour(jourChoisi, auj));
   const choisis = evs.filter((e) => e.date === jourChoisi);
-  if (!choisis.length) { const p = document.createElement("p"); p.className = "vide"; p.textContent = "Rien de prévu. Utilise ＋ en haut pour ajouter à ce jour."; zone.append(p); }
+  if (!choisis.length) { const p = document.createElement("p"); p.className = "vide"; p.textContent = "—"; zone.append(p); }
   for (const ev of choisis) zone.append(boutonEvenement(ev));
 }
 

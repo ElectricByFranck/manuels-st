@@ -25,6 +25,27 @@ function majReseau() { $("#reseau").hidden = navigator.onLine; }
 addEventListener("online", majReseau);
 addEventListener("offline", majReseau);
 
+// ---------- Écran allumé pendant les tâches longues ----------
+// iOS suspend l'app quand l'écran se verrouille : un téléchargement ou un import s'arrête.
+// Pendant ces tâches, on empêche la mise en veille (Screen Wake Lock).
+let verrouEcran = null, tachesLongues = 0;
+async function garderEcranAllume() {
+  if (verrouEcran || !("wakeLock" in navigator)) return;
+  try {
+    verrouEcran = await navigator.wakeLock.request("screen");
+    verrouEcran.addEventListener("release", () => { verrouEcran = null; });
+  } catch { /* refusé (mode économie d'énergie…) : le message à l'écran le rappelle */ }
+}
+async function debutTacheLongue() { tachesLongues++; await garderEcranAllume(); }
+async function finTacheLongue() {
+  tachesLongues = Math.max(0, tachesLongues - 1);
+  if (!tachesLongues) { await verrouEcran?.release().catch(() => {}); verrouEcran = null; }
+}
+// iOS relâche le verrou si l'app passe en arrière-plan : on le reprend au retour.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && tachesLongues) garderEcranAllume();
+});
+
 // ---------- Visionneuse de page (pdf.js, hors ligne) ----------
 const vue = { doc: null, nom: null, page: 1, zoom: 1 };
 
@@ -143,8 +164,7 @@ $("#question").addEventListener("input", (e) => {
 async function rechercheLocale(question) {
   const pages = await recherche.rechercher([question], 8);
   return {
-    texte: (pages.length ? "Pages les plus pertinentes dans tes manuels :" : "Aucune page trouvée dans les manuels du téléphone.") +
-      "\n(Active l'agent local dans ⚙️ Réglages pour obtenir une réponse rédigée.)",
+    texte: pages.length ? "Pages trouvées :" : "Aucune page trouvée.",
     sources: pages.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: recherche.extrait(p.texte, [question]) })),
     horsLigne: true,
     question,
@@ -173,7 +193,7 @@ $("#form-question").addEventListener("submit", async (e) => {
   } catch (err) {
     console.error(err);
     rep = await rechercheLocale(question);
-    rep.texte = `Agent local indisponible (${err?.message || err}). ` + rep.texte;
+    rep.texte = "Agent indisponible. " + rep.texte;
   }
   rep.date = Date.now();
   rep.question = question;
@@ -190,6 +210,8 @@ $("#fichiers").addEventListener("change", async (e) => {
   e.target.value = "";
   const etat = $("#import-etat");
   etat.innerHTML = "";
+  if (!fichiers.length) return;
+  await debutTacheLongue();
   for (const f of fichiers) {
     const ligne = document.createElement("div");
     ligne.innerHTML = `${echapper(f.name)} <progress max="100" value="0"></progress>`;
@@ -211,6 +233,7 @@ $("#fichiers").addEventListener("change", async (e) => {
       ligne.textContent = `✗ ${f.name} : lecture impossible (${err.message})`;
     }
   }
+  await finTacheLongue();
   rendreManuels();
 });
 
@@ -241,7 +264,7 @@ async function rendreManuels() {
     li.append(nom, suppr);
     ul.append(li);
   }
-  if (!ul.children.length) ul.innerHTML = `<li class="aide">${manuels.length ? "Aucun résultat." : "Aucun manuel. Touche « Importer des PDF »."}</li>`;
+  if (!ul.children.length) ul.innerHTML = `<li class="aide">${manuels.length ? "Aucun résultat." : "Aucun manuel."}</li>`;
   if (navigator.storage?.estimate) {
     const { usage } = await navigator.storage.estimate();
     $("#stockage").textContent = `${manuels.length} manuel(s) · ${taille(usage || 0)} utilisés sur le téléphone`;
@@ -266,13 +289,13 @@ async function majAgentReglages() {
   select.value = await agent.modeleChoisi();
   const etat = $("#etat-agent");
   if (!agent.webgpuDisponible()) {
-    etat.textContent = "⚠ WebGPU indisponible sur ce navigateur : mets l'iPhone à jour (iOS 26 ou plus récent).";
+    etat.textContent = "⚠ Mets l'iPhone à jour (iOS 26+).";
     $("#activer-agent").disabled = true;
     return;
   }
   const actif = await agent.agentActif();
   etat.className = actif ? "ok" : "aide";
-  etat.textContent = actif ? "✓ Agent local activé : il répond à tes questions, même sans réseau." : "Agent local non activé.";
+  etat.textContent = actif ? "✓ Agent activé." : "Non activé.";
   $("#activer-agent").textContent = actif ? "Recharger le modèle" : "Télécharger et activer";
   $("#supprimer-modele").hidden = !actif;
   $("#rapport-agent").hidden = !actif;
@@ -291,6 +314,7 @@ $("#activer-agent").onclick = async () => {
   barre.hidden = false;
   etat.className = "aide";
   $("#activer-agent").disabled = true;
+  await debutTacheLongue();
   try {
     await navigator.storage?.persist?.();
     let choisi = cle;
@@ -299,7 +323,7 @@ $("#activer-agent").onclick = async () => {
     } catch (err) {
       if (choisi !== "precis" || !/memory|mémoire|oom|device lost|allocation/i.test(String(err?.message || err))) throw err;
       // Pas assez de mémoire pour le 4B : on passe automatiquement au modèle 1,7B.
-      etat.textContent = "Mémoire insuffisante pour « Précis » : passage au modèle « Équilibré »…";
+      etat.textContent = "Mémoire insuffisante : passage à « Équilibré »…";
       choisi = "equilibre";
       await agent.supprimer("precis").catch(() => {});
       await agent.charger(choisi, (texte, p) => { barre.value = p; etat.textContent = texte; });
@@ -309,11 +333,13 @@ $("#activer-agent").onclick = async () => {
   } catch (err) {
     console.error(err);
     etat.className = "ko";
-    etat.textContent = `✗ Échec : ${err?.message || err || "téléchargement impossible"}. Vérifie le réseau, ferme les autres apps, ou essaie un modèle plus petit.`;
+    etat.textContent = "✗ Interrompu. Touche à nouveau pour reprendre.";
     barre.hidden = true;
     $("#activer-agent").disabled = false;
+    await finTacheLongue();
     return;
   }
+  await finTacheLongue();
   barre.hidden = true;
   $("#activer-agent").disabled = false;
   majAgentReglages();

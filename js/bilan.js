@@ -69,7 +69,7 @@ export async function bilanTexte(du, au, tech) {
 
   const atouts = fiches.filter((f) => f.atout);
   L.push("", "⭐ FAITS MARQUANTS");
-  if (!atouts.length) L.push("- (aucune intervention marquée ⭐ : coche « À mettre en avant » dans tes fiches)");
+  if (!atouts.length) L.push("- (aucune intervention marquée ⭐ : coche ⭐ dans tes fiches)");
   for (const f of atouts) {
     L.push(`- ${dateCourte(f.date)}${f.wo ? " · WO " + f.wo : ""} · ${f.equipement || ""}${f.site ? " (" + f.site + ")" : ""}`);
     if (f.demande) L.push(`  Requête : ${f.demande}`);
@@ -128,7 +128,7 @@ export function initBilan() {
     $("#bilan-etat").textContent = "✓ Copié.";
   };
   $("#bilan-agent").onclick = async () => {
-    $("#bilan-etat").textContent = "🧠 L'agent local rédige ton auto-évaluation… (peut prendre une minute)";
+    $("#bilan-etat").textContent = "🧠 Rédaction…";
     try {
       texteCourant = await generer([
         { role: "system", content: CONSIGNES_EVALUATION },
@@ -136,9 +136,9 @@ export function initBilan() {
       ], (t) => ($("#bilan-apercu").textContent = t), 1500);
       $("#bilan-apercu").textContent = texteCourant;
       versImpression(texteCourant);
-      $("#bilan-etat").textContent = "✓ Auto-évaluation rédigée. Relis-la, puis partage-la ou enregistre-la en PDF.";
+      $("#bilan-etat").textContent = "✓ Prêt. Relis avant d'envoyer.";
     } catch (err) {
-      $("#bilan-etat").textContent = `✗ Agent local indisponible (${err?.message || err}).`;
+      $("#bilan-etat").textContent = "✗ Agent indisponible.";
     }
   };
 }
