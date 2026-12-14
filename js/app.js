@@ -180,9 +180,12 @@ $("#form-question").addEventListener("submit", async (e) => {
   bulle("moi", question);
   const attente = bulle("attente", "…");
   let rep, notes = [];
+  const conversation = agent.estConversation(question);
   try {
-    notes = await notesLiees(question);
-    if (await agent.agentActif()) {
+    if (!conversation) notes = await notesLiees(question);
+    if (conversation && !(await agent.agentActif())) {
+      rep = { texte: "Bonjour 👋 Pose ta question sur un équipement.", sources: [] };
+    } else if (await agent.agentActif()) {
       rep = await agent.repondreLocal(question, notes,
         (msg) => { if (msg) attente.textContent = msg; },
         (texte) => { attente.className = "bulle"; attente.textContent = texte; });
@@ -196,7 +199,7 @@ $("#form-question").addEventListener("submit", async (e) => {
     rep.texte = "Agent indisponible. " + rep.texte;
   }
   rep.date = Date.now();
-  rep.question = question;
+  if (!conversation) rep.question = question; // pas de « Noter une intervention » sous un bonjour
   rep.notes = notes;
   attente.remove();
   bulle("", rendreReponse(rep));

@@ -86,15 +86,41 @@ export async function generer(messages, ecrire = () => {}, maxTokens = 600) {
   return nettoyer(texte);
 }
 
+// Politesse et petite conversation : pas de recherche dans les manuels.
+const CONSIGNES_DISCUSSION = `Tu es l'assistant d'un technicien signalisation et télécommunications ferroviaires.
+Réponds en français, chaleureusement et en une ou deux phrases maximum.
+Si on te pose une question technique, ne donne AUCUNE valeur ni procédure de mémoire :
+dis que tu réponds à partir des manuels importés et invite à reformuler avec le nom de l'équipement.`;
+
+const POLITESSE = /^(bonjour|bonsoir|salut|allo|allô|coucou|hello|hi|hey|yo|merci|thanks|thank you|ok|okay|d'accord|super|parfait|bravo|bonne (nuit|soirée|journée)|au revoir|bye|à plus|ça va|ca va|comment (ça|ca) va|comment vas-tu|qui es-tu|tu es qui|t'es qui|que sais-tu faire|tu fais quoi|aide|help)\b/i;
+
+export function estConversation(question) {
+  const q = question.trim().toLowerCase().replace(/[!?.,;:…]+/g, " ").trim();
+  return POLITESSE.test(q) && q.split(/\s+/).length <= 8;
+}
+
+async function discuter(question, ecrire) {
+  const texte = await generer([
+    { role: "system", content: CONSIGNES_DISCUSSION },
+    { role: "user", content: question },
+  ], ecrire, 120);
+  return { texte, sources: [] };
+}
+
 /** Réponse à une question : recherche locale + rédaction par l'agent. */
 export async function repondreLocal(question, notes = [], etape = () => {}, ecrire = () => {}) {
-  etape("Recherche dans les manuels du téléphone…");
+  if (estConversation(question)) {
+    etape("…");
+    return discuter(question, (t) => { etape(null); ecrire(t); });
+  }
+  etape("Recherche dans les manuels…");
   const pages = await rechercher([question], NB_EXTRAITS);
   const sources = pages.map((p, i) => ({
     num: i + 1, manuel: p.manuel, page: p.page, extrait: extrait(p.texte, [question], TAILLE_EXTRAIT),
   }));
   if (!sources.length && !notes.length) {
-    return { texte: "Aucune page correspondante dans les manuels du téléphone.", sources: [] };
+    // Rien dans les manuels : l'agent répond quand même, sans inventer de valeur technique.
+    return discuter(question, (t) => { etape(null); ecrire(t); });
   }
   const blocs = sources.map((s) => `[${s.num}] ${s.manuel}, page ${s.page} :\n${s.extrait}`);
   const blocNotes = notes.length
