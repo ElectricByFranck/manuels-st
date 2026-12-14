@@ -33,9 +33,9 @@ iOS n'installe une web app qu'à partir d'une adresse `https://`. On utilise **G
 ## 3. Activer l'agent IA local (une seule fois, en Wi-Fi)
 
 Onglet **⚙️ Réglages**, section **🧠 Agent IA local** :
-1. Laisse **« Précis · Qwen3 4B »**, le plus capable qui tienne dans un iPhone 15 Pro Max.
-2. Touche **Télécharger et activer**. Le téléchargement fait environ 2 à 3 Go et prend quelques minutes en Wi-Fi. Garde l'app ouverte : l'écran reste allumé tout seul. Si c'est interrompu, touche à nouveau le bouton pour reprendre.
-3. Si la mémoire manque, l'app passe toute seule au modèle **« Équilibré »** (1,7B).
+1. Laisse **« Équilibré (1,7B) »** (environ 1 Go). « Léger (0,6B) » existe si l’iPhone manque de mémoire.
+2. Touche **Télécharger et activer**. Le téléchargement prend quelques minutes en Wi-Fi. Garde l'app ouverte : l'écran reste allumé tout seul. Si c'est interrompu, touche à nouveau le bouton pour reprendre.
+3. Si un modèle fait planter l’app, elle passe toute seule au modèle plus petit à la réouverture (message dans ⚙️ Réglages).
 
 L'agent est moins fort qu'une IA en ligne. Il répond **uniquement** à partir des extraits de tes manuels, mais vérifie toujours la page citée avant d'appliquer une valeur.
 
