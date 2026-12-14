@@ -5,6 +5,7 @@ import * as recherche from "./recherche.js";
 import * as agent from "./agent-local.js";
 import { initAgenda, rendreAgenda } from "./agenda.js";
 import { initBilan } from "./bilan.js";
+import { initApparence } from "./apparence.js";
 import { carte, initJournal, notesLiees, ouvrirFiche, rendreJournal } from "./journal.js";
 
 const $ = (s) => document.querySelector(s);
@@ -329,6 +330,7 @@ $("#supprimer-modele").onclick = async () => {
 initJournal();
 initAgenda();
 initBilan();
+initApparence();
 majAgentReglages().catch(console.error);
 majReseau();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
