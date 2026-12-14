@@ -77,12 +77,22 @@ Si iOS manque de stockage, il peut effacer la copie hors ligne de l'app : elle n
 ### 💬 Questions
 Tape ou dicte (🎤 du clavier). L'agent répond en **citant le contenu des manuels** entre guillemets, avec la traduction si le manuel est en anglais. Les **RÉFÉRENCES** viennent ensuite : touche-en une pour ouvrir **la page exacte** du manuel (◀ ▶ pour tourner les pages, ＋ － pour zoomer). Tes notes d'interventions passées sur le même problème s'affichent en haut.
 
-### 📓 Journal
-- **＋ Nouvelle intervention** : date, **n° de work order**, **requête du superviseur**, site, équipement, problème, **solution / étapes réalisées**, statut (✅ résolu, 🔁 à suivre, 📦 pièce), **⭐ à mettre en avant pour l'évaluation**, et 📝 notes pour la prochaine fois.
-- **Déjà vu** : en tapant l'équipement ou le problème, l'app te montre tes interventions précédentes et tes notes.
-- Recherche par WO, équipement, site ou code défaut, avec des filtres par statut.
-- **📄 Rapport du jour** : toutes les interventions d'une date, à **enregistrer en PDF** (Imprimer, puis Partager, puis Enregistrer dans Fichiers), copier, partager, ou mettre en forme par l'agent local.
-- **📊 Bilan évaluation** : mi-année, 2e semestre, année complète ou période libre. Tu y trouves le nombre d'interventions, le taux de résolution, les work orders, les heures de travail et de formation, les équipements et problèmes récurrents, les ⭐ faits marquants, les rendez-vous, et les points en suspens. Le bouton **🧠 Rédiger mon auto-évaluation** demande à l'agent local d'en faire un texte prêt pour ton évaluation, à relire.
+## Menu
+Touche le bouton en haut à droite (ex. « 📓 Journal ▾ ») pour changer de section.
+
+### 📓 Journal (ta journée)
+- La **feuille du jour** s’ouvre directement (avant 7 h : la nuit de la veille). ◀ ▶ pour changer de jour, touche la date pour revenir à aujourd’hui.
+- **Quart** : ☀️ Jour, 🌆 Soir ou 🌙 Nuit.
+- **✅ Routine** : touche la case pour cocher (l’heure est notée). Touche le **nom** de la tâche pour les détails : heure, ✅ RAS / ⚠️ Anomalie, observations, ou **＋ Work order lié**. « Modifier » pour changer la liste des tâches.
+- **🔧 Work orders** du jour : **＋ Work order** (n° WO, requête, site, équipement, problème, solution, statut, ⭐ évaluation).
+- **📝 Notes du quart** : enregistrées automatiquement.
+- Les **jours passés** se modifient de la même façon.
+- **📄 Rapport** : routine, work orders et notes du quart, à partager ou enregistrer en PDF. **📊 Bilan** : mi-année / fin d’année.
+- **🗂️ Historique** : recherche par WO, équipement, site, code défaut.
+
+### 📌 Notes
+- **Notes** : infos utiles au quotidien (contacts, procédures, rappels).
+- **🔒 Notes protégées** (mots de passe) : chiffrées avec un code que tu choisis. À la création, choisis aussi **2 questions de sécurité**. **Code oublié ?** → réponds aux 2 questions → nouveau code. Elles se reverrouillent dès que tu quittes la section ou l’app. ⚠ Choisis des réponses que personne d’autre ne connaît.
 
 ### 📅 Agenda
 - **📅 Mois** (par défaut) : un vrai calendrier. Chaque jour affiche ses événements en couleur (🦺 travail, 🎓 école, ⭐ RDV) avec leur heure, et aujourd'hui est mis en évidence. Touche un jour pour voir son détail en dessous. ◀ ▶ pour changer de mois, touche le titre pour revenir à aujourd'hui.
@@ -103,7 +113,7 @@ Tape ou dicte (🎤 du clavier). L'agent répond en **citant le contenu des manu
 
 ## À savoir
 
-- **Sauvegarde régulièrement ton journal et ton agenda** (⚙️ Réglages, puis **⬆️ Sauvegarder**, à ranger dans Fichiers). Un seul fichier `sauvegarde-manuels-st-<date>.json` contient tes interventions, ton agenda (horaires répétés et jours annulés compris) et ton nom de technicien. Les anciennes sauvegardes du journal seul se restaurent toujours.
+- **Sauvegarde régulièrement** (journal, journées, routine, notes, agenda) (⚙️ Réglages, puis **⬆️ Sauvegarder**, à ranger dans Fichiers). Un seul fichier `sauvegarde-manuels-st-<date>.json` contient tes interventions, ton agenda (horaires répétés et jours annulés compris) et ton nom de technicien. Les anciennes sauvegardes du journal seul se restaurent toujours.
 - **Garde une copie de tes PDF** : ils ne sont pas dans la sauvegarde. Si tu supprimes l'icône de l'app, iOS efface tout ce qu'elle contient.
 - **Mises à jour de l'app** : remplace les fichiers sur GitHub. L'app se met à jour à la prochaine ouverture avec du réseau, sans toucher à tes données. Si tu as coupé le site (section 5), republie-le d'abord.
 - **Ne mets jamais dans le dépôt GitHub** un manuel PDF, un fichier de sauvegarde ou un rapport : seuls les fichiers de l'app doivent y être.

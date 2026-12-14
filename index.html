@@ -23,7 +23,9 @@
   <header>
     <h1>S&amp;C ElectricByFranck</h1>
     <span id="reseau" class="hors-ligne" hidden>Hors ligne</span>
+    <button id="menu-bouton" aria-haspopup="true" aria-expanded="false">💬 Questions ▾</button>
   </header>
+  <div id="voile-menu" hidden></div>
 
   <!-- Questions -->
   <section id="vue-questions" class="vue">
@@ -49,11 +51,40 @@
 
   <!-- Journal -->
   <section id="vue-journal" class="vue" hidden>
-    <button id="nouvelle-fiche" class="pleine">＋ Nouvelle intervention</button>
-    <div class="deux">
-      <button id="ouvrir-rapport" class="secondaire">📄 Rapport du jour</button>
-      <button id="ouvrir-bilan" class="secondaire">📊 Bilan évaluation</button>
+    <!-- Feuille de journée -->
+    <div class="nav-semaine">
+      <button id="jour-prec" class="secondaire">◀</button>
+      <button id="jour-titre" class="lien-titre"></button>
+      <button id="jour-suiv" class="secondaire">▶</button>
     </div>
+    <div id="jour-quart" class="trois">
+      <button data-quart="jour">☀️ Jour</button>
+      <button data-quart="soir">🌆 Soir</button>
+      <button data-quart="nuit">🌙 Nuit</button>
+    </div>
+    <h3 class="titre-section">✅ Routine <span id="routine-compte"></span>
+      <button id="routine-modifier" class="lien">Modifier</button></h3>
+    <div id="routine-liste"></div>
+    <div id="routine-edition" hidden>
+      <div id="routine-taches"></div>
+      <div class="ajout-tache">
+        <input id="routine-nouvelle" placeholder="Nouvelle tâche">
+        <button id="routine-ajouter">＋</button>
+      </div>
+      <button id="routine-terminer" class="secondaire pleine">Terminé</button>
+    </div>
+    <h3 class="titre-section">🔧 Work orders</h3>
+    <div id="jour-wo"></div>
+    <button id="nouvelle-fiche" class="pleine">＋ Work order</button>
+    <h3 class="titre-section">📝 Notes du quart</h3>
+    <textarea id="jour-notes" rows="3"></textarea>
+    <div class="deux">
+      <button id="ouvrir-rapport" class="secondaire">📄 Rapport</button>
+      <button id="ouvrir-bilan" class="secondaire">📊 Bilan</button>
+    </div>
+
+    <!-- Historique -->
+    <h3 class="titre-section">🗂️ Historique</h3>
     <input id="filtre-journal" type="search" placeholder="Chercher">
     <div id="filtres-statut">
       <button data-statut="" class="actif">Toutes</button>
@@ -83,6 +114,48 @@
     <p id="semaine-resume" class="aide"></p>
     <div id="grille-mois" hidden></div>
     <div id="liste-agenda"></div>
+  </section>
+
+  <!-- Notes -->
+  <section id="vue-notes" class="vue" hidden>
+    <button id="note-nouvelle" class="pleine">＋ Note</button>
+    <div id="liste-notes"></div>
+
+    <h3 class="titre-section">🔒 Notes protégées</h3>
+    <div id="coffre-ferme">
+      <!-- 1re fois : code + 2 questions de sécurité -->
+      <div id="coffre-creation" class="pile">
+        <input id="creation-code" type="password" autocomplete="off" placeholder="Choisis un code">
+        <input id="creation-code2" type="password" autocomplete="off" placeholder="Confirme le code">
+        <p class="aide">Questions de sécurité (si tu oublies le code) :</p>
+        <select id="creation-q1"></select>
+        <input id="creation-r1" autocomplete="off" placeholder="Réponse 1">
+        <select id="creation-q2"></select>
+        <input id="creation-r2" autocomplete="off" placeholder="Réponse 2">
+        <button id="creation-valider" class="pleine">Créer</button>
+      </div>
+      <!-- Ouverture -->
+      <div id="coffre-connexion" class="pile" hidden>
+        <input id="coffre-code" type="password" autocomplete="off" placeholder="Code">
+        <button id="coffre-ouvrir" class="pleine">Ouvrir</button>
+        <button id="coffre-oublie" class="lien">Code oublié ?</button>
+      </div>
+      <!-- Récupération -->
+      <div id="coffre-recuperation" class="pile" hidden>
+        <label><span id="recup-q1"></span><input id="recup-r1" autocomplete="off"></label>
+        <label><span id="recup-q2"></span><input id="recup-r2" autocomplete="off"></label>
+        <input id="recup-code" type="password" autocomplete="off" placeholder="Nouveau code">
+        <input id="recup-code2" type="password" autocomplete="off" placeholder="Confirme le nouveau code">
+        <button id="recup-valider" class="pleine">Récupérer</button>
+        <button id="recup-annuler" class="secondaire">Annuler</button>
+      </div>
+      <p id="coffre-etat" class="ko"></p>
+    </div>
+    <div id="coffre-ouvert" hidden>
+      <button id="coffre-nouvelle" class="pleine">＋ Note protégée</button>
+      <div id="liste-coffre"></div>
+      <button id="coffre-verrouiller" class="secondaire pleine">🔒 Verrouiller</button>
+    </div>
   </section>
 
   <!-- Réglages -->
@@ -121,11 +194,12 @@
     <button id="effacer-historique" class="secondaire">Effacer l'historique des questions</button>
   </section>
 
-  <nav id="onglets">
+  <nav id="onglets" hidden>
     <button data-vue="questions" class="actif">💬 Questions</button>
     <button data-vue="journal">📓 Journal</button>
     <button data-vue="agenda">📅 Agenda</button>
     <button data-vue="manuels">📚 Manuels</button>
+    <button data-vue="notes">📌 Notes</button>
     <button data-vue="reglages">⚙️ Réglages</button>
   </nav>
 
@@ -196,6 +270,47 @@
         <button type="button" id="evenement-calendrier" class="secondaire">📲 Calendrier iPhone</button>
         <button type="button" id="evenement-occurrence" class="secondaire">Annuler seulement ce jour-là</button>
         <button type="button" id="evenement-supprimer" class="secondaire danger">Supprimer</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Éditeur de note -->
+  <div id="note-feuille" class="feuille" hidden>
+    <form id="form-note">
+      <div class="barre">
+        <button type="button" id="note-annuler" class="secondaire">Annuler</button>
+        <span id="note-entete"></span>
+        <button type="submit">Enregistrer</button>
+      </div>
+      <div class="champs">
+        <label>Titre<input id="note-titre" autocomplete="off"></label>
+        <label>Texte<textarea id="note-texte" rows="12" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></label>
+        <button type="button" id="note-supprimer" class="secondaire danger">Supprimer</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Détail d'une tâche de routine -->
+  <div id="tache-feuille" class="feuille" hidden>
+    <form id="form-tache">
+      <div class="barre">
+        <button type="button" id="tache-annuler" class="secondaire">Annuler</button>
+        <span id="tache-titre"></span>
+        <button type="submit">Enregistrer</button>
+      </div>
+      <div class="champs">
+        <p id="tache-jour" class="aide"></p>
+        <label class="case"><input name="faite" type="checkbox"> Fait</label>
+        <div class="deux">
+          <label>Heure<input name="heure" type="time"></label>
+          <label>Résultat<select name="resultat">
+            <option value="">—</option>
+            <option value="ok">✅ RAS</option>
+            <option value="anomalie">⚠️ Anomalie</option>
+          </select></label>
+        </div>
+        <label>Observations<textarea name="notes" rows="5"></textarea></label>
+        <button type="button" id="tache-wo" class="secondaire">＋ Work order lié</button>
       </div>
     </form>
   </div>

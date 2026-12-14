@@ -4,8 +4,9 @@
   --police:-apple-system, system-ui, sans-serif; }
 [hidden] { display:none !important; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { overflow-x:hidden; max-width:100%; }
 body { margin:0; font-size:calc(17px * var(--echelle)); line-height:1.45; font-family:var(--police); background:var(--fond); color:var(--texte);
-  padding-top:env(safe-area-inset-top); padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
+  padding-top:env(safe-area-inset-top); padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
 header { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between;
   padding:10px 16px; background:var(--fond); border-bottom:1px solid var(--ligne); }
 h1 { font-size:calc(18px * var(--echelle)); margin:0; }
@@ -32,7 +33,7 @@ button.secondaire { background:var(--bord); color:var(--texte); }
 .source { display:block; width:100%; text-align:left; background:var(--carte2); color:var(--texte); font-weight:400; margin-top:8px; padding:10px; }
 .source b { color:var(--accent); display:block; font-size:calc(13px * var(--echelle)); margin-top:4px; }
 .source q { color:var(--texte); display:block; font-size:calc(15px * var(--echelle)); }
-#form-question { position:fixed; left:0; right:0; bottom:calc(56px + env(safe-area-inset-bottom)); display:flex; gap:8px;
+#form-question { position:fixed; left:0; right:0; bottom:0; padding-bottom:calc(8px + env(safe-area-inset-bottom)) !important; display:flex; gap:8px;
   padding:8px 12px; background:var(--fond); border-top:1px solid var(--ligne); }
 #form-question textarea { resize:none; max-height:120px; }
 #import-etat { font-size:calc(15px * var(--echelle)); margin:8px 0; }
@@ -42,10 +43,16 @@ progress { width:100%; accent-color:var(--accent); }
 #liste-manuels .nom { flex:1; background:none; color:var(--texte); text-align:left; font-weight:400; padding:0; overflow-wrap:anywhere; }
 #liste-manuels .nom small { color:var(--pale); display:block; }
 #liste-manuels .suppr { background:none; padding:8px 4px; }
-nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:var(--nav); border-top:1px solid var(--ligne);
-  padding-bottom:env(safe-area-inset-bottom); z-index:3; }
-nav button { flex:1; background:none; color:var(--pale); border-radius:0; padding:14px 2px; font-size:calc(13px * var(--echelle)); white-space:nowrap; }
-nav button.actif { color:var(--accent); }
+/* Menu déroulant ☰ (remplace la barre du bas, trop large pour l'iPhone) */
+header h1 { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+header { gap:8px; }
+#menu-bouton { flex:none; background:var(--carte); color:var(--texte); border:1px solid var(--bord); padding:8px 12px; font-size:calc(15px * var(--echelle)); white-space:nowrap; }
+#voile-menu { position:fixed; inset:0; z-index:19; background:rgba(0,0,0,.35); }
+nav#onglets { position:fixed; right:10px; z-index:20; display:flex; flex-direction:column; gap:2px; min-width:230px; max-width:calc(100vw - 20px);
+  background:var(--carte); border:1px solid var(--bord); border-radius:14px; padding:6px; box-shadow:0 10px 30px rgba(0,0,0,.45); }
+nav#onglets[hidden] { display:none !important; }
+nav#onglets button { text-align:left; background:none; color:var(--texte); padding:14px 16px; border-radius:10px; font-size:calc(17px * var(--echelle)); font-weight:500; }
+nav#onglets button.actif { background:var(--accent); color:var(--sur-accent); }
 #visionneuse { position:fixed; inset:0; z-index:10; background:#2a2f36; display:flex; flex-direction:column;
   padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
 #visionneuse .barre { display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--fond); }
@@ -155,3 +162,41 @@ label.case input { width:24px; height:24px; accent-color:var(--accent); }
   white-space:nowrap; overflow:hidden; text-overflow:clip; color:#111; }
 .puce.travail { background:var(--accent); color:var(--sur-accent); } .puce.ecole { background:#5aa9ff; } .puce.rdv { background:#e05d9c; color:#fff; }
 .case-jour .plus { font-size:calc(10px * var(--echelle)); color:var(--pale); }
+/* ---------- Journal : feuille de journée ---------- */
+.titre-section { display:flex; align-items:center; gap:8px; font-size:calc(15px * var(--echelle)); margin:16px 0 6px; }
+.titre-section .lien { margin-left:auto; padding:0; }
+#routine-compte { color:var(--pale); font-weight:400; }
+#jour-quart { margin:8px 0 0; }
+#jour-quart button { background:var(--carte); color:var(--pale); }
+#jour-quart button.actif { background:var(--accent); color:var(--sur-accent); }
+.tache { display:flex; align-items:center; gap:12px; width:100%; background:var(--carte); color:var(--texte); font-weight:400;
+  text-align:left; padding:12px; margin:4px 0; border-radius:12px; }
+.tache .case { width:26px; height:26px; flex:none; border-radius:8px; border:2px solid var(--bord); display:grid; place-items:center; font-size:16px; }
+.tache.faite .case { background:var(--ok); border-color:var(--ok); color:#111; }
+.tache.faite .nom { color:var(--pale); text-decoration:line-through; }
+.edition-tache { display:flex; align-items:center; gap:8px; margin:4px 0; }
+.edition-tache span { flex:1; background:var(--carte); border-radius:12px; padding:10px 12px; }
+.edition-tache button { padding:8px 12px; }
+.ajout-tache { display:flex; gap:8px; margin:8px 0; }
+#jour-wo .aide { margin:4px 0; }
+#jour-notes { resize:vertical; }
+
+/* ---------- Tient dans l'écran de l'iPhone ---------- */
+/* Champs à 16 px minimum : sinon iOS zoome au toucher et l'écran glisse de gauche à droite. */
+input, textarea, select { font-size:max(16px, calc(17px * var(--echelle))) !important; }
+.deux > *, .trois > *, .nav-semaine > * { min-width:0; }
+img, canvas, pre, .apercu { max-width:100%; }
+/* Tâche de routine : case à cocher + nom (ouvre le détail) */
+.tache { padding:0; overflow:hidden; }
+.tache .cocher { background:none; padding:12px; display:grid; place-items:center; flex:none; }
+.tache .ouvrir { flex:1; min-width:0; background:none; color:inherit; font-weight:400; text-align:left; padding:12px 12px 12px 0; }
+.tache .ouvrir small { display:block; color:var(--pale); font-size:calc(13px * var(--echelle)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tache.anomalie { box-shadow:inset 4px 0 0 var(--ko); }
+/* Notes */
+#vue-notes .fiche b { display:block; }
+#coffre-ferme { display:grid; gap:8px; }
+#coffre-etat:empty { display:none; }
+#note-texte { font-family:ui-monospace, Menlo, monospace; }
+.pile { display:grid; gap:8px; }
+.pile label { display:grid; gap:4px; color:var(--pale); font-size:calc(14px * var(--echelle)); }
+.pile .aide { margin:6px 0 0; }
