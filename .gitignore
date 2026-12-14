@@ -1,0 +1,9 @@
+# Jamais de manuels ni de fichiers perso sur GitHub
+*.pdf
+manuels-pdf/
+*.zip
+*.docx
+*.xlsx
+sauvegarde*.json
+.DS_Store
+Thumbs.db
