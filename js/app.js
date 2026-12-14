@@ -6,6 +6,7 @@ import * as agent from "./agent-local.js";
 import { initAgenda, rendreAgenda } from "./agenda.js";
 import { initBilan } from "./bilan.js";
 import { initApparence } from "./apparence.js";
+import { initNotes, rendreNotes, verrouiller } from "./notes.js";
 import { carte, initJournal, notesLiees, ouvrirFiche, rendreJournal } from "./journal.js";
 
 const $ = (s) => document.querySelector(s);
@@ -14,12 +15,33 @@ const CLE_HISTORIQUE = "historique-v1";
 // ---------- Navigation ----------
 function afficher(vue) {
   document.querySelectorAll(".vue").forEach((v) => (v.hidden = v.id !== `vue-${vue}`));
-  document.querySelectorAll("#onglets button").forEach((b) => b.classList.toggle("actif", b.dataset.vue === vue));
+  document.querySelectorAll("#onglets button").forEach((b) => {
+    b.classList.toggle("actif", b.dataset.vue === vue);
+    if (b.dataset.vue === vue) $("#menu-bouton").textContent = b.textContent + " ▾";
+  });
+  fermerMenu();
+  scrollTo(0, 0);
   if (vue === "manuels") rendreManuels();
   if (vue === "journal") rendreJournal();
   if (vue === "agenda") rendreAgenda();
+  if (vue === "notes") rendreNotes(); else verrouiller(); // les notes protégées se reverrouillent dès qu'on sort
 }
 document.querySelectorAll("#onglets button").forEach((b) => b.addEventListener("click", () => afficher(b.dataset.vue)));
+
+// ---------- Menu déroulant ☰ ----------
+function ouvrirMenu() {
+  $("#onglets").style.top = `${$("header").getBoundingClientRect().bottom + 6}px`;
+  $("#onglets").hidden = false;
+  $("#voile-menu").hidden = false;
+  $("#menu-bouton").setAttribute("aria-expanded", "true");
+}
+function fermerMenu() {
+  $("#onglets").hidden = true;
+  $("#voile-menu").hidden = true;
+  $("#menu-bouton").setAttribute("aria-expanded", "false");
+}
+$("#menu-bouton").onclick = () => ($("#onglets").hidden ? ouvrirMenu() : fermerMenu());
+$("#voile-menu").onclick = fermerMenu;
 
 function majReseau() { $("#reseau").hidden = navigator.onLine; }
 addEventListener("online", majReseau);
@@ -363,6 +385,7 @@ initJournal();
 initAgenda();
 initBilan();
 initApparence();
+initNotes();
 // Si le dernier chargement du modèle a fait planter l'app (mémoire iOS), on passe à un plus petit.
 agent.verifierPlantage().catch(() => "").then(async (alerte) => {
   await majAgentReglages().catch(console.error);

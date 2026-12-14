@@ -4,7 +4,7 @@ let basePromise;
 
 function ouvrir() {
   basePromise ??= new Promise((ok, ko) => {
-    const req = indexedDB.open(NOM_BASE, 3);
+    const req = indexedDB.open(NOM_BASE, 4);
     req.onupgradeneeded = (e) => {
       const db = req.result;
       if (e.oldVersion < 1) {
@@ -20,6 +20,10 @@ function ouvrir() {
       if (e.oldVersion < 3) {
         // Agenda : {id, type: travail|ecole|rdv, titre, date, debut, fin, lieu, notes, repetition, jusquau, rappel}
         db.createObjectStore("agenda", { keyPath: "id" });
+      }
+      if (e.oldVersion < 4) {
+        // Feuille de journée : {date, quart, coches: {idTache: true}, notes, modifie}
+        db.createObjectStore("journees", { keyPath: "date" });
       }
     };
     req.onsuccess = () => ok(req.result);
@@ -136,4 +140,22 @@ export async function supprimerEvenement(id) {
   const tx = db.transaction("agenda", "readwrite");
   tx.objectStore("agenda").delete(id);
   await finTransaction(tx);
+}
+
+// ---------- Feuilles de journée ----------
+export async function lireJournee(date) {
+  const db = await ouvrir();
+  return attendre(db.transaction("journees").objectStore("journees").get(date));
+}
+
+export async function sauverJournee(j) {
+  const db = await ouvrir();
+  const tx = db.transaction("journees", "readwrite");
+  tx.objectStore("journees").put({ ...j, modifie: Date.now() });
+  await finTransaction(tx);
+}
+
+export async function listeJournees() {
+  const db = await ouvrir();
+  return attendre(db.transaction("journees").objectStore("journees").getAll());
 }
