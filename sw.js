@@ -23,9 +23,11 @@ self.addEventListener("activate", (e) => {
   self.clients.claim();
 });
 
-/** Télécharge et met la copie du téléphone à jour. Renvoie la réponse, ou null en cas d'échec. */
+/** Télécharge et met la copie du téléphone à jour. Renvoie la réponse, ou null en cas d'échec.
+ *  « no-cache » : demande toujours au serveur si le fichier a changé (sinon le cache HTTP
+ *  d'iOS peut servir une ancienne version pendant 10 minutes après une mise à jour). */
 function telecharger(req, cache) {
-  return fetch(req).then((rep) => {
+  return fetch(new Request(req.url, { cache: "no-cache", credentials: "same-origin" })).then((rep) => {
     if (!rep.ok) return null;
     return cache.put(req, rep.clone()).then(() => rep, () => rep);
   }).catch(() => null);
