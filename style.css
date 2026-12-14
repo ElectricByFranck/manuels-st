@@ -4,11 +4,14 @@
   --police:-apple-system, system-ui, sans-serif; }
 [hidden] { display:none !important; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-html, body { overflow-x:hidden; max-width:100%; }
+/* clip (et non hidden) : hidden casse le menu collant sur iPhone */
+html, body { overflow-x:hidden; overflow-x:clip; max-width:100%; }
+/* Pas de zoom au double-tap (le pincement reste possible) */
+html, body, button, a, input, textarea, select, label { touch-action:manipulation; }
 body { margin:0; font-size:calc(17px * var(--echelle)); line-height:1.45; font-family:var(--police); background:var(--fond); color:var(--texte);
-  padding-top:env(safe-area-inset-top); padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
+  padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
 header { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between;
-  padding:10px 16px; background:var(--fond); border-bottom:1px solid var(--ligne); }
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px; background:var(--fond); border-bottom:1px solid var(--ligne); }
 h1 { font-size:calc(18px * var(--echelle)); margin:0; }
 h2 { font-size:calc(17px * var(--echelle)); margin:18px 0 4px; }
 .hors-ligne { background:#b33; color:#fff; border-radius:12px; padding:2px 10px; font-size:calc(13px * var(--echelle)); }
