@@ -88,7 +88,7 @@ export async function rendreNotes() {
   liste.innerHTML = "";
   const notes = (await notesSimples()).sort((a, b) => b.modifie - a.modifie);
   for (const n of notes) liste.append(carteNote(n, false));
-  if (!notes.length) liste.innerHTML = '<p class="aide">—</p>';
+  if (!notes.length) liste.innerHTML = '<p class="aide">Aucune note.</p>';
   // Coffre
   const coffre = await lireCoffre();
   const existe = !!coffre?.code;
@@ -101,7 +101,7 @@ export async function rendreNotes() {
     const lc = $("#liste-coffre");
     lc.innerHTML = "";
     for (const n of [...ouvert.notes].sort((a, b) => b.modifie - a.modifie)) lc.append(carteNote(n, true));
-    if (!ouvert.notes.length) lc.innerHTML = '<p class="aide">—</p>';
+    if (!ouvert.notes.length) lc.innerHTML = '<p class="aide">Aucune note protégée.</p>';
   }
 }
 

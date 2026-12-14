@@ -125,7 +125,7 @@ async function rendreJournee() {
   wo.innerHTML = "";
   const fiches = await fichesDuJour(jourCourant);
   for (const f of fiches) wo.append(carte(f, ouvrirFiche));
-  if (!fiches.length) wo.innerHTML = '<p class="aide">—</p>';
+  if (!fiches.length) wo.innerHTML = '<p class="aide">Aucun work order ce jour-là.</p>';
   if (document.activeElement !== $("#jour-notes")) $("#jour-notes").value = journee.notes || "";
 }
 

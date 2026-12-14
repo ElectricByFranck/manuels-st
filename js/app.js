@@ -12,36 +12,125 @@ import * as conv from "./conversations.js";
 
 const $ = (s) => document.querySelector(s);
 
-// ---------- Navigation ----------
-function afficher(vue) {
-  document.querySelectorAll(".vue").forEach((v) => (v.hidden = v.id !== `vue-${vue}`));
-  document.querySelectorAll("#onglets button").forEach((b) => {
-    b.classList.toggle("actif", b.dataset.vue === vue);
-    if (b.dataset.vue === vue) $("#menu-bouton").textContent = b.textContent + " ▾";
+// ---------- Navigation : barre d'onglets en bas ----------
+const ONGLETS = ["questions", "journal", "agenda", "manuels", "plus"];
+const TITRES = { questions: "Agent", journal: "Journal", agenda: "Agenda", manuels: "Manuels", plus: "Plus", notes: "Notes", reglages: "Réglages" };
+const ongletDe = (vue) => (vue === "notes" || vue === "reglages" ? "plus" : vue);
+let vueCourante = "questions";
+
+/** sens : 1 = la page arrive de la droite, -1 = de la gauche, 0 = sans animation. */
+function afficher(vue, sens = 0) {
+  document.querySelectorAll(".vue").forEach((v) => {
+    v.hidden = v.id !== `vue-${vue}`;
+    v.classList.remove("entree-droite", "entree-gauche");
   });
-  fermerMenu();
+  const onglet = ongletDe(vue);
+  document.querySelectorAll("#onglets button").forEach((b) => b.classList.toggle("actif", b.dataset.vue === onglet));
+  $("#titre-vue").textContent = TITRES[vue];
+  $("#retour").hidden = !(vue === "notes" || vue === "reglages");
+  document.body.dataset.vue = vue;
+  if (sens) {
+    const v = $(`#vue-${vue}`);
+    void v.offsetWidth; // relance l'animation
+    v.classList.add(sens > 0 ? "entree-droite" : "entree-gauche");
+  }
   scrollTo(0, 0);
+  vueCourante = vue;
   if (vue === "manuels") rendreManuels();
   if (vue === "journal") rendreJournal();
   if (vue === "agenda") rendreAgenda();
-  if (vue === "notes") rendreNotes(); else verrouiller(); // les notes protégées se reverrouillent dès qu'on sort
+  if (vue === "notes") rendreNotes();
+  else { verrouiller(); fermerCoffre(); } // les notes protégées se reverrouillent dès qu'on sort
 }
-document.querySelectorAll("#onglets button").forEach((b) => b.addEventListener("click", () => afficher(b.dataset.vue)));
+document.querySelectorAll("#onglets button").forEach((b) => b.addEventListener("click", () => {
+  const vue = b.dataset.vue;
+  if (vue === ongletDe(vueCourante) && vue === vueCourante) return scrollTo({ top: 0, behavior: "smooth" });
+  afficher(vue, Math.sign(ONGLETS.indexOf(vue) - ONGLETS.indexOf(ongletDe(vueCourante))));
+}));
+document.querySelectorAll("[data-aller]").forEach((b) => (b.onclick = () => afficher(b.dataset.aller, 1)));
+$("#retour").onclick = () => afficher("plus", -1);
+document.body.dataset.vue = "questions";
 
-// ---------- Menu déroulant ☰ ----------
-function ouvrirMenu() {
-  $("#onglets").style.top = `${$("header").getBoundingClientRect().bottom + 6}px`;
-  $("#onglets").hidden = false;
-  $("#voile-menu").hidden = false;
-  $("#menu-bouton").setAttribute("aria-expanded", "true");
+// Notes protégées : repliées derrière une seule ligne.
+function fermerCoffre() {
+  $("#coffre-zone").hidden = true;
+  $("#coffre-ligne").setAttribute("aria-expanded", "false");
 }
-function fermerMenu() {
-  $("#onglets").hidden = true;
-  $("#voile-menu").hidden = true;
-  $("#menu-bouton").setAttribute("aria-expanded", "false");
-}
-$("#menu-bouton").onclick = () => ($("#onglets").hidden ? ouvrirMenu() : fermerMenu());
-$("#voile-menu").onclick = fermerMenu;
+$("#coffre-ligne").onclick = () => {
+  const ouvrir = $("#coffre-zone").hidden;
+  $("#coffre-zone").hidden = !ouvrir;
+  $("#coffre-ligne").setAttribute("aria-expanded", String(ouvrir));
+};
+
+// ---------- Clavier ouvert : on cache la barre d'onglets ----------
+const CHAMP_TEXTE = "textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])";
+document.addEventListener("focusin", (e) => { if (e.target.matches?.(CHAMP_TEXTE)) document.body.classList.add("clavier"); });
+document.addEventListener("focusout", () => setTimeout(() => {
+  if (!document.activeElement?.matches?.(CHAMP_TEXTE)) document.body.classList.remove("clavier");
+}, 50));
+
+// ---------- Glisser du doigt ----------
+// Page : glisser à gauche/droite = onglet suivant/précédent (sur le calendrier : mois suivant/précédent).
+// Fenêtre ouverte (fiche, note…) : glisser vers la droite = fermer, sauf si on y a modifié quelque chose.
+const FEUILLES = ".feuille, #fiche, #rapport, #bilan, #visionneuse";
+const feuilleOuverte = () => [...document.querySelectorAll(FEUILLES)].find((f) => !f.hidden);
+document.addEventListener("input", (e) => { const f = e.target.closest?.(FEUILLES); if (f) f.dataset.modifie = "1"; });
+new MutationObserver((ms) => ms.forEach((m) => { if (!m.target.hidden) delete m.target.dataset.modifie; }))
+  .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+
+let geste = null;
+document.addEventListener("touchstart", (e) => {
+  geste = null;
+  if (e.touches.length !== 1) return;
+  if (e.target.closest("input, textarea, select, #filtres-statut, #v-zone, .defile-x")) return;
+  const t = e.touches[0];
+  const feuille = feuilleOuverte();
+  const calendrier = !feuille && e.target.closest("#grille-mois");
+  geste = { x: t.clientX, y: t.clientY, dx: 0, sens: null, feuille, calendrier,
+    cible: feuille || calendrier || $(`#vue-${vueCourante}`) };
+}, { passive: true });
+document.addEventListener("touchmove", (e) => {
+  if (!geste) return;
+  const t = e.touches[0];
+  const dx = t.clientX - geste.x, dy = t.clientY - geste.y;
+  if (!geste.sens) {
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+    geste.sens = Math.abs(dx) > Math.abs(dy) * 1.5 ? "h" : "v";
+  }
+  if (geste.sens !== "h") return;
+  geste.dx = dx;
+  const deplacement = geste.feuille ? Math.max(0, dx) : dx * 0.35;
+  geste.cible.style.transition = "none";
+  geste.cible.style.transform = `translateX(${deplacement}px)`;
+}, { passive: true });
+document.addEventListener("touchend", () => {
+  if (!geste || geste.sens !== "h") return (geste = null);
+  const { dx, cible, feuille, calendrier } = geste;
+  geste = null;
+  const SEUIL = 70;
+  const remettre = () => { cible.style.transition = "transform .2s ease-out"; cible.style.transform = ""; };
+  if (feuille) {
+    if (dx > SEUIL && !feuille.dataset.modifie) {
+      cible.style.transition = "transform .18s ease-in";
+      cible.style.transform = "translateX(100%)";
+      setTimeout(() => {
+        feuille.querySelector(".barre button")?.click();
+        cible.style.transition = ""; cible.style.transform = "";
+      }, 180);
+    } else remettre();
+    return;
+  }
+  cible.style.transition = ""; cible.style.transform = "";
+  if (Math.abs(dx) < SEUIL) return;
+  if (calendrier) return $(dx < 0 ? "#semaine-suiv" : "#semaine-prec").click();
+  if (vueCourante === "notes" || vueCourante === "reglages") { if (dx > 0) afficher("plus", -1); return; }
+  const i = ONGLETS.indexOf(vueCourante) + (dx < 0 ? 1 : -1);
+  if (i >= 0 && i < ONGLETS.length) afficher(ONGLETS[i], dx < 0 ? 1 : -1);
+});
+document.addEventListener("touchcancel", () => {
+  if (geste?.cible) { geste.cible.style.transform = ""; geste.cible.style.transition = ""; }
+  geste = null;
+});
 
 function majReseau() { $("#reseau").hidden = navigator.onLine; }
 addEventListener("online", majReseau);
@@ -107,7 +196,8 @@ function echapper(t) {
 function markdownSimple(md) {
   return echapper(md)
     .replace(/^#{1,4}\s*(.+)$/gm, '<span class="titre">$1</span>')
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\s?\[(\d+)\]/g, '<sup class="ref">$1</sup>');
 }
 
 function bulle(classe, contenu) {
@@ -140,26 +230,44 @@ function rendreReponse(rep) {
   const texte = document.createElement("div");
   texte.innerHTML = markdownSimple(rep.texte);
   frag.append(texte);
-  if (rep.sources?.length) {
+  if (rep.sources?.length && rep.horsLigne) {
+    // Sans agent, les pages trouvées SONT la réponse : on les montre.
     const s = document.createElement("div");
     s.className = "sources";
-    const h = document.createElement("div");
-    h.className = "titre-sources";
-    h.textContent = "RÉFÉRENCES (touche pour ouvrir la page)";
-    s.append(h);
     for (const src of rep.sources) {
-      s.append(boutonSource(`[${src.num}] ${src.manuel} — p. ${src.page}`, src.manuel, src.page, src.extrait));
+      s.append(boutonSource(`${src.manuel} — p. ${src.page}`, src.manuel, src.page, src.extrait));
     }
     frag.append(s);
+  } else if (rep.sources?.length) {
+    // Avec l'agent : une petite ligne « Sources » repliée, seulement les pages utilisées dans la réponse.
+    const citees = new Set([...rep.texte.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
+    const utiles = rep.sources.filter((src) => citees.has(src.num));
+    const liste = utiles.length ? utiles : rep.sources.slice(0, 1);
+    const d = document.createElement("details");
+    d.className = "sources repliees";
+    const resume = document.createElement("summary");
+    resume.textContent = `Sources · ${liste.length}`;
+    d.append(resume);
+    for (const src of liste) {
+      const b = document.createElement("button");
+      b.className = "source courte";
+      b.innerHTML = `<sup class="ref">${src.num}</sup> ${echapper(src.manuel)} — p. ${src.page}`;
+      b.onclick = () => ouvrirPage(src.manuel, src.page, src.extrait);
+      d.append(b);
+    }
+    frag.append(d);
   }
   if (rep.suggestions?.length) {
     // Boutons pour continuer la conversation : touche = question envoyée.
     const zone = document.createElement("div");
     zone.className = "suggestions";
     for (const s of rep.suggestions) {
+      // Format actuel {label, question} ; ancien format « Label — sujet » (conversations déjà enregistrées).
+      const label = typeof s === "string" ? s.split(" — ")[0] : s.label;
+      const question = typeof s === "string" ? s.replace(" — ", " ") : s.question;
       const b = document.createElement("button");
-      b.textContent = s.split(" — ")[0];
-      b.onclick = () => poser(s.replace(" — ", " "));
+      b.textContent = label;
+      b.onclick = () => poser(question);
       zone.append(b);
     }
     frag.append(zone);
@@ -243,8 +351,8 @@ async function rechercheLocale(question) {
   const pages = await recherche.rechercher([question], 8);
   const nbManuels = (await db.listeManuels()).length;
   return {
-    texte: (pages.length ? "Pages trouvées :" : nbManuels ? "Aucune page trouvée." : "Aucun manuel importé (📚 Manuels).") +
-      "\n🧠 Agent non activé (⚙️ Réglages).",
+    texte: (pages.length ? "Pages trouvées :" : nbManuels ? "Aucune page trouvée." : "Aucun manuel importé (onglet Manuels).") +
+      "\n🧠 Agent non activé (Plus › Réglages).",
     sources: pages.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: recherche.extrait(p.texte, [question]) })),
     horsLigne: true,
     question,
@@ -261,6 +369,12 @@ $("#form-question").addEventListener("submit", (e) => {
 });
 
 let enCours = false;
+// Exemples de questions sur l'écran d'accueil.
+document.querySelector("#fil .accueil").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-q]");
+  if (b) poser(b.dataset.q);
+});
+
 async function poser(question) {
   if (enCours) return; // une question à la fois
   enCours = true;
@@ -290,7 +404,7 @@ async function poserMaintenant(question) {
     rep.texte = `⚠ Agent en erreur : ${String(err?.message || err).slice(0, 80)}\n` + rep.texte.replace(/\n🧠 Agent non activé.*$/, "");
   }
   rep.date = Date.now();
-  if (!conversation) rep.question = question; // pas de « Noter une intervention » sous un bonjour
+  if (!conversation && rep.sources?.length) rep.question = question; // pas de « Noter une intervention » sous un bonjour ou une question de précision
   rep.notes = notes;
   attente.remove();
   bulle("", rendreReponse(rep));
@@ -358,7 +472,7 @@ async function rendreManuels() {
     li.append(nom, suppr);
     ul.append(li);
   }
-  if (!ul.children.length) ul.innerHTML = `<li class="aide">${manuels.length ? "Aucun résultat." : "Aucun manuel."}</li>`;
+  if (!ul.children.length) ul.innerHTML = `<li class="aide">${manuels.length ? "Aucun résultat." : "Aucun manuel. Touche « Importer des PDF »."}</li>`;
   if (navigator.storage?.estimate) {
     const { usage } = await navigator.storage.estimate();
     $("#stockage").textContent = `${manuels.length} manuel(s) · ${taille(usage || 0)} utilisés sur le téléphone`;

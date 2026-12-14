@@ -20,27 +20,38 @@
 </head>
 <body>
   <div id="fond-perso" aria-hidden="true"></div>
+  <!-- En-tête : grand titre de la page (style iPhone) -->
   <header>
-    <h1>S&amp;C ElectricByFranck</h1>
+    <button id="retour" class="icone" hidden aria-label="Retour"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="titres">
+      <h1 id="titre-vue">Agent</h1>
+      <small id="conv-titre"></small>
+    </div>
     <span id="reseau" class="hors-ligne" hidden>Hors ligne</span>
-    <button id="menu-bouton" aria-haspopup="true" aria-expanded="false">💬 Questions ▾</button>
+    <div id="actions-questions" class="actions">
+      <button id="conv-liste" class="icone" aria-label="Conversations"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+      <button id="conv-nouvelle" class="icone" aria-label="Nouvelle conversation"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+    </div>
   </header>
-  <div id="voile-menu" hidden></div>
 
-  <!-- Questions -->
+  <!-- Agent (questions) -->
   <section id="vue-questions" class="vue">
-    <div class="barre-conv">
-      <button id="conv-liste" class="secondaire"><span>🗂️</span> <span id="conv-titre"></span></button>
-      <button id="conv-nouvelle" aria-label="Nouvelle conversation">＋</button>
-    </div>
     <div id="fil">
-      <div class="bulle accueil">Pose une question sur tes manuels.</div>
+      <div class="bulle accueil">
+        <b>Que veux-tu savoir ?</b>
+        <div class="suggestions">
+          <button data-q="Dépannage GCP 5000">Dépannage GCP 5000</button>
+          <button data-q="Alarmes caméra Axis P3727">Alarmes caméra P3727</button>
+          <button data-q="Réglage réchauffeur d'aiguille Hellfire">Réchauffeur Hellfire</button>
+          <button data-q="Bonjour">Bonjour 👋</button>
+        </div>
+      </div>
     </div>
-    <form id="form-question">
-      <textarea id="question" rows="1" placeholder="Ta question…" required></textarea>
-      <button type="submit" aria-label="Envoyer">➤</button>
-    </form>
   </section>
+  <form id="form-question">
+    <textarea id="question" rows="1" placeholder="Message" required></textarea>
+    <button type="submit" aria-label="Envoyer"><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </form>
 
   <!-- Manuels -->
   <section id="vue-manuels" class="vue" hidden>
@@ -48,9 +59,9 @@
       <input id="fichiers" type="file" accept="application/pdf,.pdf" multiple hidden>
     </label>
     <div id="import-etat"></div>
-    <p class="aide" id="stockage"></p>
-    <input id="filtre" type="search" placeholder="Filtrer">
+    <input id="filtre" type="search" placeholder="Rechercher un manuel">
     <ul id="liste-manuels"></ul>
+    <p class="aide" id="stockage"></p>
   </section>
 
   <!-- Journal -->
@@ -61,12 +72,12 @@
       <button id="jour-titre" class="lien-titre"></button>
       <button id="jour-suiv" class="secondaire">▶</button>
     </div>
-    <div id="jour-quart" class="trois">
-      <button data-quart="jour">☀️ Jour</button>
-      <button data-quart="soir">🌆 Soir</button>
-      <button data-quart="nuit">🌙 Nuit</button>
+    <div id="jour-quart" class="segments">
+      <button data-quart="jour">Jour</button>
+      <button data-quart="soir">Soir</button>
+      <button data-quart="nuit">Nuit</button>
     </div>
-    <h3 class="titre-section">✅ Routine <span id="routine-compte"></span>
+    <h3 class="titre-section">Routine <span id="routine-compte"></span>
       <button id="routine-modifier" class="lien">Modifier</button></h3>
     <div id="routine-liste"></div>
     <div id="routine-edition" hidden>
@@ -77,18 +88,18 @@
       </div>
       <button id="routine-terminer" class="secondaire pleine">Terminé</button>
     </div>
-    <h3 class="titre-section">🔧 Work orders</h3>
+    <h3 class="titre-section">Work orders</h3>
     <div id="jour-wo"></div>
     <button id="nouvelle-fiche" class="pleine">＋ Work order</button>
-    <h3 class="titre-section">📝 Notes du quart</h3>
-    <textarea id="jour-notes" rows="3"></textarea>
+    <h3 class="titre-section">Notes du quart</h3>
+    <textarea id="jour-notes" rows="3" placeholder="Ce qui s'est passé pendant le quart"></textarea>
     <div class="deux">
-      <button id="ouvrir-rapport" class="secondaire">📄 Rapport</button>
-      <button id="ouvrir-bilan" class="secondaire">📊 Bilan</button>
+      <button id="ouvrir-rapport" class="secondaire">Rapport du jour</button>
+      <button id="ouvrir-bilan" class="secondaire">Bilan</button>
     </div>
 
     <!-- Historique -->
-    <h3 class="titre-section">🗂️ Historique</h3>
+    <h3 class="titre-section">Historique</h3>
     <input id="filtre-journal" type="search" placeholder="Chercher">
     <div id="filtres-statut">
       <button data-statut="" class="actif">Toutes</button>
@@ -101,14 +112,14 @@
 
   <!-- Agenda -->
   <section id="vue-agenda" class="vue" hidden>
-    <div class="trois">
-      <button data-ajout="travail" class="secondaire">＋ 🦺 Travail</button>
-      <button data-ajout="ecole" class="secondaire">＋ 🎓 École</button>
-      <button data-ajout="rdv" class="secondaire">＋ ⭐ RDV</button>
+    <div class="trois ajouts-agenda">
+      <button data-ajout="travail" class="secondaire"><i class="point travail"></i>＋ Travail</button>
+      <button data-ajout="ecole" class="secondaire"><i class="point ecole"></i>＋ École</button>
+      <button data-ajout="rdv" class="secondaire"><i class="point rdv"></i>＋ RDV</button>
     </div>
-    <div id="bascule-agenda">
-      <button data-mode="mois">📅 Mois</button>
-      <button data-mode="semaine">🗓️ Semaine</button>
+    <div id="bascule-agenda" class="segments">
+      <button data-mode="mois">Mois</button>
+      <button data-mode="semaine">Semaine</button>
     </div>
     <div class="nav-semaine">
       <button id="semaine-prec" class="secondaire">◀</button>
@@ -122,10 +133,14 @@
 
   <!-- Notes -->
   <section id="vue-notes" class="vue" hidden>
-    <button id="note-nouvelle" class="pleine">＋ Note</button>
+    <button id="note-nouvelle" class="pleine">＋ Nouvelle note</button>
     <div id="liste-notes"></div>
 
-    <h3 class="titre-section">🔒 Notes protégées</h3>
+    <button id="coffre-ligne" class="rangee seule" aria-expanded="false">
+      <span class="pastille gris"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+      Notes protégées <span class="chevron">›</span>
+    </button>
+    <div id="coffre-zone" hidden>
     <div id="coffre-ferme">
       <!-- 1re fois : code + 2 questions de sécurité -->
       <div id="coffre-creation" class="pile">
@@ -158,14 +173,50 @@
     <div id="coffre-ouvert" hidden>
       <button id="coffre-nouvelle" class="pleine">＋ Note protégée</button>
       <div id="liste-coffre"></div>
-      <button id="coffre-verrouiller" class="secondaire pleine">🔒 Verrouiller</button>
+      <button id="coffre-verrouiller" class="secondaire pleine">Verrouiller</button>
+    </div>
+    </div>
+  </section>
+
+  <!-- Plus : Notes, Réglages -->
+  <section id="vue-plus" class="vue" hidden>
+    <div class="groupe">
+      <button class="rangee" data-aller="notes">
+        <span class="pastille jaune"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg></span>
+        Notes <span class="chevron">›</span>
+      </button>
+      <button class="rangee" data-aller="reglages">
+        <span class="pastille gris"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span>
+        Réglages <span class="chevron">›</span>
+      </button>
     </div>
   </section>
 
   <!-- Réglages -->
   <section id="vue-reglages" class="vue" hidden>
-    <h2>🎨 Apparence</h2>
-    <div class="reglages-apparence">
+    <h2>Agent IA</h2>
+    <div class="groupe pad">
+      <p class="aide">Wi-Fi, app ouverte. Vérifie toujours la page citée.</p>
+      <select id="modele-local"></select>
+      <button id="activer-agent" class="pleine">Télécharger et activer</button>
+      <progress id="agent-progression" max="1" value="0" hidden></progress>
+      <p id="etat-agent" class="aide"></p>
+      <button id="supprimer-modele" class="secondaire pleine" hidden>Désactiver et supprimer le modèle</button>
+    </div>
+
+    <h2>Sauvegarde</h2>
+    <div class="groupe pad">
+      <p class="aide">Journal, agenda et notes dans un fichier.</p>
+      <div class="deux">
+        <button id="exporter-journal" class="secondaire">Sauvegarder</button>
+        <label class="bouton secondaire">Restaurer
+          <input id="importer-journal" type="file" accept="application/json,.json" hidden>
+        </label>
+      </div>
+    </div>
+
+    <h2>Apparence</h2>
+    <div class="groupe pad reglages-apparence">
       <label>Thème<select id="ap-theme"></select></label>
       <div>Couleur d'accent<div id="ap-accents"></div></div>
       <label>Police<select id="ap-police"></select></label>
@@ -181,30 +232,19 @@
       <button id="ap-reinitialiser" class="secondaire">Réinitialiser l'apparence</button>
     </div>
 
-    <h2>🧠 Agent IA</h2>
-    <p class="aide">Wi-Fi, app ouverte. Vérifie toujours la page citée.</p>
-    <select id="modele-local"></select>
-    <button id="activer-agent" class="pleine">Télécharger et activer</button>
-    <progress id="agent-progression" max="1" value="0" hidden></progress>
-    <p id="etat-agent" class="aide"></p>
-    <button id="supprimer-modele" class="secondaire pleine" hidden>Désactiver et supprimer le modèle</button>
-
-    <h2>💾 Sauvegarde</h2>
-    <button id="exporter-journal" class="secondaire pleine">⬆️ Sauvegarder</button>
-    <label class="bouton secondaire">⬇️ Restaurer
-      <input id="importer-journal" type="file" accept="application/json,.json" hidden>
-    </label>
-    <h2>Historique</h2>
-    <button id="effacer-historique" class="secondaire">Effacer toutes les conversations</button>
+    <h2>Conversations</h2>
+    <div class="groupe pad">
+      <button id="effacer-historique" class="secondaire pleine danger">Effacer toutes les conversations</button>
+    </div>
   </section>
 
-  <nav id="onglets" hidden>
-    <button data-vue="questions" class="actif">💬 Questions</button>
-    <button data-vue="journal">📓 Journal</button>
-    <button data-vue="agenda">📅 Agenda</button>
-    <button data-vue="manuels">📚 Manuels</button>
-    <button data-vue="notes">📌 Notes</button>
-    <button data-vue="reglages">⚙️ Réglages</button>
+  <!-- Barre d'onglets en bas (toujours visible, au pouce) -->
+  <nav id="onglets">
+    <button data-vue="questions" class="actif"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg><span>Agent</span></button>
+    <button data-vue="journal"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 12.5l2 2 4-4"/></svg><span>Journal</span></button>
+    <button data-vue="agenda"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Agenda</span></button>
+    <button data-vue="manuels"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg><span>Manuels</span></button>
+    <button data-vue="plus"><svg class="ic plein" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>Plus</span></button>
   </nav>
 
   <!-- Fiche d'intervention -->

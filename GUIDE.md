@@ -32,16 +32,16 @@ iOS n'installe une web app qu'à partir d'une adresse `https://`. On utilise **G
 
 ## 3. Activer l'agent IA local (une seule fois, en Wi-Fi)
 
-Onglet **⚙️ Réglages**, section **🧠 Agent IA local** :
+Onglet **Plus › Réglages**, section **Agent IA** :
 1. Laisse **« Équilibré (1,7B) »** (environ 1 Go). « Léger (0,6B) » existe si l’iPhone manque de mémoire.
 2. Touche **Télécharger et activer**. Le téléchargement prend quelques minutes en Wi-Fi. Garde l'app ouverte : l'écran reste allumé tout seul. Si c'est interrompu, touche à nouveau le bouton pour reprendre.
-3. Si un modèle fait planter l’app, elle passe toute seule au modèle plus petit à la réouverture (message dans ⚙️ Réglages).
+3. Si un modèle fait planter l’app, elle passe toute seule au modèle plus petit à la réouverture (message dans Plus › Réglages).
 
 L'agent est moins fort qu'une IA en ligne. Il répond **uniquement** à partir des extraits de tes manuels, mais vérifie toujours la page citée avant d'appliquer une valeur.
 
 ## 4. Importer tes manuels
 
-Onglet **📚 Manuels**, puis **＋ Importer des PDF**. Tu peux en choisir plusieurs à la fois depuis **Fichiers**, iCloud Drive ou OneDrive.
+Onglet **Manuels**, puis **＋ Importer des PDF**. Tu peux en choisir plusieurs à la fois depuis **Fichiers**, iCloud Drive ou OneDrive.
 - Une pièce jointe reçue par mail : enregistre-la d'abord dans Fichiers, puis importe-la.
 - Un PDF du même nom remplace l'ancienne version.
 - ⚠ « pages sans texte » veut dire que le PDF est un scan. Il faut d'abord le passer dans un OCR.
@@ -58,7 +58,7 @@ Une fois l'app installée, elle n'a plus besoin du site : elle s'ouvre à partir
 **Procédure, dans cet ordre :**
 1. Vérifie que GitHub contient la dernière version de l'app (avec `sw.js` en `VERSION = "v10"` ou plus).
 2. Sur l'iPhone, avec du réseau : ouvre l'app **depuis l'icône**, ferme-la complètement (glisse-la vers le haut dans le sélecteur d'apps), puis rouvre-la. Ça garantit que la dernière version est bien installée.
-3. Vérifie que l'agent IA est activé (⚙️ Réglages), puis fais une **sauvegarde journal + agenda**.
+3. Vérifie que l'agent IA est activé (Plus › Réglages), puis fais une **sauvegarde journal + agenda**.
 4. **Test en mode avion** : active le mode avion, ouvre l'app, pose une question, ouvre une référence (page de manuel) et l'onglet Agenda. Si tout marche, la copie hors ligne est complète. Sinon, ne coupe pas : refais l'étape 2.
 5. Sur GitHub, **Settings > Pages > Unpublish site**.
 6. Puis **Settings > General**, tout en bas : **Change visibility > Private**.
@@ -74,15 +74,22 @@ Si iOS manque de stockage, il peut effacer la copie hors ligne de l'app : elle n
 
 ## Utilisation
 
-### 💬 Questions
-Tape ou dicte (🎤 du clavier). L'agent répond en **citant le contenu des manuels** entre guillemets, avec la traduction si le manuel est en anglais. Les **RÉFÉRENCES** viennent ensuite : touche-en une pour ouvrir **la page exacte** du manuel (◀ ▶ pour tourner les pages, ＋ － pour zoomer). Tes notes d'interventions passées sur le même problème s'affichent en haut.
+### Se déplacer
+- **Barre d'onglets en bas** : Agent, Journal, Agenda, Manuels, **Plus** (Notes, Réglages).
+- **Glisse le doigt** à gauche ou à droite pour passer à l'onglet suivant ou précédent. Dans Notes ou Réglages, glisse vers la droite pour revenir à Plus.
+- Dans le calendrier, glisser change de mois.
+- Une fenêtre ouverte (fiche, note, liste des conversations…) se ferme en glissant vers la droite, **sauf si tu y as modifié quelque chose** : utilise alors Enregistrer ou Annuler.
+- Touche l'onglet où tu es déjà pour remonter en haut de la page.
 
-## Menu
-Touche le bouton en haut à droite (ex. « 📓 Journal ▾ ») pour changer de section.
+### 💬 Agent
+Tape ou dicte (🎤 du clavier), ou touche un exemple de question. L'agent **rédige sa réponse avec ses propres mots** (étapes numérotées pour une procédure), à partir de tes manuels uniquement. Les petits numéros (¹ ²) renvoient à la page utilisée : touche **Sources** sous la réponse pour ouvrir **la page exacte** du manuel (◀ ▶ pour tourner les pages, ＋ － pour zoomer).
+- **Il pose des questions pour préciser** : si plusieurs équipements correspondent, il demande lequel (touche le bon bouton ou réponds en quelques mots). Pour une panne, il donne les vérifications les plus probables puis demande ce que tu observes.
+- Tes notes d'interventions passées sur le même problème s'affichent en haut.
+- **Conversations** : en haut à droite, la liste (pour reprendre une ancienne conversation) et le crayon (nouvelle conversation). L'agent se souvient de tout ce qui a été dit dans la conversation ouverte.
 
 ### 📓 Journal (ta journée)
 - La **feuille du jour** s’ouvre directement (avant 7 h : la nuit de la veille). ◀ ▶ pour changer de jour, touche la date pour revenir à aujourd’hui.
-- **Quart** : ☀️ Jour, 🌆 Soir ou 🌙 Nuit.
+- **Quart** : Jour, Soir ou Nuit.
 - **✅ Routine** : touche la case pour cocher (l’heure est notée). Touche le **nom** de la tâche pour les détails : heure, ✅ RAS / ⚠️ Anomalie, observations, ou **＋ Work order lié**. « Modifier » pour changer la liste des tâches.
 - **🔧 Work orders** du jour : **＋ Work order** (n° WO, requête, site, équipement, problème, solution, statut, ⭐ évaluation).
 - **📝 Notes du quart** : enregistrées automatiquement.
@@ -90,9 +97,9 @@ Touche le bouton en haut à droite (ex. « 📓 Journal ▾ ») pour changer de 
 - **📄 Rapport** : routine, work orders et notes du quart, à partager ou enregistrer en PDF. **📊 Bilan** : mi-année / fin d’année.
 - **🗂️ Historique** : recherche par WO, équipement, site, code défaut.
 
-### 📌 Notes
+### 📌 Notes (onglet Plus)
 - **Notes** : infos utiles au quotidien (contacts, procédures, rappels).
-- **🔒 Notes protégées** (mots de passe) : chiffrées avec un code que tu choisis. À la création, choisis aussi **2 questions de sécurité**. **Code oublié ?** → réponds aux 2 questions → nouveau code. Elles se reverrouillent dès que tu quittes la section ou l’app. ⚠ Choisis des réponses que personne d’autre ne connaît.
+- **🔒 Notes protégées** (mots de passe) : touche la ligne « Notes protégées » pour l’ouvrir. Elles sont chiffrées avec un code que tu choisis. À la création, choisis aussi **2 questions de sécurité**. **Code oublié ?** → réponds aux 2 questions → nouveau code. Elles se reverrouillent dès que tu quittes la section ou l’app. ⚠ Choisis des réponses que personne d’autre ne connaît.
 
 ### 📅 Agenda
 - **📅 Mois** (par défaut) : un vrai calendrier. Chaque jour affiche ses événements en couleur (🦺 travail, 🎓 école, ⭐ RDV) avec leur heure, et aujourd'hui est mis en évidence. Touche un jour pour voir son détail en dessous. ◀ ▶ pour changer de mois, touche le titre pour revenir à aujourd'hui.
@@ -102,7 +109,8 @@ Touche le bouton en haut à droite (ex. « 📓 Journal ▾ ») pour changer de 
 - Le résumé de la semaine affiche les heures de travail, d'école et les rendez-vous. Ces heures alimentent le bilan d'évaluation.
 - **📲 Ajouter au Calendrier iPhone** crée l'événement avec son **rappel** dans le Calendrier d'Apple. C'est lui qui te notifie, en local.
 
-### ⚙️ Réglages
+### ⚙️ Réglages (onglet Plus)
+- **Agent IA** en premier, puis **Sauvegarde**, **Apparence** et **Conversations**.
 - **🎨 Apparence** : les changements s'appliquent tout de suite et restent enregistrés.
   - **Thème** : Nuit, Clair, Plein soleil (contraste maximal, pour l'extérieur), Vision de nuit (rouge, pour ne pas s'éblouir en poste de nuit), Ardoise, Bleu marine.
   - **Couleur d'accent** : la couleur des boutons et des titres.
@@ -113,7 +121,7 @@ Touche le bouton en haut à droite (ex. « 📓 Journal ▾ ») pour changer de 
 
 ## À savoir
 
-- **Sauvegarde régulièrement** (journal, journées, routine, notes, agenda) (⚙️ Réglages, puis **⬆️ Sauvegarder**, à ranger dans Fichiers). Un seul fichier `sauvegarde-manuels-st-<date>.json` contient tes interventions, ton agenda (horaires répétés et jours annulés compris) et ton nom de technicien. Les anciennes sauvegardes du journal seul se restaurent toujours.
+- **Sauvegarde régulièrement** (journal, journées, routine, notes, agenda) (Plus › Réglages, puis **Sauvegarder**, à ranger dans Fichiers). Un seul fichier `sauvegarde-manuels-st-<date>.json` contient tes interventions, ton agenda (horaires répétés et jours annulés compris) et ton nom de technicien. Les anciennes sauvegardes du journal seul se restaurent toujours.
 - **Garde une copie de tes PDF** : ils ne sont pas dans la sauvegarde. Si tu supprimes l'icône de l'app, iOS efface tout ce qu'elle contient.
 - **Mises à jour de l'app** : remplace les fichiers sur GitHub. L'app se met à jour à la prochaine ouverture avec du réseau, sans toucher à tes données. Si tu as coupé le site (section 5), republie-le d'abord.
 - **Ne mets jamais dans le dépôt GitHub** un manuel PDF, un fichier de sauvegarde ou un rapport : seuls les fichiers de l'app doivent y être.

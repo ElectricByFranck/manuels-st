@@ -14,12 +14,18 @@ const NB_EXTRAITS = 4;      // le modèle a une mémoire de travail limitée (4 
 const TAILLE_EXTRAIT = 700; // caractères par extrait
 
 const CONSIGNES = `Tu es l'assistant technique d'un technicien signalisation et télécommunications ferroviaires.
-Réponds en français, naturellement, comme un collègue expérimenté, en 3 à 6 phrases.
-Appuie-toi UNIQUEMENT sur les extraits numérotés fournis. N'invente aucune valeur technique.
-Pour chaque valeur, réglage ou étape : reprends le passage exact entre « … » suivi de son numéro [1], [2]…
-(si le passage est en anglais, ajoute la traduction française entre parenthèses). Pour une procédure, garde l'ordre des étapes.
-Si la question est vague, réponds brièvement puis pose UNE question pour préciser ce qu'il veut savoir.
-Si les extraits ne contiennent pas la réponse, dis-le simplement et propose de reformuler avec le nom exact de l'équipement.
+Réponds en français, avec TES PROPRES MOTS, comme un collègue expérimenté qui explique.
+- Commence par la réponse directe, en une phrase.
+- Pour une procédure : étapes numérotées courtes (1., 2., 3.…), dans l'ordre du manuel.
+- Sinon : 2 à 5 phrases, pas plus.
+Utilise UNIQUEMENT les informations des extraits numérotés. N'invente aucune valeur technique.
+Après une valeur ou un réglage, ajoute le numéro de l'extrait entre crochets, par exemple [2].
+Ne recopie pas les extraits et ne mets pas de citations entre guillemets : reformule, et traduis l'anglais en français.
+Si la question est vague, réponds brièvement puis pose UNE question pour préciser.
+Pour une panne : donne d'abord les 2 ou 3 vérifications les plus probables, puis demande ce qu'il observe
+(voyant, code d'alarme, message à l'écran) pour affiner.
+Si les extraits concernent plusieurs modèles différents, demande lequel il a devant lui.
+Si les extraits ne contiennent pas la réponse, dis-le en une phrase et propose de préciser le nom exact de l'équipement.
 N'écris pas de liste de références : l'application l'ajoute.`;
 
 // « Tu connais… ? », « c'est quoi… ? » : présentation + question pour préciser.
@@ -196,7 +202,7 @@ function pertinent(question, page) {
   if (!page) return false;
   const base = [...new Set(decouper(question).filter((t) => t.length >= 3 && !MOTS_VIDES.has(t)))];
   if (!base.length) return false;
-  const motsPage = new Set(decouper(page.texte));
+  const motsPage = new Set(decouper(`${page.manuel || ""} ${page.texte}`)); // le nom du manuel compte aussi
   const trouves = base.filter((t) => motsPage.has(t) || enrichir([t]).slice(1).flatMap(decouper).some((e) => motsPage.has(e)));
   return trouves.length >= Math.ceil(base.length * 0.6);
 }
@@ -267,6 +273,11 @@ function contexte() {
 
 // Boutons de suite proposés sous une réponse (touche = question envoyée).
 const SUITES = ["Installation", "Réglages", "Dépannage", "Alarmes / voyants", "Câblage"];
+/** Nom de manuel lisible pour un bouton (« Hellfire_900_Manual.pdf » → « Hellfire 900 Manual »). */
+function nomCourt(m) {
+  const n = m.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return n.length > 38 ? n.slice(0, 37) + "…" : n;
+}
 
 async function discuter(question, ecrire) {
   const texte = await generer([
@@ -285,13 +296,18 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
     return discuter(question, (t) => { etape(null); ecrire(t); });
   }
   etape("Recherche dans les manuels…");
+  // Réponse à notre question de précision (« Lequel ? » → « Hellfire 900 ») : on la complète avec la question d'origine.
+  if (conv.precision) {
+    if (question.trim().split(/\s+/).length <= 6) question = `${conv.precision} ${question}`;
+    delete conv.precision;
+  }
   // Référence mal tapée (« P3717 ») : on cherche la plus proche présente dans les manuels (« P3727 »).
   const { texte: q, corrections } = corriger(question);
   const note = corrections.length ? `🔎 ${corrections.map(([a, b]) => `« ${b} » (tu as écrit « ${a} »)`).join(", ")}\n\n` : "";
   const ecrireAvecNote = (t) => { etape(null); ecrire(note + t); };
-  const presentation = estPresentation(q);
+  let presentation = estPresentation(q);
   const coeur = q.replace(PRESENTATION, " ");
-  let pages = await rechercher([q], presentation ? 8 : NB_EXTRAITS);
+  let pages = await rechercher([q], 8);
   let suite = false;
   if (!pertinent(coeur, pages[0])) {
     // Question de suite (« et comment on le réinitialise ? », « reviens à la caméra ») :
@@ -306,6 +322,23 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
     // (sans inventer de valeur technique d'équipement).
     return discuter(question, (t) => { etape(null); ecrire(t); });
   }
+  // Trop vague ? On pose une question pour préciser au lieu de répondre au hasard.
+  const motsCles = [...new Set(decouper(coeur).filter((t) => t.length >= 3 && !MOTS_VIDES.has(t)))];
+  if (!suite && !notes.length) {
+    // 1) Aucun équipement nommé et plusieurs équipements possibles → « Lequel ? »
+    const proches = [...new Set(pages.filter((p) => p.score >= pages[0].score * 0.7).map((p) => p.manuel))];
+    const nomme = proches.some((m) => { const n = new Set(decouper(m)); return motsCles.some((t) => n.has(t)); });
+    if (proches.length >= 2 && !nomme) {
+      const texte = "Ça concerne plusieurs équipements. Lequel as-tu devant toi ?";
+      conv.precision = q;
+      retenir(q, texte);
+      return { texte: note + texte, sources: [],
+        suggestions: proches.slice(0, 4).map((m) => ({ label: nomCourt(m), question: nomCourt(m) })) };
+    }
+    // 2) Juste un nom d'équipement (« GCP 5000 ») → on le présente et on demande ce qu'il veut savoir.
+    const nomTrouve = new Set(decouper(pages[0]?.manuel || ""));
+    if (motsCles.length && motsCles.every((t) => nomTrouve.has(t))) presentation = true;
+  }
   retenirSujet(suite ? sujet : coeur.replace(/[?!.]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60));
   if (presentation) {
     // Une seule référence par manuel, pas une liste de pages, et des boutons pour continuer.
@@ -316,11 +349,12 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
       { role: "user", content: `EXTRAITS :\n${sources.map((s) => `[${s.num}] ${s.manuel} :\n${s.extrait}`).join("\n\n")}\n\nQUESTION : ${q}` },
     ], ecrireAvecNote, 250);
     retenir(q, texte);
-    return { texte: note + texte, sources, suggestions: SUITES.map((s) => `${s} — ${sujet}`) };
+    return { texte: note + texte, sources, suggestions: SUITES.map((s) => ({ label: s, question: `${s} ${sujet}` })) };
   }
   // Avec un historique, un extrait de moins pour garder de la place à la conversation.
   const nb = conversation.length ? NB_EXTRAITS - 1 : NB_EXTRAITS;
-  const sources = pages.slice(0, nb).map((p, i) => ({
+  // Seulement les pages vraiment proches de la meilleure (pas celles d'autres équipements).
+  const sources = pages.filter((p) => p.score >= pages[0].score * 0.5).slice(0, nb).map((p, i) => ({
     num: i + 1, manuel: p.manuel, page: p.page, extrait: extrait(p.texte, [q, suite ? sujet : ""], TAILLE_EXTRAIT),
   }));
   const blocs = sources.map((s) => `[${s.num}] ${s.manuel}, page ${s.page} :\n${s.extrait}`);

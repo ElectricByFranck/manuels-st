@@ -88,7 +88,7 @@ async function rendreSemaine() {
     const jour = ajouterJours(semaine, i);
     zone.append(titreJour(jour, auj));
     const duJour = evs.filter((e) => e.date === jour);
-    if (!duJour.length) { const p = document.createElement("p"); p.className = "vide"; p.textContent = "—"; zone.append(p); }
+    if (!duJour.length) { const p = document.createElement("p"); p.className = "vide"; p.textContent = "Rien de prévu"; zone.append(p); }
     for (const ev of duJour) zone.append(boutonEvenement(ev));
   }
 }
@@ -135,7 +135,7 @@ async function rendreMois() {
   zone.innerHTML = "";
   zone.append(titreJour(jourChoisi, auj));
   const choisis = evs.filter((e) => e.date === jourChoisi);
-  if (!choisis.length) { const p = document.createElement("p"); p.className = "vide"; p.textContent = "—"; zone.append(p); }
+  if (!choisis.length) { const p = document.createElement("p"); p.className = "vide"; p.textContent = "Rien de prévu"; zone.append(p); }
   for (const ev of choisis) zone.append(boutonEvenement(ev));
 }
 
