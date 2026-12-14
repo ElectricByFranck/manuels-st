@@ -300,7 +300,14 @@ async function majAgentReglages() {
   }
   const actif = await agent.agentActif();
   etat.className = actif ? "ok" : "aide";
-  etat.textContent = actif ? "✓ Agent activé." : "Non activé.";
+  if (actif) etat.textContent = "✓ Agent activé.";
+  else {
+    const present = await agent.estTelecharge(select.value).catch(() => false);
+    const voulu = await db.lireReglage("agentLocalActif");
+    etat.textContent = present ? "Modèle présent, pas encore chargé : touche « Télécharger et activer »."
+      : voulu ? "⚠ Modèle effacé du téléphone : retélécharge-le."
+      : "Non activé.";
+  }
   $("#activer-agent").textContent = actif ? "Recharger le modèle" : "Télécharger et activer";
   $("#supprimer-modele").hidden = !actif;
   $("#rapport-agent").hidden = !actif;
