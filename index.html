@@ -28,10 +28,10 @@
   <!-- Questions -->
   <section id="vue-questions" class="vue">
     <div id="fil">
-      <div class="bulle accueil">Pose une question : l'app cherche dans tes manuels et ton journal, et l'agent local rédige la réponse en citant les manuels. Tout reste sur ce téléphone.</div>
+      <div class="bulle accueil">Pose une question sur tes manuels.</div>
     </div>
     <form id="form-question">
-      <textarea id="question" rows="1" placeholder="Ta question… (🎤 dictée du clavier)" required></textarea>
+      <textarea id="question" rows="1" placeholder="Ta question…" required></textarea>
       <button type="submit" aria-label="Envoyer">➤</button>
     </form>
   </section>
@@ -43,7 +43,7 @@
     </label>
     <div id="import-etat"></div>
     <p class="aide" id="stockage"></p>
-    <input id="filtre" type="search" placeholder="Filtrer les manuels">
+    <input id="filtre" type="search" placeholder="Filtrer">
     <ul id="liste-manuels"></ul>
   </section>
 
@@ -54,7 +54,7 @@
       <button id="ouvrir-rapport" class="secondaire">📄 Rapport du jour</button>
       <button id="ouvrir-bilan" class="secondaire">📊 Bilan évaluation</button>
     </div>
-    <input id="filtre-journal" type="search" placeholder="Chercher (WO, équipement, site, code défaut…)">
+    <input id="filtre-journal" type="search" placeholder="Chercher">
     <div id="filtres-statut">
       <button data-statut="" class="actif">Toutes</button>
       <button data-statut="suivre">🔁 À suivre</button>
@@ -104,21 +104,17 @@
       <button id="ap-reinitialiser" class="secondaire">Réinitialiser l'apparence</button>
     </div>
 
-    <h2>🧠 Agent IA local (100 % sur le téléphone)</h2>
-    <p class="aide">Un modèle d'IA open source qui tourne directement sur ton iPhone. Téléchargement unique
-      (de quelques centaines de Mo à 2-3 Go, en Wi-Fi de préférence), ensuite il marche hors ligne.
-      Vérifie toujours la page citée avant d'appliquer une valeur.</p>
+    <h2>🧠 Agent IA</h2>
+    <p class="aide">Wi-Fi, app ouverte. Vérifie toujours la page citée.</p>
     <select id="modele-local"></select>
     <button id="activer-agent" class="pleine">Télécharger et activer</button>
     <progress id="agent-progression" max="1" value="0" hidden></progress>
     <p id="etat-agent" class="aide"></p>
     <button id="supprimer-modele" class="secondaire pleine" hidden>Désactiver et supprimer le modèle</button>
 
-    <h2>Sauvegarde du journal et de l'agenda</h2>
-    <p class="aide">Ton journal et ton agenda n'existent que sur ce téléphone. Sauvegarde-les régulièrement (Fichiers, iCloud, mail).
-      Les manuels PDF ne sont pas inclus : garde-en une copie à part.</p>
-    <button id="exporter-journal" class="secondaire pleine">⬆️ Sauvegarder journal + agenda</button>
-    <label class="bouton secondaire">⬇️ Restaurer une sauvegarde
+    <h2>💾 Sauvegarde</h2>
+    <button id="exporter-journal" class="secondaire pleine">⬆️ Sauvegarder</button>
+    <label class="bouton secondaire">⬇️ Restaurer
       <input id="importer-journal" type="file" accept="application/json,.json" hidden>
     </label>
     <h2>Historique</h2>
@@ -146,19 +142,19 @@
           <label>Date<input name="date" type="date" required></label>
           <label>N° Work order<input name="wo" inputmode="text" placeholder="Ex. 458213"></label>
         </div>
-        <label>Requête du superviseur<textarea name="demande" rows="2" placeholder="Ce qui t'a été demandé"></textarea></label>
-        <label>Site / lieu<input name="site" placeholder="Ex. Gare Centrale, PK 12+300"></label>
-        <label>Équipement<input name="equipement" placeholder="Ex. Moteur d'aiguille 21 – S700K"></label>
-        <label>Problème / symptôme<textarea name="probleme" rows="2" placeholder="Ex. Défaut E214, perte de contrôle"></textarea></label>
+        <label>Requête du superviseur<textarea name="demande" rows="2"></textarea></label>
+        <label>Site / lieu<input name="site"></label>
+        <label>Équipement<input name="equipement"></label>
+        <label>Problème / symptôme<textarea name="probleme" rows="2"></textarea></label>
         <div id="deja-vu" hidden></div>
-        <label>Solution / étapes réalisées<textarea name="actions" rows="5" placeholder="1. Consignation…&#10;2. Mesure de la tension : 110 V&#10;3. Réglage des tringles…"></textarea></label>
+        <label>Solution / étapes réalisées<textarea name="actions" rows="5"></textarea></label>
         <label>Statut<select name="statut">
           <option value="resolu">✅ Résolu</option>
           <option value="suivre">🔁 À suivre</option>
           <option value="piece">📦 En attente de pièce</option>
         </select></label>
-        <label class="case"><input name="atout" type="checkbox" value="1"> ⭐ À mettre en avant dans mon évaluation</label>
-        <label>📝 Notes pour la prochaine fois<textarea name="notes" rows="4" placeholder="Astuces, valeurs relevées, outil à prévoir, cause trouvée…"></textarea></label>
+        <label class="case"><input name="atout" type="checkbox" value="1"> ⭐ Pour mon évaluation</label>
+        <label>📝 Notes<textarea name="notes" rows="4"></textarea></label>
         <button type="button" id="fiche-supprimer" class="secondaire danger">Supprimer cette intervention</button>
       </div>
     </form>
@@ -178,26 +174,26 @@
           <option value="ecole">🎓 École / formation</option>
           <option value="rdv">⭐ Rendez-vous important</option>
         </select></label>
-        <label>Titre<input name="titre" placeholder="Ex. Poste de nuit, Cours électrotechnique, Évaluation mi-année"></label>
+        <label>Titre<input name="titre"></label>
         <label>Date<input name="date" type="date" required></label>
         <div class="deux">
           <label>Début<input name="debut" type="time"></label>
           <label>Fin<input name="fin" type="time"></label>
         </div>
-        <label>Lieu<input name="lieu" placeholder="Ex. Dépôt Nord, Cégep, bureau RH"></label>
+        <label>Lieu<input name="lieu"></label>
         <label>Répétition<select name="repetition">
           <option value="aucune">Une seule fois</option>
           <option value="hebdo">Chaque semaine (horaire)</option>
         </select></label>
         <label class="jusquau">Jusqu'au<input name="jusquau" type="date"></label>
-        <label>Rappel (dans le Calendrier iPhone)<select name="rappel">
+        <label>Rappel<select name="rappel">
           <option value="">Aucun</option>
           <option value="15">15 min avant</option>
           <option value="60">1 h avant</option>
           <option value="1440">La veille</option>
         </select></label>
         <label>Notes<textarea name="notes" rows="3"></textarea></label>
-        <button type="button" id="evenement-calendrier" class="secondaire">📲 Ajouter au Calendrier iPhone (avec rappel)</button>
+        <button type="button" id="evenement-calendrier" class="secondaire">📲 Calendrier iPhone</button>
         <button type="button" id="evenement-occurrence" class="secondaire">Annuler seulement ce jour-là</button>
         <button type="button" id="evenement-supprimer" class="secondaire danger">Supprimer</button>
       </div>
@@ -212,12 +208,12 @@
     </div>
     <div class="champs">
       <label>Date du poste<input id="rapport-date" type="date"></label>
-      <label>Technicien<input id="rapport-tech" placeholder="Ton nom / matricule"></label>
+      <label>Technicien<input id="rapport-tech" placeholder="Nom / matricule"></label>
       <pre id="rapport-apercu"></pre>
-      <button id="rapport-partager">📤 Partager (mail, Teams, WhatsApp…)</button>
-      <button id="rapport-pdf" class="secondaire">🖨️ Enregistrer en PDF / imprimer</button>
-      <button id="rapport-copier" class="secondaire">📋 Copier le texte</button>
-      <button id="rapport-agent" class="pleine" hidden>🧠 Mettre en forme avec l'agent local</button>
+      <button id="rapport-partager">📤 Partager</button>
+      <button id="rapport-pdf" class="secondaire">🖨️ PDF</button>
+      <button id="rapport-copier" class="secondaire">📋 Copier</button>
+      <button id="rapport-agent" class="pleine" hidden>🧠 Mettre en forme</button>
       <p id="rapport-etat" class="aide"></p>
     </div>
   </div>
@@ -239,10 +235,10 @@
         <label>Au<input id="bilan-au" type="date"></label>
       </div>
       <pre id="bilan-apercu" class="apercu"></pre>
-      <button id="bilan-agent" hidden>🧠 Rédiger mon auto-évaluation (agent local)</button>
+      <button id="bilan-agent" hidden>🧠 Rédiger avec l'agent</button>
       <button id="bilan-partager" class="secondaire">📤 Partager</button>
-      <button id="bilan-pdf" class="secondaire">🖨️ Enregistrer en PDF / imprimer</button>
-      <button id="bilan-copier" class="secondaire">📋 Copier le texte</button>
+      <button id="bilan-pdf" class="secondaire">🖨️ PDF</button>
+      <button id="bilan-copier" class="secondaire">📋 Copier</button>
       <p id="bilan-etat" class="aide"></p>
     </div>
   </div>

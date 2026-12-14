@@ -34,7 +34,7 @@ iOS n'installe une web app qu'à partir d'une adresse `https://`. On utilise **G
 
 Onglet **⚙️ Réglages**, section **🧠 Agent IA local** :
 1. Laisse **« Précis · Qwen3 4B »**, le plus capable qui tienne dans un iPhone 15 Pro Max.
-2. Touche **Télécharger et activer**. Le téléchargement fait environ 2 à 3 Go et prend quelques minutes en Wi-Fi.
+2. Touche **Télécharger et activer**. Le téléchargement fait environ 2 à 3 Go et prend quelques minutes en Wi-Fi. Garde l'app ouverte : l'écran reste allumé tout seul. Si c'est interrompu, touche à nouveau le bouton pour reprendre.
 3. Si la mémoire manque, l'app passe toute seule au modèle **« Équilibré »** (1,7B).
 
 L'agent est moins fort qu'une IA en ligne. Il répond **uniquement** à partir des extraits de tes manuels, mais vérifie toujours la page citée avant d'appliquer une valeur.
@@ -103,7 +103,7 @@ Tape ou dicte (🎤 du clavier). L'agent répond en **citant le contenu des manu
 
 ## À savoir
 
-- **Sauvegarde régulièrement ton journal et ton agenda** (Réglages, puis **Sauvegarder journal + agenda**, à ranger dans Fichiers). Un seul fichier `sauvegarde-manuels-st-<date>.json` contient tes interventions, ton agenda (horaires répétés et jours annulés compris) et ton nom de technicien. Les anciennes sauvegardes du journal seul se restaurent toujours.
+- **Sauvegarde régulièrement ton journal et ton agenda** (⚙️ Réglages, puis **⬆️ Sauvegarder**, à ranger dans Fichiers). Un seul fichier `sauvegarde-manuels-st-<date>.json` contient tes interventions, ton agenda (horaires répétés et jours annulés compris) et ton nom de technicien. Les anciennes sauvegardes du journal seul se restaurent toujours.
 - **Garde une copie de tes PDF** : ils ne sont pas dans la sauvegarde. Si tu supprimes l'icône de l'app, iOS efface tout ce qu'elle contient.
 - **Mises à jour de l'app** : remplace les fichiers sur GitHub. L'app se met à jour à la prochaine ouverture avec du réseau, sans toucher à tes données. Si tu as coupé le site (section 5), republie-le d'abord.
 - **Ne mets jamais dans le dépôt GitHub** un manuel PDF, un fichier de sauvegarde ou un rapport : seuls les fichiers de l'app doivent y être.
