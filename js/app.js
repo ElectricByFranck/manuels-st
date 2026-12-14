@@ -1,0 +1,337 @@
+// Assistant manuels S&T : interface. Tout est stocké et traité sur le téléphone.
+import * as db from "./db.js";
+import { dessinerPage, extraireTexte, fermerPdf, ouvrirPdf } from "./lecteur-pdf.js";
+import * as recherche from "./recherche.js";
+import * as agent from "./agent-local.js";
+import { initAgenda, rendreAgenda } from "./agenda.js";
+import { initBilan } from "./bilan.js";
+import { carte, initJournal, notesLiees, ouvrirFiche, rendreJournal } from "./journal.js";
+
+const $ = (s) => document.querySelector(s);
+const CLE_HISTORIQUE = "historique-v1";
+
+// ---------- Navigation ----------
+function afficher(vue) {
+  document.querySelectorAll(".vue").forEach((v) => (v.hidden = v.id !== `vue-${vue}`));
+  document.querySelectorAll("#onglets button").forEach((b) => b.classList.toggle("actif", b.dataset.vue === vue));
+  if (vue === "manuels") rendreManuels();
+  if (vue === "journal") rendreJournal();
+  if (vue === "agenda") rendreAgenda();
+}
+document.querySelectorAll("#onglets button").forEach((b) => b.addEventListener("click", () => afficher(b.dataset.vue)));
+
+function majReseau() { $("#reseau").hidden = navigator.onLine; }
+addEventListener("online", majReseau);
+addEventListener("offline", majReseau);
+
+// ---------- Visionneuse de page (pdf.js, hors ligne) ----------
+const vue = { doc: null, nom: null, page: 1, zoom: 1 };
+
+async function ouvrirPage(nom, page, extraitCite = "") {
+  const blob = await db.fichierManuel(nom);
+  if (!blob) { alert(`Le manuel « ${nom} » n'est plus dans l'application.`); return; }
+  if (vue.nom !== nom) {
+    await fermerPdf(vue.doc);
+    vue.doc = await ouvrirPdf(blob);
+    vue.nom = nom;
+  }
+  vue.page = Math.min(Math.max(1, page), vue.doc.numPages);
+  vue.zoom = 1;
+  $("#v-titre").textContent = nom;
+  $("#v-extrait").textContent = extraitCite;
+  $("#v-extrait").hidden = !extraitCite;
+  $("#visionneuse").hidden = false;
+  await dessiner();
+}
+
+async function dessiner() {
+  $("#v-num").textContent = `p. ${vue.page} / ${vue.doc.numPages}`;
+  await dessinerPage(vue.doc, vue.page, $("#v-canvas"), ($("#v-zone").clientWidth - 16) * vue.zoom);
+  $("#v-zone").scrollTo(0, 0);
+}
+
+$("#v-fermer").onclick = () => { $("#visionneuse").hidden = true; };
+$("#v-prec").onclick = () => { if (vue.page > 1) { vue.page--; $("#v-extrait").hidden = true; dessiner(); } };
+$("#v-suiv").onclick = () => { if (vue.page < vue.doc.numPages) { vue.page++; $("#v-extrait").hidden = true; dessiner(); } };
+$("#v-plus").onclick = () => { vue.zoom = Math.min(vue.zoom * 1.4, 5); dessiner(); };
+$("#v-moins").onclick = () => { vue.zoom = Math.max(vue.zoom / 1.4, 1); dessiner(); };
+
+// ---------- Affichage des réponses ----------
+function echapper(t) {
+  return t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+function markdownSimple(md) {
+  return echapper(md)
+    .replace(/^#{1,4}\s*(.+)$/gm, '<span class="titre">$1</span>')
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
+function bulle(classe, contenu) {
+  const div = document.createElement("div");
+  div.className = `bulle ${classe}`;
+  if (typeof contenu === "string") div.textContent = contenu; else div.append(contenu);
+  $("#fil").append(div);
+  div.scrollIntoView({ behavior: "smooth", block: "end" });
+  return div;
+}
+
+function boutonSource(titre, manuel, page, citation) {
+  const b = document.createElement("button");
+  b.className = "source";
+  b.innerHTML = `<q>${echapper(citation)}</q><b>${echapper(titre)}</b>`;
+  b.onclick = () => ouvrirPage(manuel, page, citation);
+  return b;
+}
+
+function rendreReponse(rep) {
+  const frag = document.createDocumentFragment();
+  if (rep.notes?.length) {
+    const zone = document.createElement("div");
+    zone.className = "notes-liees";
+    const p = document.createElement("p");
+    p.textContent = "📝 Tes interventions précédentes sur ce problème :";
+    zone.append(p, ...rep.notes.map((f) => carte(f, ouvrirFiche)));
+    frag.append(zone);
+  }
+  const texte = document.createElement("div");
+  texte.innerHTML = markdownSimple(rep.texte);
+  frag.append(texte);
+  if (rep.sources?.length) {
+    const s = document.createElement("div");
+    s.className = "sources";
+    const h = document.createElement("div");
+    h.className = "titre-sources";
+    h.textContent = "RÉFÉRENCES (touche pour ouvrir la page)";
+    s.append(h);
+    for (const src of rep.sources) {
+      s.append(boutonSource(`[${src.num}] ${src.manuel} — p. ${src.page}`, src.manuel, src.page, src.extrait));
+    }
+    frag.append(s);
+  }
+  if (rep.question) {
+    const noter = document.createElement("button");
+    noter.className = "lien";
+    noter.textContent = "＋ Noter une intervention sur ce problème";
+    noter.onclick = () => {
+      ouvrirFiche();
+      const champ = document.querySelector("#form-fiche").elements.probleme;
+      champ.value = rep.question;
+      champ.dispatchEvent(new Event("input", { bubbles: true })); // affiche le « Déjà vu »
+    };
+    frag.append(noter);
+  }
+  const d = document.createElement("div");
+  d.className = "date";
+  d.textContent = (rep.agentLocal ? "🧠 Agent local · " : rep.horsLigne ? "Recherche dans le téléphone · " : "") +
+    new Date(rep.date).toLocaleString("fr-CA");
+  frag.append(d);
+  return frag;
+}
+
+// ---------- Questions ----------
+const historique = JSON.parse(localStorage.getItem(CLE_HISTORIQUE) || "[]");
+function sauverHistorique() { localStorage.setItem(CLE_HISTORIQUE, JSON.stringify(historique.slice(-100))); }
+for (const h of historique) { bulle("moi", h.question); bulle("", rendreReponse(h.reponse)); }
+
+$("#question").addEventListener("input", (e) => {
+  e.target.style.height = "auto";
+  e.target.style.height = e.target.scrollHeight + "px";
+});
+
+/** Sans réseau ou sans clé : on affiche les pages trouvées par la recherche locale. */
+async function rechercheLocale(question) {
+  const pages = await recherche.rechercher([question], 8);
+  return {
+    texte: (pages.length ? "Pages les plus pertinentes dans tes manuels :" : "Aucune page trouvée dans les manuels du téléphone.") +
+      "\n(Active l'agent local dans ⚙️ Réglages pour obtenir une réponse rédigée.)",
+    sources: pages.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: recherche.extrait(p.texte, [question]) })),
+    horsLigne: true,
+    question,
+  };
+}
+
+$("#form-question").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const question = $("#question").value.trim();
+  if (!question) return;
+  $("#question").value = "";
+  $("#question").style.height = "auto";
+  bulle("moi", question);
+  const attente = bulle("attente", "…");
+  let rep, notes = [];
+  try {
+    notes = await notesLiees(question);
+    if (await agent.agentActif()) {
+      rep = await agent.repondreLocal(question, notes,
+        (msg) => { if (msg) attente.textContent = msg; },
+        (texte) => { attente.className = "bulle"; attente.textContent = texte; });
+      rep.agentLocal = true;
+    } else {
+      rep = await rechercheLocale(question);
+    }
+  } catch (err) {
+    console.error(err);
+    rep = await rechercheLocale(question);
+    rep.texte = `Agent local indisponible (${err?.message || err}). ` + rep.texte;
+  }
+  rep.date = Date.now();
+  rep.question = question;
+  rep.notes = notes;
+  attente.remove();
+  bulle("", rendreReponse(rep));
+  historique.push({ question, reponse: rep });
+  sauverHistorique();
+});
+
+// ---------- Manuels : import, liste, suppression ----------
+$("#fichiers").addEventListener("change", async (e) => {
+  const fichiers = [...e.target.files];
+  e.target.value = "";
+  const etat = $("#import-etat");
+  etat.innerHTML = "";
+  for (const f of fichiers) {
+    const ligne = document.createElement("div");
+    ligne.innerHTML = `${echapper(f.name)} <progress max="100" value="0"></progress>`;
+    etat.append(ligne);
+    try {
+      const pages = await extraireTexte(f, (n, total) => (ligne.querySelector("progress").value = (n / total) * 100));
+      const vides = pages.filter((p) => p.texte.length < 20).length;
+      const existait = (await db.listeManuels()).some((m) => m.nom === f.name);
+      await db.ajouterManuel(
+        { nom: f.name, fichier: f, nbPages: pages.length, pagesSansTexte: vides, ajoute: Date.now() }, pages);
+      if (existait) recherche.retirerManuel(f.name);
+      recherche.ajouterPages(pages.map((p) => ({ ...p, id: `${f.name}#${p.page}` })));
+      ligne.className = "ok";
+      ligne.textContent = `✓ ${f.name} : ${pages.length} pages` + (existait ? " (remplace l'ancienne version)" : "") +
+        (vides ? `. ⚠ ${vides} pages sans texte (scan ? passer un OCR)` : "");
+    } catch (err) {
+      console.error(err);
+      ligne.className = "ko";
+      ligne.textContent = `✗ ${f.name} : lecture impossible (${err.message})`;
+    }
+  }
+  rendreManuels();
+});
+
+function taille(o) { return o > 1e6 ? `${(o / 1e6).toFixed(1)} Mo` : `${Math.round(o / 1e3)} Ko`; }
+
+async function rendreManuels() {
+  const manuels = await db.listeManuels();
+  const filtre = $("#filtre").value.toLowerCase();
+  const ul = $("#liste-manuels");
+  ul.innerHTML = "";
+  for (const m of manuels.filter((m) => m.nom.toLowerCase().includes(filtre))) {
+    const li = document.createElement("li");
+    const nom = document.createElement("button");
+    nom.className = "nom";
+    nom.innerHTML = `${echapper(m.nom)}<small>${m.nbPages} pages · ${taille(m.taille)}` +
+      (m.pagesSansTexte ? ` · ⚠ ${m.pagesSansTexte} sans texte` : "") + "</small>";
+    nom.onclick = () => ouvrirPage(m.nom, 1);
+    const suppr = document.createElement("button");
+    suppr.className = "suppr";
+    suppr.textContent = "🗑";
+    suppr.setAttribute("aria-label", `Supprimer ${m.nom}`);
+    suppr.onclick = async () => {
+      if (!confirm(`Supprimer « ${m.nom} » du téléphone ?`)) return;
+      await db.supprimerManuel(m.nom);
+      recherche.retirerManuel(m.nom);
+      rendreManuels();
+    };
+    li.append(nom, suppr);
+    ul.append(li);
+  }
+  if (!ul.children.length) ul.innerHTML = `<li class="aide">${manuels.length ? "Aucun résultat." : "Aucun manuel. Touche « Importer des PDF »."}</li>`;
+  if (navigator.storage?.estimate) {
+    const { usage } = await navigator.storage.estimate();
+    $("#stockage").textContent = `${manuels.length} manuel(s) · ${taille(usage || 0)} utilisés sur le téléphone`;
+  }
+}
+$("#filtre").addEventListener("input", rendreManuels);
+
+// ---------- Réglages ----------
+$("#effacer-historique").onclick = () => {
+  if (!confirm("Effacer tout l'historique des questions ?")) return;
+  historique.length = 0;
+  sauverHistorique();
+  document.querySelectorAll("#fil .bulle:not(.accueil)").forEach((b) => b.remove());
+};
+
+// ---------- Agent IA local ----------
+async function majAgentReglages() {
+  const select = $("#modele-local");
+  if (!select.options.length) {
+    for (const [cle, m] of Object.entries(agent.MODELES)) select.add(new Option(m.nom, cle));
+  }
+  select.value = await agent.modeleChoisi();
+  const etat = $("#etat-agent");
+  if (!agent.webgpuDisponible()) {
+    etat.textContent = "⚠ WebGPU indisponible sur ce navigateur : mets l'iPhone à jour (iOS 26 ou plus récent).";
+    $("#activer-agent").disabled = true;
+    return;
+  }
+  const actif = await agent.agentActif();
+  etat.className = actif ? "ok" : "aide";
+  etat.textContent = actif ? "✓ Agent local activé : il répond à tes questions, même sans réseau." : "Agent local non activé.";
+  $("#activer-agent").textContent = actif ? "Recharger le modèle" : "Télécharger et activer";
+  $("#supprimer-modele").hidden = !actif;
+  $("#rapport-agent").hidden = !actif;
+}
+
+$("#modele-local").addEventListener("change", async (e) => {
+  await db.ecrireReglage("modeleLocal", e.target.value);
+  await db.ecrireReglage("agentLocalActif", false);
+  majAgentReglages();
+});
+
+$("#activer-agent").onclick = async () => {
+  const cle = $("#modele-local").value;
+  const barre = $("#agent-progression");
+  const etat = $("#etat-agent");
+  barre.hidden = false;
+  etat.className = "aide";
+  $("#activer-agent").disabled = true;
+  try {
+    await navigator.storage?.persist?.();
+    let choisi = cle;
+    try {
+      await agent.charger(choisi, (texte, p) => { barre.value = p; etat.textContent = texte; });
+    } catch (err) {
+      if (choisi !== "precis" || !/memory|mémoire|oom|device lost|allocation/i.test(String(err?.message || err))) throw err;
+      // Pas assez de mémoire pour le 4B : on passe automatiquement au modèle 1,7B.
+      etat.textContent = "Mémoire insuffisante pour « Précis » : passage au modèle « Équilibré »…";
+      choisi = "equilibre";
+      await agent.supprimer("precis").catch(() => {});
+      await agent.charger(choisi, (texte, p) => { barre.value = p; etat.textContent = texte; });
+    }
+    await db.ecrireReglage("modeleLocal", choisi);
+    await db.ecrireReglage("agentLocalActif", true);
+  } catch (err) {
+    console.error(err);
+    etat.className = "ko";
+    etat.textContent = `✗ Échec : ${err?.message || err || "téléchargement impossible"}. Vérifie le réseau, ferme les autres apps, ou essaie un modèle plus petit.`;
+    barre.hidden = true;
+    $("#activer-agent").disabled = false;
+    return;
+  }
+  barre.hidden = true;
+  $("#activer-agent").disabled = false;
+  majAgentReglages();
+};
+
+$("#supprimer-modele").onclick = async () => {
+  if (!confirm("Supprimer le modèle du téléphone ? (il faudra le retélécharger)")) return;
+  await agent.supprimer($("#modele-local").value);
+  await db.ecrireReglage("agentLocalActif", false);
+  majAgentReglages();
+};
+
+// ---------- Démarrage ----------
+initJournal();
+initAgenda();
+initBilan();
+majAgentReglages().catch(console.error);
+majReseau();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+// Demande à iOS de ne pas effacer les manuels quand le stockage est plein.
+navigator.storage?.persist?.();
+await recherche.construireIndex();
