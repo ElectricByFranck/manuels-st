@@ -1,6 +1,6 @@
 {
-  "name": "Assistant manuels S&T",
-  "short_name": "Manuels S&T",
+  "name": "S&C ElectricByFranck",
+  "short_name": "S&C ElectricByFranck",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

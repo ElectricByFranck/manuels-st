@@ -1,4 +1,4 @@
-# App iPhone « Manuels S&T » : installation et utilisation
+# App iPhone « S&C ElectricByFranck » : installation et utilisation
 
 ## Confidentialité : 100 % local
 
@@ -28,7 +28,7 @@ iOS n'installe une web app qu'à partir d'une adresse `https://`. On utilise **G
 1. Mets l'iPhone à jour (**iOS 26** ou plus récent, nécessaire pour l'agent IA).
 2. Ouvre l'adresse dans **Safari**.
 3. Touche **Partager** (carré avec flèche), puis **Sur l'écran d'accueil**, puis **Ajouter**.
-4. Ouvre toujours l'app **depuis l'icône** « Manuels S&T ». C'est cet espace qui garde tes données.
+4. Ouvre toujours l'app **depuis l'icône** « S&C ElectricByFranck ». C'est cet espace qui garde tes données.
 
 ## 3. Activer l'agent IA local (une seule fois, en Wi-Fi)
 
