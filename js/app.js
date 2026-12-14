@@ -8,9 +8,9 @@ import { initBilan } from "./bilan.js";
 import { initApparence } from "./apparence.js";
 import { initNotes, rendreNotes, verrouiller } from "./notes.js";
 import { carte, initJournal, notesLiees, ouvrirFiche, rendreJournal } from "./journal.js";
+import * as conv from "./conversations.js";
 
 const $ = (s) => document.querySelector(s);
-const CLE_HISTORIQUE = "historique-v1";
 
 // ---------- Navigation ----------
 function afficher(vue) {
@@ -152,6 +152,18 @@ function rendreReponse(rep) {
     }
     frag.append(s);
   }
+  if (rep.suggestions?.length) {
+    // Boutons pour continuer la conversation : touche = question envoyée.
+    const zone = document.createElement("div");
+    zone.className = "suggestions";
+    for (const s of rep.suggestions) {
+      const b = document.createElement("button");
+      b.textContent = s.split(" — ")[0];
+      b.onclick = () => poser(s.replace(" — ", " "));
+      zone.append(b);
+    }
+    frag.append(zone);
+  }
   if (rep.question) {
     const noter = document.createElement("button");
     noter.className = "lien";
@@ -172,10 +184,54 @@ function rendreReponse(rep) {
   return frag;
 }
 
-// ---------- Questions ----------
-const historique = JSON.parse(localStorage.getItem(CLE_HISTORIQUE) || "[]");
-function sauverHistorique() { localStorage.setItem(CLE_HISTORIQUE, JSON.stringify(historique.slice(-100))); }
-for (const h of historique) { bulle("moi", h.question); bulle("", rendreReponse(h.reponse)); }
+// ---------- Questions : plusieurs conversations ----------
+/** Affiche une conversation et y branche la mémoire de l'agent. */
+function afficherConversation(c) {
+  agent.brancherConversation(c, conv.sauver);
+  document.querySelectorAll("#fil .bulle:not(.accueil)").forEach((b) => b.remove());
+  for (const h of c.affichage) { bulle("moi", h.question); bulle("", rendreReponse(h.reponse)); }
+  $("#conv-titre").textContent = c.titre || "Nouvelle conversation";
+}
+afficherConversation(conv.actuelle());
+
+function quand(t) {
+  const d = new Date(t), auj = new Date();
+  return d.toDateString() === auj.toDateString()
+    ? d.toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString("fr-CA", { day: "numeric", month: "short" });
+}
+function rendreListeConversations() {
+  const zone = $("#liste-conversations");
+  zone.innerHTML = "";
+  const ouverte = conv.actuelle().id;
+  for (const c of conv.liste()) {
+    if (!c.affichage.length && c.id !== ouverte) continue;
+    const ligne = document.createElement("div");
+    ligne.className = "ligne-conv" + (c.id === ouverte ? " actif" : "");
+    const ouvrir = document.createElement("button");
+    ouvrir.className = "ouvrir";
+    ouvrir.innerHTML = `<b>${echapper(c.titre || "Nouvelle conversation")}</b><small>${quand(c.modifie)} · ${c.affichage.length} message(s)</small>`;
+    ouvrir.onclick = () => { afficherConversation(conv.ouvrir(c.id)); fermerConversations(); };
+    const suppr = document.createElement("button");
+    suppr.className = "suppr";
+    suppr.textContent = "🗑";
+    suppr.setAttribute("aria-label", `Supprimer ${c.titre || "la conversation"}`);
+    suppr.onclick = () => {
+      if (!confirm(`Supprimer « ${c.titre || "cette conversation"} » ?`)) return;
+      const restante = conv.supprimer(c.id);
+      if (c.id === ouverte) afficherConversation(restante);
+      rendreListeConversations();
+    };
+    ligne.append(ouvrir, suppr);
+    zone.append(ligne);
+  }
+}
+function fermerConversations() { $("#conversations").hidden = true; }
+$("#conv-liste").onclick = () => { rendreListeConversations(); $("#conversations").hidden = false; };
+$("#conversations-fermer").onclick = fermerConversations;
+const nouvelleConversation = () => { afficherConversation(conv.nouvelle()); fermerConversations(); $("#question").focus(); };
+$("#conv-nouvelle").onclick = nouvelleConversation;
+$("#conversations-nouvelle").onclick = nouvelleConversation;
 
 $("#question").addEventListener("input", (e) => {
   e.target.style.height = "auto";
@@ -195,12 +251,23 @@ async function rechercheLocale(question) {
   };
 }
 
-$("#form-question").addEventListener("submit", async (e) => {
+$("#form-question").addEventListener("submit", (e) => {
   e.preventDefault();
   const question = $("#question").value.trim();
   if (!question) return;
   $("#question").value = "";
   $("#question").style.height = "auto";
+  poser(question);
+});
+
+let enCours = false;
+async function poser(question) {
+  if (enCours) return; // une question à la fois
+  enCours = true;
+  try { await poserMaintenant(question); } finally { enCours = false; }
+}
+
+async function poserMaintenant(question) {
   bulle("moi", question);
   const attente = bulle("attente", "…");
   let rep, notes = [];
@@ -227,9 +294,9 @@ $("#form-question").addEventListener("submit", async (e) => {
   rep.notes = notes;
   attente.remove();
   bulle("", rendreReponse(rep));
-  historique.push({ question, reponse: rep });
-  sauverHistorique();
-});
+  conv.ajouterAffichage(question, rep);
+  $("#conv-titre").textContent = conv.actuelle().titre;
+}
 
 // ---------- Manuels : import, liste, suppression ----------
 $("#fichiers").addEventListener("change", async (e) => {
@@ -301,9 +368,8 @@ $("#filtre").addEventListener("input", rendreManuels);
 
 // ---------- Réglages ----------
 $("#effacer-historique").onclick = () => {
-  if (!confirm("Effacer tout l'historique des questions ?")) return;
-  historique.length = 0;
-  sauverHistorique();
+  if (!confirm("Effacer toutes les conversations ?")) return;
+  afficherConversation(conv.toutEffacer());
   document.querySelectorAll("#fil .bulle:not(.accueil)").forEach((b) => b.remove());
 };
 

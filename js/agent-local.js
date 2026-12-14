@@ -1,7 +1,7 @@
 // Agent IA local : un petit modèle open source qui tourne SUR l'iPhone (WebGPU),
 // gratuit et sans réseau une fois téléchargé. Moteur : WebLLM.
 import * as db from "./db.js";
-import { decouper, enrichir, extrait, MOTS_VIDES, rechercher } from "./recherche.js";
+import { corriger, decouper, enrichir, extrait, MOTS_VIDES, rechercher } from "./recherche.js";
 
 // Modèles proposés. Le 4B a été retiré : il dépasse la mémoire qu'iOS accorde à une web app
 // et fait planter l'app (écran blanc). S'il est encore sur le téléphone, il est effacé au démarrage.
@@ -14,11 +14,24 @@ const NB_EXTRAITS = 4;      // le modèle a une mémoire de travail limitée (4 
 const TAILLE_EXTRAIT = 700; // caractères par extrait
 
 const CONSIGNES = `Tu es l'assistant technique d'un technicien signalisation et télécommunications ferroviaires.
-Réponds UNIQUEMENT avec les extraits numérotés fournis. N'invente aucune valeur technique.
-Format :
-RÉPONSE : cite mot pour mot les passages utiles entre guillemets « … », chacun suivi de son numéro [1], [2]… Si le passage est en anglais, ajoute la traduction française entre parenthèses. Pour une procédure, reprends les étapes dans l'ordre.
-Si les extraits ne contiennent pas la réponse, écris seulement : « Information absente des manuels trouvés. »
-Sois très court. N'écris pas de liste de références : l'application l'ajoute.`;
+Réponds en français, naturellement, comme un collègue expérimenté, en 3 à 6 phrases.
+Appuie-toi UNIQUEMENT sur les extraits numérotés fournis. N'invente aucune valeur technique.
+Pour chaque valeur, réglage ou étape : reprends le passage exact entre « … » suivi de son numéro [1], [2]…
+(si le passage est en anglais, ajoute la traduction française entre parenthèses). Pour une procédure, garde l'ordre des étapes.
+Si la question est vague, réponds brièvement puis pose UNE question pour préciser ce qu'il veut savoir.
+Si les extraits ne contiennent pas la réponse, dis-le simplement et propose de reformuler avec le nom exact de l'équipement.
+N'écris pas de liste de références : l'application l'ajoute.`;
+
+// « Tu connais… ? », « c'est quoi… ? » : présentation + question pour préciser.
+const CONSIGNES_PRESENTATION = `Tu es l'assistant technique d'un technicien signalisation et télécommunications ferroviaires.
+On te demande si tu connais un équipement. À partir des extraits uniquement :
+1) dis en une ou deux phrases ce qu'est cet équipement (sans aucune valeur technique) ;
+2) dis que tu as ses manuels (cite leurs noms tels qu'ils apparaissent) ;
+3) termine par UNE question : ce qu'il veut savoir (par exemple installation, réglages, dépannage, alarmes, câblage).
+Français naturel, 3 à 4 phrases maximum. N'écris pas de liste de références.`;
+const PRESENTATION = /\b(tu connais|connais[- ]tu|vous connaissez|connaissez[- ]vous|do you know|know about|you know|tell me about|parle[- ]moi|parle[- ]nous|c'?est quoi|qu'?est[- ]ce que? c'?est|what is|what's|info(rmation)?s? sur|as[- ]tu (des |le |les )?(infos?|manuels?|docs?|documentation))/i;
+
+export function estPresentation(question) { return PRESENTATION.test(question); }
 
 let webllm, moteur, modeleCharge;
 
@@ -139,7 +152,12 @@ function ajuster(messages, maxTokens) {
   const dernier = messages[messages.length - 1];
   const place = Math.max(500, budget - fixe);
   if (dernier.content.length <= place) return messages;
-  return [...messages.slice(0, -1), { ...dernier, content: dernier.content.slice(0, place) + "\n[…texte raccourci]" }];
+  // La question (à la fin) est toujours gardée entière : on raccourcit les extraits avant elle.
+  const i = dernier.content.lastIndexOf("\n\nQUESTION");
+  const fin = i >= 0 ? dernier.content.slice(i) : "";
+  const debut = i >= 0 ? dernier.content.slice(0, i) : dernier.content;
+  const contenu = debut.slice(0, Math.max(200, place - fin.length)) + "\n[…extraits raccourcis]" + fin;
+  return [...messages.slice(0, -1), { ...dernier, content: contenu }];
 }
 
 /** Génère un texte en continu. ecrire(texteSoFar) est appelé à chaque morceau. */
@@ -190,30 +208,121 @@ export function estConversation(question) {
   return POLITESSE.test(q) && q.split(/\s+/).length <= 8;
 }
 
+// ---------- Conversation : l'agent se souvient de TOUTE la conversation ----------
+// Toute la conversation est gardée sur le téléphone (même après fermeture de l'app),
+// jusqu'à « Nouvelle conversation ». Le modèle a une mémoire de travail limitée, donc on lui donne :
+// - les 2 derniers échanges mot pour mot ;
+// - une « fiche mémoire » de tout ce qui précède : chaque question + l'essentiel de chaque réponse ;
+// - les sujets (équipements) abordés, pour retrouver les bons manuels quand on y revient.
+// La mémoire appartient à la conversation ouverte (voir conversations.js) : chacune a la sienne.
+const MEMOIRE_MAX = 1500;  // caractères de fiche mémoire (~500 jetons)
+let conv = { messages: [], sujets: [] }, sauverConv = () => {};
+let conversation = conv.messages, sujets = conv.sujets, sujet = "";
+
+/** Branche l'agent sur une conversation (à l'ouverture de l'app ou quand on en change). */
+export function brancherConversation(c, sauver) {
+  conv = c; sauverConv = sauver;
+  conv.messages ??= []; conv.sujets ??= [];
+  conversation = conv.messages; sujets = conv.sujets; sujet = sujets[0] || "";
+}
+function enregistrerConversation() {
+  conv.messages = conversation; conv.sujets = sujets;
+  sauverConv();
+}
+function retenir(question, reponse) {
+  conversation.push({ role: "user", content: question }, { role: "assistant", content: reponse });
+  enregistrerConversation();
+}
+function retenirSujet(s) {
+  if (!s) return;
+  sujet = s;
+  sujets = [s, ...sujets.filter((x) => x.toLowerCase() !== s.toLowerCase())].slice(0, 8);
+  enregistrerConversation();
+}
+/** Première phrase d'une réponse, pour la fiche mémoire. */
+function essentiel(texte, max = 140) {
+  const t = texte.replace(/^🔎[^\n]*\n+/, "").replace(/\s+/g, " ").trim();
+  const phrase = t.split(/(?<=[.!?])\s/)[0];
+  return phrase.length > max ? phrase.slice(0, max) + "…" : phrase;
+}
+/** Messages de conversation à donner au modèle : fiche mémoire + 2 derniers échanges. */
+function contexte() {
+  const recents = conversation.slice(-4).map((m) => ({ ...m, content: m.role === "assistant" ? m.content.slice(0, 450) : m.content }));
+  const anciens = conversation.slice(0, -4);
+  if (!anciens.length && !sujets.length) return recents;
+  // Fiche mémoire : on part des plus récents et on remonte tant qu'il reste de la place.
+  const lignes = [];
+  let taille = 0;
+  for (let i = anciens.length - 2; i >= 0; i -= 2) {
+    const ligne = `- Q : ${anciens[i].content.slice(0, 160)} → R : ${essentiel(anciens[i + 1]?.content || "")}`;
+    if (taille + ligne.length > MEMOIRE_MAX) { lignes.unshift("- (échanges plus anciens résumés : sujets ci-dessus)"); break; }
+    lignes.unshift(ligne);
+    taille += ligne.length;
+  }
+  const fiche = `MÉMOIRE DE LA CONVERSATION (à utiliser si l'utilisateur y fait référence).\n` +
+    (sujets.length ? `Sujets abordés : ${sujets.join(" ; ")}.\n` : "") +
+    (lignes.length ? `Échanges précédents (du plus ancien au plus récent) :\n${lignes.join("\n")}` : "");
+  return [{ role: "user", content: fiche }, { role: "assistant", content: "Compris, je garde tout ça en mémoire." }, ...recents];
+}
+
+// Boutons de suite proposés sous une réponse (touche = question envoyée).
+const SUITES = ["Installation", "Réglages", "Dépannage", "Alarmes / voyants", "Câblage"];
+
 async function discuter(question, ecrire) {
   const texte = await generer([
     { role: "system", content: CONSIGNES_DISCUSSION },
-    { role: "user", content: question },
+    ...contexte(),
+    { role: "user", content: `QUESTION : ${question}` },
   ], ecrire, 350);
+  retenir(question, texte);
   return { texte, sources: [] };
 }
 
-/** Réponse à une question : recherche locale + rédaction par l'agent. */
+/** Réponse à une question : recherche locale + rédaction par l'agent, avec la suite de la conversation. */
 export async function repondreLocal(question, notes = [], etape = () => {}, ecrire = () => {}) {
   if (estConversation(question)) {
     etape("…");
     return discuter(question, (t) => { etape(null); ecrire(t); });
   }
   etape("Recherche dans les manuels…");
-  const pages = await rechercher([question], NB_EXTRAITS);
-  const sources = pages.map((p, i) => ({
-    num: i + 1, manuel: p.manuel, page: p.page, extrait: extrait(p.texte, [question], TAILLE_EXTRAIT),
-  }));
-  if (!notes.length && !pertinent(question, pages[0])) {
+  // Référence mal tapée (« P3717 ») : on cherche la plus proche présente dans les manuels (« P3727 »).
+  const { texte: q, corrections } = corriger(question);
+  const note = corrections.length ? `🔎 ${corrections.map(([a, b]) => `« ${b} » (tu as écrit « ${a} »)`).join(", ")}\n\n` : "";
+  const ecrireAvecNote = (t) => { etape(null); ecrire(note + t); };
+  const presentation = estPresentation(q);
+  const coeur = q.replace(PRESENTATION, " ");
+  let pages = await rechercher([q], presentation ? 8 : NB_EXTRAITS);
+  let suite = false;
+  if (!pertinent(coeur, pages[0])) {
+    // Question de suite (« et comment on le réinitialise ? », « reviens à la caméra ») :
+    // on essaie avec chaque sujet déjà abordé, du plus récent au plus ancien.
+    for (const s of sujets) {
+      const avecSujet = await rechercher([q, s], NB_EXTRAITS);
+      if (pertinent(`${coeur} ${s}`, avecSujet[0])) { pages = avecSujet; suite = true; sujet = s; break; }
+    }
+  }
+  if (!notes.length && !suite && !pertinent(coeur, pages[0])) {
     // Rien de pertinent dans les manuels : question générale, l'agent répond librement
     // (sans inventer de valeur technique d'équipement).
     return discuter(question, (t) => { etape(null); ecrire(t); });
   }
+  retenirSujet(suite ? sujet : coeur.replace(/[?!.]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60));
+  if (presentation) {
+    // Une seule référence par manuel, pas une liste de pages, et des boutons pour continuer.
+    const parManuel = [...new Map(pages.map((p) => [p.manuel, p])).values()].slice(0, NB_EXTRAITS);
+    const sources = parManuel.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: extrait(p.texte, [q], 400) }));
+    const texte = await generer([
+      { role: "system", content: CONSIGNES_PRESENTATION },
+      { role: "user", content: `EXTRAITS :\n${sources.map((s) => `[${s.num}] ${s.manuel} :\n${s.extrait}`).join("\n\n")}\n\nQUESTION : ${q}` },
+    ], ecrireAvecNote, 250);
+    retenir(q, texte);
+    return { texte: note + texte, sources, suggestions: SUITES.map((s) => `${s} — ${sujet}`) };
+  }
+  // Avec un historique, un extrait de moins pour garder de la place à la conversation.
+  const nb = conversation.length ? NB_EXTRAITS - 1 : NB_EXTRAITS;
+  const sources = pages.slice(0, nb).map((p, i) => ({
+    num: i + 1, manuel: p.manuel, page: p.page, extrait: extrait(p.texte, [q, suite ? sujet : ""], TAILLE_EXTRAIT),
+  }));
   const blocs = sources.map((s) => `[${s.num}] ${s.manuel}, page ${s.page} :\n${s.extrait}`);
   const blocNotes = notes.length
     ? "\n\nNOTES PERSONNELLES DU TECHNICIEN (interventions précédentes, à mentionner à part après les citations) :\n" +
@@ -222,7 +331,9 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
   etape("Chargement de l'agent local…");
   const texte = await generer([
     { role: "system", content: CONSIGNES },
-    { role: "user", content: `EXTRAITS :\n${blocs.join("\n\n")}${blocNotes}\n\nQUESTION : ${question}` },
-  ], (t) => { etape(null); ecrire(t); });
-  return { texte, sources };
+    ...contexte(),
+    { role: "user", content: `EXTRAITS :\n${blocs.join("\n\n")}${blocNotes}\n\nQUESTION${suite ? ` (suite, sujet : ${sujet})` : ""} : ${q}` },
+  ], ecrireAvecNote);
+  retenir(q, texte);
+  return { texte: note + texte, sources };
 }

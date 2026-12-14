@@ -21,7 +21,8 @@ const MARQUES = /[̀-ͯ]/g; // accents détachés par normalize("NFD")
 /** Mots trop courants pour guider la recherche (comparés sans accents). */
 export const MOTS_VIDES = new Set(("les des une pour avec sur dans par que qui est sont pas plus the and for with " +
   "from this that are was not quel quelle quels quelles comment faire fait ete etre avoir pourquoi quand " +
-  "faut dois doit peut cette ces son ses leur aux what how which when where does should can").split(" "));
+  "faut dois doit peut cette ces son ses leur aux what how which when where does should can " +
+  "you your about know tell connais connaissez sais savoir info infos parle moi quoi").split(" "));
 
 export function decouper(texte) {
   return texte.toLowerCase().normalize("NFD").replace(MARQUES, "")
@@ -128,4 +129,41 @@ export function extrait(texte, requetes, taille = 220) {
   }
   const fin = debut + taille;
   return (debut > 0 ? "…" : "") + texte.slice(debut, fin).replace(/\s+/g, " ").trim() + (fin < texte.length ? "…" : "");
+}
+
+/** Distance d'édition (fautes de frappe : une lettre ou un chiffre de différence). */
+function distance(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  const prec = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prec[0];
+    prec[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = prec[j];
+      prec[j] = Math.min(prec[j] + 1, prec[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = tmp;
+    }
+  }
+  return prec[b.length];
+}
+
+/**
+ * Corrige les références d'équipement mal tapées (« P3717 » -> « p3727 ») : un mot avec des chiffres
+ * absent des manuels est remplacé par la référence la plus proche (1 caractère d'écart) qui y figure.
+ * Renvoie { texte, corrections: [[tapé, corrigé]] }.
+ */
+export function corriger(texte) {
+  const corrections = [];
+  const corrige = texte.replace(/[A-Za-zÀ-ÿ]*\d[A-Za-z0-9]*/g, (mot) => {
+    const t = decouper(mot)[0];
+    if (!t || t.length < 4 || index.has(t)) return mot;
+    let meilleur = null, nb = 0;
+    for (const [terme, docs] of index) {
+      if (/\d/.test(terme) && distance(t, terme) === 1 && docs.size > nb) { meilleur = terme; nb = docs.size; }
+    }
+    if (!meilleur) return mot;
+    corrections.push([mot, meilleur.toUpperCase()]);
+    return meilleur;
+  });
+  return { texte: corrige, corrections };
 }
