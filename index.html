@@ -11,6 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="S&amp;C ElectricByFranck">
   <meta name="theme-color" content="#0f1720">
+  <script src="js/theme.js"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
@@ -18,6 +19,7 @@
   <title>S&amp;C ElectricByFranck</title>
 </head>
 <body>
+  <div id="fond-perso" aria-hidden="true"></div>
   <header>
     <h1>S&amp;C ElectricByFranck</h1>
     <span id="reseau" class="hors-ligne" hidden>Hors ligne</span>
@@ -80,6 +82,23 @@
 
   <!-- Réglages -->
   <section id="vue-reglages" class="vue" hidden>
+    <h2>🎨 Apparence</h2>
+    <div class="reglages-apparence">
+      <label>Thème<select id="ap-theme"></select></label>
+      <div>Couleur d'accent<div id="ap-accents"></div></div>
+      <label>Police<select id="ap-police"></select></label>
+      <label>Taille du texte<select id="ap-taille"></select></label>
+      <label>Fond<select id="ap-fond"></select></label>
+      <div id="photo-reglages" hidden>
+        <label class="bouton secondaire">🖼️ Choisir une photo
+          <input id="ap-photo" type="file" accept="image/*" hidden>
+        </label>
+        <label>Assombrir la photo (lisibilité)<input id="ap-voile" type="range" min="0.2" max="0.9" step="0.05"></label>
+      </div>
+      <p id="ap-etat" class="aide"></p>
+      <button id="ap-reinitialiser" class="secondaire">Réinitialiser l'apparence</button>
+    </div>
+
     <h2>🧠 Agent IA local (100 % sur le téléphone)</h2>
     <p class="aide">Un modèle d'IA open source qui tourne directement sur ton iPhone. Téléchargement unique
       (de quelques centaines de Mo à 2-3 Go, en Wi-Fi de préférence), ensuite il marche hors ligne.

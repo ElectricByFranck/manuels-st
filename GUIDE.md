@@ -91,7 +91,13 @@ Tape ou dicte (🎤 du clavier). L'agent répond en **citant le contenu des manu
 - **📲 Ajouter au Calendrier iPhone** crée l'événement avec son **rappel** dans le Calendrier d'Apple. C'est lui qui te notifie, en local.
 
 ### ⚙️ Réglages
-Agent IA local, **sauvegarde et restauration du journal et de l'agenda**, effacement de l'historique.
+- **🎨 Apparence** : les changements s'appliquent tout de suite et restent enregistrés.
+  - **Thème** : Nuit, Clair, Plein soleil (contraste maximal, pour l'extérieur), Vision de nuit (rouge, pour ne pas s'éblouir en poste de nuit), Ardoise, Bleu marine.
+  - **Couleur d'accent** : la couleur des boutons et des titres.
+  - **Police** : Système, Arrondie, Avenir Next, Futura, Serif, Machine à écrire. Ce sont les polices de l'iPhone, rien n'est téléchargé.
+  - **Taille du texte** : de Petit à Très grand.
+  - **Fond** : couleur unie, dégradé, ou **ta propre photo**, avec un réglage pour l'assombrir et garder le texte lisible. La photo reste sur le téléphone.
+- Agent IA local, **sauvegarde et restauration du journal et de l'agenda**, effacement de l'historique.
 
 ## À savoir
 
