@@ -85,7 +85,9 @@ Tape ou dicte (🎤 du clavier). L'agent répond en **citant le contenu des manu
 - **📊 Bilan évaluation** : mi-année, 2e semestre, année complète ou période libre. Tu y trouves le nombre d'interventions, le taux de résolution, les work orders, les heures de travail et de formation, les équipements et problèmes récurrents, les ⭐ faits marquants, les rendez-vous, et les points en suspens. Le bouton **🧠 Rédiger mon auto-évaluation** demande à l'agent local d'en faire un texte prêt pour ton évaluation, à relire.
 
 ### 📅 Agenda
-- **＋ Travail** (postes, gardes), **＋ École** (cours, formations), **＋ RDV** (rendez-vous importants).
+- **📅 Mois** (par défaut) : un vrai calendrier. Chaque jour affiche ses événements en couleur (🦺 travail, 🎓 école, ⭐ RDV) avec leur heure, et aujourd'hui est mis en évidence. Touche un jour pour voir son détail en dessous. ◀ ▶ pour changer de mois, touche le titre pour revenir à aujourd'hui.
+- **🗓️ Semaine** : la liste jour par jour de la semaine.
+- **＋ Travail** (postes, gardes), **＋ École** (cours, formations), **＋ RDV** (rendez-vous importants). En vue Mois, l'événement est ajouté au jour sélectionné.
 - **Chaque semaine** pour ton horaire fixe. « Annuler seulement ce jour-là » gère un congé ou un cours annulé.
 - Le résumé de la semaine affiche les heures de travail, d'école et les rendez-vous. Ces heures alimentent le bilan d'évaluation.
 - **📲 Ajouter au Calendrier iPhone** crée l'événement avec son **rappel** dans le Calendrier d'Apple. C'est lui qui te notifie, en local.
