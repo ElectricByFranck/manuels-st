@@ -3,12 +3,13 @@
 import * as db from "./db.js";
 import { extrait, rechercher } from "./recherche.js";
 
-// Modèles proposés (testés pour tenir dans la mémoire d'un iPhone 15 Pro / Pro Max).
+// Modèles proposés. Le 4B a été retiré : il dépasse la mémoire qu'iOS accorde à une web app
+// et fait planter l'app (écran blanc). S'il est encore sur le téléphone, il est effacé au démarrage.
 export const MODELES = {
+  equilibre: { id: "Qwen3-1.7B-q4f16_1-MLC", nom: "Équilibré (1,7B) ⭐" },
   leger: { id: "Qwen3-0.6B-q4f16_1-MLC", nom: "Léger (0,6B)" },
-  equilibre: { id: "Qwen3-1.7B-q4f16_1-MLC", nom: "Équilibré (1,7B)" },
-  precis: { id: "Qwen3-4B-q4f16_1-MLC", nom: "Précis (4B) ⭐" },
 };
+const ANCIENS_MODELES = ["Qwen3-4B-q4f16_1-MLC"];
 const NB_EXTRAITS = 4;      // le modèle a une mémoire de travail limitée (4 096 jetons)
 const TAILLE_EXTRAIT = 700; // caractères par extrait
 
@@ -30,7 +31,43 @@ export function webgpuDisponible() { return "gpu" in navigator; }
 
 export async function modeleChoisi() {
   const cle = await db.lireReglage("modeleLocal");
-  return MODELES[cle] ? cle : "precis";
+  return MODELES[cle] ? cle : "equilibre";
+}
+
+const TEMOIN_CHARGEMENT = "chargement-modele-en-cours";
+const PLUS_PETIT = { equilibre: "leger" };
+
+/** Efface du téléphone les modèles retirés de l'app (libère 2-3 Go). Sans effet s'ils n'y sont pas. */
+async function nettoyerAnciensModeles() {
+  if (localStorage.getItem("anciens-modeles-effaces") === "1") return;
+  const { hasModelInCache, deleteModelAllInfoInCache, prebuiltAppConfig } = await bibliotheque();
+  for (const id of ANCIENS_MODELES) {
+    if (await hasModelInCache(id, prebuiltAppConfig).catch(() => false)) {
+      await deleteModelAllInfoInCache(id, prebuiltAppConfig).catch(() => {});
+    }
+  }
+  localStorage.setItem("anciens-modeles-effaces", "1");
+}
+
+/** Au démarrage : nettoie les anciens modèles, puis vérifie si le dernier chargement a fait planter
+ *  l'app. Si oui, passe au modèle plus petit. Renvoie un message à afficher, ou "" si tout va bien. */
+export async function verifierPlantage() {
+  await nettoyerAnciensModeles().catch(() => {});
+  const plante = localStorage.getItem(TEMOIN_CHARGEMENT);
+  if (plante && !MODELES[plante]) { // ancien modèle (4B) qui avait planté : déjà effacé ci-dessus
+    localStorage.removeItem(TEMOIN_CHARGEMENT);
+    await db.ecrireReglage("agentLocalActif", false);
+    await db.ecrireReglage("modeleLocal", "equilibre");
+    return "⚠ Ancien modèle trop lourd effacé. Touche « Télécharger et activer » (Équilibré).";
+  }
+  if (!plante) return "";
+  localStorage.removeItem(TEMOIN_CHARGEMENT);
+  await db.ecrireReglage("agentLocalActif", false);
+  await supprimer(plante).catch(() => {}); // libère l'espace du modèle trop gros
+  const suivant = PLUS_PETIT[plante];
+  if (!suivant) return `⚠ Mémoire insuffisante même pour « ${MODELES[plante].nom} ».`;
+  await db.ecrireReglage("modeleLocal", suivant);
+  return `⚠ « ${MODELES[plante].nom} » trop lourd pour l'iPhone. Passage à « ${MODELES[suivant].nom} » : touche « Télécharger et activer ».`;
 }
 
 export async function estTelecharge(cle) {
@@ -51,11 +88,18 @@ export async function charger(cle, progression = () => {}) {
   if (moteur && modeleCharge === id) return moteur;
   const { CreateWebWorkerMLCEngine } = await bibliotheque();
   if (moteur) { await moteur.unload(); moteur = null; }
-  moteur = await CreateWebWorkerMLCEngine(
-    new Worker(new URL("../vendor/web-llm-worker.js", import.meta.url), { type: "module" }),
-    id,
-    { initProgressCallback: (p) => progression(p.text, p.progress) },
-  );
+  // Témoin : si iOS tue l'app pendant le chargement (mémoire), il reste en place
+  // et l'app passe d'elle-même à un modèle plus petit au prochain démarrage.
+  localStorage.setItem(TEMOIN_CHARGEMENT, cle);
+  try {
+    moteur = await CreateWebWorkerMLCEngine(
+      new Worker(new URL("../vendor/web-llm-worker.js", import.meta.url), { type: "module" }),
+      id,
+      { initProgressCallback: (p) => progression(p.text, p.progress) },
+    );
+  } finally {
+    localStorage.removeItem(TEMOIN_CHARGEMENT);
+  }
   modeleCharge = id;
   return moteur;
 }

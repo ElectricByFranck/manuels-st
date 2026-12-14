@@ -329,23 +329,17 @@ $("#activer-agent").onclick = async () => {
   await debutTacheLongue();
   try {
     await navigator.storage?.persist?.();
-    let choisi = cle;
-    try {
-      await agent.charger(choisi, (texte, p) => { barre.value = p; etat.textContent = texte; });
-    } catch (err) {
-      if (choisi !== "precis" || !/memory|mémoire|oom|device lost|allocation/i.test(String(err?.message || err))) throw err;
-      // Pas assez de mémoire pour le 4B : on passe automatiquement au modèle 1,7B.
-      etat.textContent = "Mémoire insuffisante : passage à « Équilibré »…";
-      choisi = "equilibre";
-      await agent.supprimer("precis").catch(() => {});
-      await agent.charger(choisi, (texte, p) => { barre.value = p; etat.textContent = texte; });
+    await agent.charger(cle, (texte, p) => { barre.value = p; etat.textContent = texte; });
+    await db.ecrireReglage("modeleLocal", cle);
+    // Un seul modèle sur le téléphone : on efface les autres pour libérer la place.
+    for (const autre of Object.keys(agent.MODELES)) {
+      if (autre !== cle && await agent.estTelecharge(autre).catch(() => false)) await agent.supprimer(autre).catch(() => {});
     }
-    await db.ecrireReglage("modeleLocal", choisi);
     await db.ecrireReglage("agentLocalActif", true);
   } catch (err) {
     console.error(err);
     etat.className = "ko";
-    etat.textContent = `✗ ${String(err?.message || err || "Interrompu").slice(0, 100)}. Touche à nouveau pour reprendre, ou choisis « Équilibré ».`;
+    etat.textContent = `✗ ${String(err?.message || err || "Interrompu").slice(0, 100)}. Touche à nouveau pour reprendre, ou choisis « Léger ».`;
     barre.hidden = true;
     $("#activer-agent").disabled = false;
     await finTacheLongue();
@@ -369,7 +363,15 @@ initJournal();
 initAgenda();
 initBilan();
 initApparence();
-majAgentReglages().catch(console.error);
+// Si le dernier chargement du modèle a fait planter l'app (mémoire iOS), on passe à un plus petit.
+agent.verifierPlantage().catch(() => "").then(async (alerte) => {
+  await majAgentReglages().catch(console.error);
+  if (alerte) {
+    $("#etat-agent").className = "ko";
+    $("#etat-agent").textContent = alerte;
+    afficher("reglages");
+  }
+});
 majReseau();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // Demande à iOS de ne pas effacer les manuels quand le stockage est plein.
