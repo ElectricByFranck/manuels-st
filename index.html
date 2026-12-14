@@ -29,6 +29,10 @@
 
   <!-- Questions -->
   <section id="vue-questions" class="vue">
+    <div class="barre-conv">
+      <button id="conv-liste" class="secondaire"><span>🗂️</span> <span id="conv-titre"></span></button>
+      <button id="conv-nouvelle" aria-label="Nouvelle conversation">＋</button>
+    </div>
     <div id="fil">
       <div class="bulle accueil">Pose une question sur tes manuels.</div>
     </div>
@@ -191,7 +195,7 @@
       <input id="importer-journal" type="file" accept="application/json,.json" hidden>
     </label>
     <h2>Historique</h2>
-    <button id="effacer-historique" class="secondaire">Effacer l'historique des questions</button>
+    <button id="effacer-historique" class="secondaire">Effacer toutes les conversations</button>
   </section>
 
   <nav id="onglets" hidden>
@@ -272,6 +276,16 @@
         <button type="button" id="evenement-supprimer" class="secondaire danger">Supprimer</button>
       </div>
     </form>
+  </div>
+
+  <!-- Liste des conversations -->
+  <div id="conversations" class="feuille" hidden>
+    <div class="barre">
+      <button type="button" id="conversations-fermer" class="secondaire">Fermer</button>
+      <span>Conversations</span>
+      <button type="button" id="conversations-nouvelle">＋ Nouvelle</button>
+    </div>
+    <div class="champs"><div id="liste-conversations"></div></div>
   </div>
 
   <!-- Éditeur de note -->

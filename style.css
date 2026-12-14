@@ -200,3 +200,19 @@ img, canvas, pre, .apercu { max-width:100%; }
 .pile { display:grid; gap:8px; }
 .pile label { display:grid; gap:4px; color:var(--pale); font-size:calc(14px * var(--echelle)); }
 .pile .aide { margin:6px 0 0; }
+/* Conversation */
+.suggestions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; white-space:normal; }
+.suggestions button { background:var(--carte2); color:var(--texte); border:1px solid var(--bord); padding:8px 12px; border-radius:18px;
+  font-weight:500; font-size:calc(14px * var(--echelle)); }
+.bulle.separateur { align-self:center; background:none; color:var(--pale); font-size:calc(13px * var(--echelle)); padding:4px; }
+/* Conversations */
+.barre-conv { position:sticky; top:calc(env(safe-area-inset-top) + 52px); z-index:1; display:flex; gap:8px; margin:-4px 0 10px; padding:4px 0; background:var(--fond); }
+#conv-liste { flex:1; min-width:0; text-align:left; display:flex; gap:6px; align-items:center; padding:10px 12px; }
+#conv-titre { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#conv-nouvelle { flex:none; width:46px; font-size:calc(20px * var(--echelle)); padding:6px; }
+.ligne-conv { display:flex; align-items:center; gap:6px; background:var(--carte); border-radius:12px; margin:6px 0; }
+.ligne-conv.actif { box-shadow:inset 4px 0 0 var(--accent); }
+.ligne-conv .ouvrir { flex:1; min-width:0; background:none; color:var(--texte); text-align:left; font-weight:400; padding:12px; }
+.ligne-conv .ouvrir b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ligne-conv .ouvrir small { color:var(--pale); }
+.ligne-conv .suppr { background:none; padding:12px; }

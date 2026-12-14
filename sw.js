@@ -2,7 +2,7 @@
 // Les manuels, eux, sont dans la base du téléphone (IndexedDB), pas ici.
 const VERSION = "v10";
 const FICHIERS = ["./", "index.html", "style.css", "manifest.webmanifest",
-  "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/journal.js", "js/agent-local.js", "js/agenda.js", "js/bilan.js", "js/theme.js", "js/apparence.js", "js/notes.js",
+  "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/journal.js", "js/agent-local.js", "js/agenda.js", "js/bilan.js", "js/theme.js", "js/apparence.js", "js/notes.js", "js/conversations.js",
   "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs", "vendor/web-llm.js", "vendor/web-llm-worker.js",
   "icon-180.png", "icon-192.png", "icon-512.png"];
 
