@@ -1,0 +1,102 @@
+# App iPhone « Manuels S&T » : installation et utilisation
+
+## Confidentialité : 100 % local
+
+Tout est stocké et traité **sur ton iPhone** : les manuels (y compris les documents de l'entreprise), le journal, l'agenda et les rapports, ainsi que l'agent IA.
+
+- **Aucun serveur, aucun compte, aucune IA en ligne.** L'app n'envoie aucun document, aucune note et aucune question sur Internet.
+- **Verrou intégré** : l'app interdit au navigateur toute connexion sortante, sauf deux cas : le chargement de l'app elle-même, et le **téléchargement unique du modèle d'IA** (fichiers publics Hugging Face et GitHub). Ce téléchargement ne fait que recevoir le modèle, il n'envoie rien.
+- **Seule sortie possible** : quand **tu** touches « Partager » sur un rapport (mail, Teams…). C'est toi qui choisis le destinataire.
+
+Une fois l'app installée et le modèle téléchargé, tout marche **en mode avion**. Avec un réseau faible (tunnel, local technique), l'app s'ouvre quand même rapidement à partir de la copie enregistrée sur le téléphone.
+
+---
+
+## 1. Mettre l'app en ligne une fois pour l'installer (gratuit)
+
+iOS n'installe une web app qu'à partir d'une adresse `https://`. On utilise **GitHub Pages**, qui héberge gratuitement des fichiers. Il n'y aura que le **code** de l'app (aucun manuel, aucune donnée), et le même code public sert à tout le monde.
+
+1. Crée un compte sur https://github.com (gratuit).
+2. **Active la double authentification** (Settings > Password and authentication > Two-factor authentication). Le code présent sur GitHub est celui qui tourne sur ton téléphone, verrou de confidentialité compris : protège ce compte comme une boîte mail.
+3. Clique **+ > New repository**. Nom : `manuels-st`. Visibilité : **Public** (obligatoire pour Pages gratuit). Clique **Create repository**.
+4. Clique **uploading an existing file**, puis glisse **tout le contenu du dossier `app-iphone/www/`** : `index.html`, `style.css`, `sw.js`, `manifest.webmanifest`, les icônes, et les dossiers `js/` et `vendor/`. Clique **Commit changes**.
+5. Va dans **Settings > Pages**. Sous « Branch », choisis `main` et `/ (root)`, puis **Save**.
+6. Une ou deux minutes plus tard, l'adresse apparaît : `https://<ton-nom>.github.io/manuels-st/`
+
+## 2. Installer sur l'iPhone
+
+1. Mets l'iPhone à jour (**iOS 26** ou plus récent, nécessaire pour l'agent IA).
+2. Ouvre l'adresse dans **Safari**.
+3. Touche **Partager** (carré avec flèche), puis **Sur l'écran d'accueil**, puis **Ajouter**.
+4. Ouvre toujours l'app **depuis l'icône** « Manuels S&T ». C'est cet espace qui garde tes données.
+
+## 3. Activer l'agent IA local (une seule fois, en Wi-Fi)
+
+Onglet **⚙️ Réglages**, section **🧠 Agent IA local** :
+1. Laisse **« Précis · Qwen3 4B »**, le plus capable qui tienne dans un iPhone 15 Pro Max.
+2. Touche **Télécharger et activer**. Le téléchargement fait environ 2 à 3 Go et prend quelques minutes en Wi-Fi.
+3. Si la mémoire manque, l'app passe toute seule au modèle **« Équilibré »** (1,7B).
+
+L'agent est moins fort qu'une IA en ligne. Il répond **uniquement** à partir des extraits de tes manuels, mais vérifie toujours la page citée avant d'appliquer une valeur.
+
+## 4. Importer tes manuels
+
+Onglet **📚 Manuels**, puis **＋ Importer des PDF**. Tu peux en choisir plusieurs à la fois depuis **Fichiers**, iCloud Drive ou OneDrive.
+- Une pièce jointe reçue par mail : enregistre-la d'abord dans Fichiers, puis importe-la.
+- Un PDF du même nom remplace l'ancienne version.
+- ⚠ « pages sans texte » veut dire que le PDF est un scan. Il faut d'abord le passer dans un OCR.
+- Donne des noms clairs, par exemple `Siemens_S700K_Maintenance_v3.pdf` : ce nom apparaît dans les références.
+
+## 5. (Facultatif) Couper le site après l'installation
+
+Une fois l'app installée, elle n'a plus besoin du site : elle s'ouvre à partir de sa copie hors ligne. Tu peux donc dépublier le site et rendre le dépôt privé. Tant que le site est coupé, personne ne peut voir le code ni envoyer une mise à jour vers ton téléphone, même en cas de piratage de ton compte GitHub.
+
+⚠ **Deux règles absolues :**
+- **Ne change jamais le nom du dépôt ni ton nom d'utilisateur GitHub.** Tes données (journal, agenda, manuels) sont rattachées à l'adresse `https://<ton-nom>.github.io/manuels-st/`. À une autre adresse, tu obtiendrais une app vide, et tes données resteraient coincées dans l'ancienne.
+- **Ne coupe le site qu'après avoir réussi le test en mode avion** (étape 4 ci-dessous).
+
+**Procédure, dans cet ordre :**
+1. Vérifie que GitHub contient la dernière version de l'app (avec `sw.js` en `VERSION = "v10"` ou plus).
+2. Sur l'iPhone, avec du réseau : ouvre l'app **depuis l'icône**, ferme-la complètement (glisse-la vers le haut dans le sélecteur d'apps), puis rouvre-la. Ça garantit que la dernière version est bien installée.
+3. Vérifie que l'agent IA est activé (⚙️ Réglages), puis fais une **sauvegarde journal + agenda**.
+4. **Test en mode avion** : active le mode avion, ouvre l'app, pose une question, ouvre une référence (page de manuel) et l'onglet Agenda. Si tout marche, la copie hors ligne est complète. Sinon, ne coupe pas : refais l'étape 2.
+5. Sur GitHub, **Settings > Pages > Unpublish site**.
+6. Puis **Settings > General**, tout en bas : **Change visibility > Private**.
+
+**Pour une mise à jour ou une réinstallation (nouveau téléphone, app supprimée) :**
+1. Repasse le dépôt en **Public** (Settings > General > Change visibility). Sur un compte gratuit, un dépôt privé ne peut pas avoir de site.
+2. Republie le site (Settings > Pages : branche `main`, `/ (root)`, **Save**), puis attends que l'adresse réponde. Ce doit être **la même adresse** qu'avant.
+3. Envoie les nouveaux fichiers s'il y en a, puis refais les étapes 2 à 6 ci-dessus.
+
+Si iOS manque de stockage, il peut effacer la copie hors ligne de l'app : elle ne s'ouvre alors plus tant que le site n'est pas republié. D'où l'importance de sauvegarder régulièrement le journal et l'agenda.
+
+---
+
+## Utilisation
+
+### 💬 Questions
+Tape ou dicte (🎤 du clavier). L'agent répond en **citant le contenu des manuels** entre guillemets, avec la traduction si le manuel est en anglais. Les **RÉFÉRENCES** viennent ensuite : touche-en une pour ouvrir **la page exacte** du manuel (◀ ▶ pour tourner les pages, ＋ － pour zoomer). Tes notes d'interventions passées sur le même problème s'affichent en haut.
+
+### 📓 Journal
+- **＋ Nouvelle intervention** : date, **n° de work order**, **requête du superviseur**, site, équipement, problème, **solution / étapes réalisées**, statut (✅ résolu, 🔁 à suivre, 📦 pièce), **⭐ à mettre en avant pour l'évaluation**, et 📝 notes pour la prochaine fois.
+- **Déjà vu** : en tapant l'équipement ou le problème, l'app te montre tes interventions précédentes et tes notes.
+- Recherche par WO, équipement, site ou code défaut, avec des filtres par statut.
+- **📄 Rapport du jour** : toutes les interventions d'une date, à **enregistrer en PDF** (Imprimer, puis Partager, puis Enregistrer dans Fichiers), copier, partager, ou mettre en forme par l'agent local.
+- **📊 Bilan évaluation** : mi-année, 2e semestre, année complète ou période libre. Tu y trouves le nombre d'interventions, le taux de résolution, les work orders, les heures de travail et de formation, les équipements et problèmes récurrents, les ⭐ faits marquants, les rendez-vous, et les points en suspens. Le bouton **🧠 Rédiger mon auto-évaluation** demande à l'agent local d'en faire un texte prêt pour ton évaluation, à relire.
+
+### 📅 Agenda
+- **＋ Travail** (postes, gardes), **＋ École** (cours, formations), **＋ RDV** (rendez-vous importants).
+- **Chaque semaine** pour ton horaire fixe. « Annuler seulement ce jour-là » gère un congé ou un cours annulé.
+- Le résumé de la semaine affiche les heures de travail, d'école et les rendez-vous. Ces heures alimentent le bilan d'évaluation.
+- **📲 Ajouter au Calendrier iPhone** crée l'événement avec son **rappel** dans le Calendrier d'Apple. C'est lui qui te notifie, en local.
+
+### ⚙️ Réglages
+Agent IA local, **sauvegarde et restauration du journal et de l'agenda**, effacement de l'historique.
+
+## À savoir
+
+- **Sauvegarde régulièrement ton journal et ton agenda** (Réglages, puis **Sauvegarder journal + agenda**, à ranger dans Fichiers). Un seul fichier `sauvegarde-manuels-st-<date>.json` contient tes interventions, ton agenda (horaires répétés et jours annulés compris) et ton nom de technicien. Les anciennes sauvegardes du journal seul se restaurent toujours.
+- **Garde une copie de tes PDF** : ils ne sont pas dans la sauvegarde. Si tu supprimes l'icône de l'app, iOS efface tout ce qu'elle contient.
+- **Mises à jour de l'app** : remplace les fichiers sur GitHub. L'app se met à jour à la prochaine ouverture avec du réseau, sans toucher à tes données. Si tu as coupé le site (section 5), republie-le d'abord.
+- **Ne mets jamais dans le dépôt GitHub** un manuel PDF, un fichier de sauvegarde ou un rapport : seuls les fichiers de l'app doivent y être.
+- **Pour les développeurs** : `app-iphone/package.json` contient `npm run build`, qui régénère `www/vendor/` (WebLLM et pdf.js). **Après un `npm run build`, augmente `VERSION` dans `sw.js`** (`v10`, puis `v11`…). Sinon, les téléphones gardent les anciennes bibliothèques. Pour les changements du code de l'app (`index.html`, `style.css`, `js/`), ce n'est pas nécessaire.

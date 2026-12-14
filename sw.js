@@ -1,0 +1,63 @@
+// Service worker : l'application entière reste disponible sans réseau.
+// Les manuels, eux, sont dans la base du téléphone (IndexedDB), pas ici.
+const VERSION = "v10";
+const FICHIERS = ["./", "index.html", "style.css", "manifest.webmanifest",
+  "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/journal.js", "js/agent-local.js", "js/agenda.js", "js/bilan.js",
+  "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs", "vendor/web-llm.js", "vendor/web-llm-worker.js",
+  "icon-180.png", "icon-192.png", "icon-512.png"];
+
+// Réseau faible (tunnel, local technique) : au-delà de ce délai, on sert la copie du téléphone.
+const DELAI_RESEAU = 2500;
+// Après un délai dépassé ou un échec, on sert la copie directement pendant 30 s.
+const MEMOIRE_LENTEUR = 30000;
+let reseauLentJusqua = 0;
+
+self.addEventListener("install", (e) => {
+  // cache: "reload" : contourne le cache HTTP pour prendre les fichiers réellement en ligne.
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "reload" })))));
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== VERSION).map((k) => caches.delete(k)))));
+  self.clients.claim();
+});
+
+/** Télécharge et met la copie du téléphone à jour. Renvoie la réponse, ou null en cas d'échec. */
+function telecharger(req, cache) {
+  return fetch(req).then((rep) => {
+    if (!rep.ok) return null;
+    return cache.put(req, rep.clone()).then(() => rep, () => rep);
+  }).catch(() => null);
+}
+
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return; // seul le téléchargement du modèle sort du téléphone
+  e.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    const copie = await cache.match(e.request, { ignoreSearch: true });
+
+    // Bibliothèques (plusieurs Mo) et icônes : toujours la copie du téléphone, sans réseau.
+    // Elles ne sont retéléchargées qu'au changement de VERSION (après un « npm run build »,
+    // augmente VERSION ci-dessus pour que les téléphones reprennent les nouveaux fichiers).
+    const fige = url.pathname.includes("/vendor/") || url.pathname.endsWith(".png");
+    if (copie && fige) return copie;
+
+    const reseau = telecharger(e.request, cache);
+    e.waitUntil(reseau); // la mise à jour continue en arrière-plan
+    if (!copie) return (await reseau) || Response.error();
+
+    // Réseau déjà jugé lent ou absent il y a peu : la copie tout de suite, sans attendre
+    // à nouveau pour chaque fichier (sinon les délais s'additionnent module après module).
+    if (Date.now() < reseauLentJusqua) return copie;
+
+    // Code de l'app (petits fichiers) : la version en ligne si elle arrive vite, sinon la copie.
+    // La version téléchargée en retard est quand même enregistrée pour la prochaine ouverture.
+    const delai = new Promise((ok) => setTimeout(() => ok(null), DELAI_RESEAU));
+    const rep = await Promise.race([reseau, delai]);
+    if (rep) return rep;
+    reseauLentJusqua = Date.now() + MEMOIRE_LENTEUR;
+    return copie;
+  })());
+});
