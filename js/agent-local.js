@@ -92,7 +92,7 @@ Réponds en français, chaleureusement et en une ou deux phrases maximum.
 Si on te pose une question technique, ne donne AUCUNE valeur ni procédure de mémoire :
 dis que tu réponds à partir des manuels importés et invite à reformuler avec le nom de l'équipement.`;
 
-const POLITESSE = /^(bonjour|bonsoir|salut|allo|allô|coucou|hello|hi|hey|yo|merci|thanks|thank you|ok|okay|d'accord|super|parfait|bravo|bonne (nuit|soirée|journée)|au revoir|bye|à plus|ça va|ca va|comment (ça|ca) va|comment vas-tu|qui es-tu|tu es qui|t'es qui|que sais-tu faire|tu fais quoi|aide|help)\b/i;
+const POLITESSE = /^(bonjour|bonsoir|salut|bjr|bsr|slt|cc|mrc|thx|ty|allo|allô|coucou|hello|hi|hey|yo|merci|thanks|thank you|ok|okay|d'accord|super|parfait|bravo|bonne (nuit|soirée|journée)|au revoir|bye|à plus|ça va|ca va|comment (ça|ca) va|comment vas-tu|qui es-tu|tu es qui|t'es qui|que sais-tu faire|tu fais quoi|aide|help)\b/i;
 
 export function estConversation(question) {
   const q = question.trim().toLowerCase().replace(/[!?.,;:…]+/g, " ").trim();

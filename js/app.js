@@ -160,11 +160,13 @@ $("#question").addEventListener("input", (e) => {
   e.target.style.height = e.target.scrollHeight + "px";
 });
 
-/** Sans réseau ou sans clé : on affiche les pages trouvées par la recherche locale. */
+/** Sans agent : on affiche les pages trouvées par la recherche locale. */
 async function rechercheLocale(question) {
   const pages = await recherche.rechercher([question], 8);
+  const nbManuels = (await db.listeManuels()).length;
   return {
-    texte: pages.length ? "Pages trouvées :" : "Aucune page trouvée.",
+    texte: (pages.length ? "Pages trouvées :" : nbManuels ? "Aucune page trouvée." : "Aucun manuel importé (📚 Manuels).") +
+      "\n🧠 Agent non activé (⚙️ Réglages).",
     sources: pages.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: recherche.extrait(p.texte, [question]) })),
     horsLigne: true,
     question,
@@ -196,7 +198,7 @@ $("#form-question").addEventListener("submit", async (e) => {
   } catch (err) {
     console.error(err);
     rep = await rechercheLocale(question);
-    rep.texte = "Agent indisponible. " + rep.texte;
+    rep.texte = `⚠ Agent en erreur : ${String(err?.message || err).slice(0, 80)}\n` + rep.texte.replace(/\n🧠 Agent non activé.*$/, "");
   }
   rep.date = Date.now();
   if (!conversation) rep.question = question; // pas de « Noter une intervention » sous un bonjour
@@ -336,7 +338,7 @@ $("#activer-agent").onclick = async () => {
   } catch (err) {
     console.error(err);
     etat.className = "ko";
-    etat.textContent = "✗ Interrompu. Touche à nouveau pour reprendre.";
+    etat.textContent = `✗ ${String(err?.message || err || "Interrompu").slice(0, 100)}. Touche à nouveau pour reprendre, ou choisis « Équilibré ».`;
     barre.hidden = true;
     $("#activer-agent").disabled = false;
     await finTacheLongue();
