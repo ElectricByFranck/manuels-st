@@ -1,7 +1,7 @@
 // Agent IA local : un petit modèle open source qui tourne SUR l'iPhone (WebGPU),
 // gratuit et sans réseau une fois téléchargé. Moteur : WebLLM.
 import * as db from "./db.js";
-import { extrait, rechercher } from "./recherche.js";
+import { decouper, enrichir, extrait, MOTS_VIDES, rechercher } from "./recherche.js";
 
 // Modèles proposés. Le 4B a été retiré : il dépasse la mémoire qu'iOS accorde à une web app
 // et fait planter l'app (écran blanc). S'il est encore sur le téléphone, il est effacé au démarrage.
@@ -35,6 +35,8 @@ export async function modeleChoisi() {
 }
 
 const TEMOIN_CHARGEMENT = "chargement-modele-en-cours";
+const TEMOIN_GENERATION = "generation-en-cours";
+const CONTEXTE = 2048; // jetons : question + extraits + réponse
 const PLUS_PETIT = { equilibre: "leger" };
 
 /** Efface du téléphone les modèles retirés de l'app (libère 2-3 Go). Sans effet s'ils n'y sont pas. */
@@ -53,6 +55,19 @@ async function nettoyerAnciensModeles() {
  *  l'app. Si oui, passe au modèle plus petit. Renvoie un message à afficher, ou "" si tout va bien. */
 export async function verifierPlantage() {
   await nettoyerAnciensModeles().catch(() => {});
+  // Plantage pendant une rédaction : 1re fois = message ; 2e fois = passage au modèle plus petit.
+  if (localStorage.getItem(TEMOIN_GENERATION)) {
+    localStorage.removeItem(TEMOIN_GENERATION);
+    const n = Number(localStorage.getItem("plantages-redaction") || 0) + 1;
+    localStorage.setItem("plantages-redaction", String(n));
+    const actuel = await modeleChoisi();
+    if (n >= 2 && PLUS_PETIT[actuel]) {
+      localStorage.removeItem("plantages-redaction");
+      localStorage.setItem(TEMOIN_CHARGEMENT, actuel); // traité juste en dessous comme un plantage de chargement
+    } else {
+      return "⚠ Mémoire insuffisante pendant la rédaction. Ferme les autres apps et réessaie.";
+    }
+  }
   const plante = localStorage.getItem(TEMOIN_CHARGEMENT);
   if (plante && !MODELES[plante]) { // ancien modèle (4B) qui avait planté : déjà effacé ci-dessus
     localStorage.removeItem(TEMOIN_CHARGEMENT);
@@ -96,6 +111,7 @@ export async function charger(cle, progression = () => {}) {
       new Worker(new URL("../vendor/web-llm-worker.js", import.meta.url), { type: "module" }),
       id,
       { initProgressCallback: (p) => progression(p.text, p.progress) },
+      { context_window_size: CONTEXTE }, // moitié du défaut (4096) : ~230 Mo de mémoire en moins
     );
   } finally {
     localStorage.removeItem(TEMOIN_CHARGEMENT);
@@ -115,26 +131,57 @@ function nettoyer(texte) {
   return texte.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
 }
 
-/** Génère un texte en continu. ecrire(texteSoFar) est appelé à chaque morceau. */
-export async function generer(messages, ecrire = () => {}, maxTokens = 600) {
-  const m = await charger(await modeleChoisi());
-  const flux = await m.chat.completions.create({
-    messages, stream: true, temperature: 0.2, max_tokens: maxTokens,
-    extra_body: { enable_thinking: false },
-  });
-  let texte = "";
-  for await (const morceau of flux) {
-    texte += morceau.choices[0]?.delta?.content || "";
-    ecrire(nettoyer(texte));
-  }
-  return nettoyer(texte);
+/** Raccourcit le dernier message pour que question + réponse tiennent dans la mémoire du modèle.
+ *  Estimation prudente : ~3 caractères par jeton. */
+function ajuster(messages, maxTokens) {
+  const budget = (CONTEXTE - maxTokens - 100) * 3;
+  const fixe = messages.slice(0, -1).reduce((n, m) => n + m.content.length, 0);
+  const dernier = messages[messages.length - 1];
+  const place = Math.max(500, budget - fixe);
+  if (dernier.content.length <= place) return messages;
+  return [...messages.slice(0, -1), { ...dernier, content: dernier.content.slice(0, place) + "\n[…texte raccourci]" }];
 }
 
-// Politesse et petite conversation : pas de recherche dans les manuels.
-const CONSIGNES_DISCUSSION = `Tu es l'assistant d'un technicien signalisation et télécommunications ferroviaires.
-Réponds en français, chaleureusement et en une ou deux phrases maximum.
-Si on te pose une question technique, ne donne AUCUNE valeur ni procédure de mémoire :
-dis que tu réponds à partir des manuels importés et invite à reformuler avec le nom de l'équipement.`;
+/** Génère un texte en continu. ecrire(texteSoFar) est appelé à chaque morceau. */
+export async function generer(messages, ecrire = () => {}, maxTokens = 600) {
+  maxTokens = Math.min(maxTokens, 700);
+  const m = await charger(await modeleChoisi());
+  // Témoin : si iOS tue l'app pendant la rédaction, on le saura au prochain démarrage.
+  localStorage.setItem(TEMOIN_GENERATION, "1");
+  try {
+    const flux = await m.chat.completions.create({
+      messages: ajuster(messages, maxTokens), stream: true, temperature: 0.2, max_tokens: maxTokens,
+      extra_body: { enable_thinking: false },
+    });
+    let texte = "";
+    for await (const morceau of flux) {
+      texte += morceau.choices[0]?.delta?.content || "";
+      ecrire(nettoyer(texte));
+    }
+    return nettoyer(texte);
+  } finally {
+    localStorage.removeItem(TEMOIN_GENERATION);
+  }
+}
+
+// Questions hors manuels (politesse, culture générale, vie courante) : l'agent répond librement,
+// SAUF pour les valeurs et procédures techniques d'équipements, réservées aux manuels.
+const CONSIGNES_DISCUSSION = `Tu es un assistant sympathique et utile. Réponds en français, clairement et brièvement (5 phrases maximum).
+Pour une simple salutation, réponds en une phrase.
+Exception de sécurité : si la question porte sur une valeur, un réglage ou une procédure d'un équipement
+ferroviaire, électrique ou de signalisation, ne réponds PAS de mémoire : dis que tu ne trouves pas cette
+information dans les manuels importés et invite à importer le bon manuel ou à préciser le nom de l'équipement.
+Si tu n'es pas sûr d'un fait, dis-le.`;
+
+/** La meilleure page trouvée répond-elle vraiment à la question ? (au moins la moitié des mots clés) */
+function pertinent(question, page) {
+  if (!page) return false;
+  const base = [...new Set(decouper(question).filter((t) => t.length >= 3 && !MOTS_VIDES.has(t)))];
+  if (!base.length) return false;
+  const motsPage = new Set(decouper(page.texte));
+  const trouves = base.filter((t) => motsPage.has(t) || enrichir([t]).slice(1).flatMap(decouper).some((e) => motsPage.has(e)));
+  return trouves.length >= Math.ceil(base.length * 0.6);
+}
 
 const POLITESSE = /^(bonjour|bonsoir|salut|bjr|bsr|slt|cc|mrc|thx|ty|allo|allô|coucou|hello|hi|hey|yo|merci|thanks|thank you|ok|okay|d'accord|super|parfait|bravo|bonne (nuit|soirée|journée)|au revoir|bye|à plus|ça va|ca va|comment (ça|ca) va|comment vas-tu|qui es-tu|tu es qui|t'es qui|que sais-tu faire|tu fais quoi|aide|help)\b/i;
 
@@ -147,7 +194,7 @@ async function discuter(question, ecrire) {
   const texte = await generer([
     { role: "system", content: CONSIGNES_DISCUSSION },
     { role: "user", content: question },
-  ], ecrire, 120);
+  ], ecrire, 350);
   return { texte, sources: [] };
 }
 
@@ -162,8 +209,9 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
   const sources = pages.map((p, i) => ({
     num: i + 1, manuel: p.manuel, page: p.page, extrait: extrait(p.texte, [question], TAILLE_EXTRAIT),
   }));
-  if (!sources.length && !notes.length) {
-    // Rien dans les manuels : l'agent répond quand même, sans inventer de valeur technique.
+  if (!notes.length && !pertinent(question, pages[0])) {
+    // Rien de pertinent dans les manuels : question générale, l'agent répond librement
+    // (sans inventer de valeur technique d'équipement).
     return discuter(question, (t) => { etape(null); ecrire(t); });
   }
   const blocs = sources.map((s) => `[${s.num}] ${s.manuel}, page ${s.page} :\n${s.extrait}`);
