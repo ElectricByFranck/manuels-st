@@ -34,7 +34,7 @@ function afficher(vue, sens = 0) {
     void v.offsetWidth; // relance l'animation
     v.classList.add(sens > 0 ? "entree-droite" : "entree-gauche");
   }
-  scrollTo(0, 0);
+  $("#defile").scrollTo(0, 0);
   vueCourante = vue;
   if (vue === "manuels") rendreManuels();
   if (vue === "journal") rendreJournal();
@@ -44,7 +44,7 @@ function afficher(vue, sens = 0) {
 }
 document.querySelectorAll("#onglets button").forEach((b) => b.addEventListener("click", () => {
   const vue = b.dataset.vue;
-  if (vue === ongletDe(vueCourante) && vue === vueCourante) return scrollTo({ top: 0, behavior: "smooth" });
+  if (vue === ongletDe(vueCourante) && vue === vueCourante) return $("#defile").scrollTo({ top: 0, behavior: "smooth" });
   afficher(vue, Math.sign(ONGLETS.indexOf(vue) - ONGLETS.indexOf(ongletDe(vueCourante))));
 }));
 document.querySelectorAll("[data-aller]").forEach((b) => (b.onclick = () => afficher(b.dataset.aller, 1)));
@@ -348,10 +348,11 @@ $("#question").addEventListener("input", (e) => {
 
 /** Sans agent : on affiche les pages trouvées par la recherche locale. */
 async function rechercheLocale(question) {
-  const pages = await recherche.rechercher([question], 8);
+  // Seulement les pages qui répondent vraiment (pas une liste de documents sans rapport).
+  const pages = (await recherche.rechercher([question], 8)).filter((p) => agent.pertinent(question, p));
   const nbManuels = (await db.listeManuels()).length;
   return {
-    texte: (pages.length ? "Pages trouvées :" : nbManuels ? "Aucune page trouvée." : "Aucun manuel importé (onglet Manuels).") +
+    texte: (pages.length ? "Pages trouvées :" : nbManuels ? "Rien trouvé dans tes manuels pour ça." : "Aucun manuel importé (onglet Manuels).") +
       "\n🧠 Agent non activé (Plus › Réglages).",
     sources: pages.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: recherche.extrait(p.texte, [question]) })),
     horsLigne: true,
@@ -385,10 +386,24 @@ async function poserMaintenant(question) {
   bulle("moi", question);
   const attente = bulle("attente", "…");
   let rep, notes = [];
-  const conversation = agent.estConversation(question);
+  const identite = agent.estIdentite(question);
+  const conversation = identite || agent.estConversation(question);
   try {
     if (!conversation) notes = await notesLiees(question);
-    if (conversation && !(await agent.agentActif())) {
+    if (identite) {
+      rep = {
+        texte: "Je suis l'agent de **S&C ElectricByFranck**, ton assistant de terrain. Je fonctionne dans ton téléphone, même sans réseau.\n\n" +
+          "Je peux :\n1. Trouver la bonne info dans tes manuels (réglages, alarmes, câblage, procédures) et te l'expliquer en français.\n" +
+          "2. T'aider à dépanner étape par étape, en te posant des questions pour cerner le problème.\n" +
+          "3. Te rappeler tes interventions passées sur le même équipement.\n\nEssaie par exemple :",
+        sources: [],
+        suggestions: [
+          { label: "Dépannage GCP 5000", question: "Dépannage GCP 5000" },
+          { label: "Alarmes caméra P3727", question: "Alarmes caméra Axis P3727" },
+          { label: "Réchauffeur Hellfire", question: "Réglage réchauffeur d'aiguille Hellfire" },
+        ],
+      };
+    } else if (conversation && !(await agent.agentActif())) {
       rep = { texte: "Bonjour 👋 Pose ta question sur un équipement.", sources: [] };
     } else if (await agent.agentActif()) {
       rep = await agent.repondreLocal(question, notes,
@@ -400,8 +415,10 @@ async function poserMaintenant(question) {
     }
   } catch (err) {
     console.error(err);
-    rep = await rechercheLocale(question);
-    rep.texte = `⚠ Agent en erreur : ${String(err?.message || err).slice(0, 80)}\n` + rep.texte.replace(/\n🧠 Agent non activé.*$/, "");
+    // L'agent a déjà redémarré son moteur et réessayé une fois. C'est un chatbot : pas de liste de
+    // résultats de recherche à la place d'une réponse, juste une phrase simple.
+    rep = { texte: "Désolé, je n'ai pas réussi à répondre cette fois. Repose ta question ; si ça recommence, ferme l'app et rouvre-la.",
+      sources: [] };
   }
   rep.date = Date.now();
   if (!conversation && rep.sources?.length) rep.question = question; // pas de « Noter une intervention » sous un bonjour ou une question de précision

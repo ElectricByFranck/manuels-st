@@ -5,7 +5,10 @@
 [hidden] { display:none !important; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 /* clip (et non hidden) : hidden casse le menu collant sur iPhone */
-html, body { overflow-x:hidden; overflow-x:clip; max-width:100%; }
+html, body { height:100%; overflow:hidden; overscroll-behavior:none; max-width:100%; }
+#defile { position:fixed; inset:0; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain;
+  padding-bottom:calc(var(--onglets) + 20px); }
+body.clavier #defile { padding-bottom:20px; }
 /* Pas de zoom au double-tap (le pincement reste possible) */
 html, body, button, a, input, textarea, select, label { touch-action:manipulation; }
 body { margin:0; font-size:calc(17px * var(--echelle)); line-height:1.45; font-family:var(--police); background:var(--fond); color:var(--texte);
@@ -94,6 +97,7 @@ button.lien { background:none; color:var(--accent); padding:8px 0 0; font-size:c
   white-space:pre-wrap; overflow-wrap:anywhere; margin:0; max-height:45vh; overflow:auto; }
 #impression { display:none; }
 @media print {
+  html, body { height:auto; overflow:visible; }
   body { background:#fff; color:#000; padding:0; }
   body > *:not(#impression) { display:none !important; }
   #impression { display:block !important; font:11pt/1.4 -apple-system, sans-serif; }
@@ -211,8 +215,7 @@ img, canvas, pre, .apercu { max-width:100%; }
    listes groupées, icônes au trait, moins d'encadrés.
    ===================================================================== */
 :root { --onglets:calc(56px + env(safe-area-inset-bottom)); }
-body { padding-bottom:calc(var(--onglets) + 20px); }
-body.clavier { padding-bottom:20px; }
+body { padding-bottom:0; }
 
 /* Icônes */
 .ic { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none; }

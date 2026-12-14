@@ -20,6 +20,8 @@
 </head>
 <body>
   <div id="fond-perso" aria-hidden="true"></div>
+  <!-- Seule cette zone défile : la page elle-même reste immobile, donc la barre du bas ne bouge jamais. -->
+  <main id="defile">
   <!-- En-tête : grand titre de la page (style iPhone) -->
   <header>
     <button id="retour" class="icone" hidden aria-label="Retour"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -237,6 +239,8 @@
       <button id="effacer-historique" class="secondaire pleine danger">Effacer toutes les conversations</button>
     </div>
   </section>
+
+  </main>
 
   <!-- Barre d'onglets en bas (toujours visible, au pouce) -->
   <nav id="onglets">

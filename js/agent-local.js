@@ -167,7 +167,7 @@ function ajuster(messages, maxTokens) {
 }
 
 /** Génère un texte en continu. ecrire(texteSoFar) est appelé à chaque morceau. */
-export async function generer(messages, ecrire = () => {}, maxTokens = 600) {
+export async function generer(messages, ecrire = () => {}, maxTokens = 600, essai = 0) {
   maxTokens = Math.min(maxTokens, 700);
   const m = await charger(await modeleChoisi());
   // Témoin : si iOS tue l'app pendant la rédaction, on le saura au prochain démarrage.
@@ -183,6 +183,15 @@ export async function generer(messages, ecrire = () => {}, maxTokens = 600) {
       ecrire(nettoyer(texte));
     }
     return nettoyer(texte);
+  } catch (err) {
+    // Moteur abîmé (« Object has already been disposed », GPU perdu après une mise en veille d'iOS…) :
+    // on le jette et on recharge le modèle UNE fois, puis on réessaie.
+    console.warn("Agent : redémarrage du moteur après erreur", err);
+    if (essai > 0) throw err;
+    try { await moteur?.unload(); } catch { /* déjà hors service */ }
+    moteur = null; modeleCharge = null;
+    ecrire("…");
+    return generer(messages, ecrire, maxTokens, essai + 1);
   } finally {
     localStorage.removeItem(TEMOIN_GENERATION);
   }
@@ -190,15 +199,15 @@ export async function generer(messages, ecrire = () => {}, maxTokens = 600) {
 
 // Questions hors manuels (politesse, culture générale, vie courante) : l'agent répond librement,
 // SAUF pour les valeurs et procédures techniques d'équipements, réservées aux manuels.
-const CONSIGNES_DISCUSSION = `Tu es un assistant sympathique et utile. Réponds en français, clairement et brièvement (5 phrases maximum).
+const CONSIGNES_DISCUSSION = `Tu es l'agent de l'app « S&C ElectricByFranck », l'assistant de terrain d'un technicien signalisation et télécoms. Tu es sympathique et utile. Réponds en français, clairement et brièvement (5 phrases maximum).
 Pour une simple salutation, réponds en une phrase.
 Exception de sécurité : si la question porte sur une valeur, un réglage ou une procédure d'un équipement
 ferroviaire, électrique ou de signalisation, ne réponds PAS de mémoire : dis que tu ne trouves pas cette
 information dans les manuels importés et invite à importer le bon manuel ou à préciser le nom de l'équipement.
 Si tu n'es pas sûr d'un fait, dis-le.`;
 
-/** La meilleure page trouvée répond-elle vraiment à la question ? (au moins la moitié des mots clés) */
-function pertinent(question, page) {
+/** La meilleure page trouvée répond-elle vraiment à la question ? (au moins 60 % des mots clés) */
+export function pertinent(question, page) {
   if (!page) return false;
   const base = [...new Set(decouper(question).filter((t) => t.length >= 3 && !MOTS_VIDES.has(t)))];
   if (!base.length) return false;
@@ -209,8 +218,14 @@ function pertinent(question, page) {
 
 const POLITESSE = /^(bonjour|bonsoir|salut|bjr|bsr|slt|cc|mrc|thx|ty|allo|allô|coucou|hello|hi|hey|yo|merci|thanks|thank you|ok|okay|d'accord|super|parfait|bravo|bonne (nuit|soirée|journée)|au revoir|bye|à plus|ça va|ca va|comment (ça|ca) va|comment vas-tu|qui es-tu|tu es qui|t'es qui|que sais-tu faire|tu fais quoi|aide|help)\b/i;
 
+// « Comment tu t'appelles ? », « En quoi peux-tu m'aider ? » : réponse fixe, sans le modèle (rapide et sûre).
+const IDENTITE = /(comment (tu t'?appell?es?|t'?appell?es?[- ]tu|vous vous appel)|ton nom|ton pr[ée]nom|qui es[- ]tu|tu es qui|t'?es qui|qui [eê]tes[- ]vous|que (sais|peux)[- ]tu faire|en quoi (peux|pourrais|pouvez)[- ](tu|vous)|tu (peux|pourrais) m'?aider|comment (peux|pourrais)[- ]tu m'?aider|tu sers [àa] quoi|tu fais quoi|what('?s| is) your name|who are you|what can you do|how can you help)/i;
+export function estIdentite(question) {
+  return IDENTITE.test(question.toLowerCase().replace(/[’`]/g, "'"));
+}
+
 export function estConversation(question) {
-  const q = question.trim().toLowerCase().replace(/[!?.,;:…]+/g, " ").trim();
+  const q = question.trim().toLowerCase().replace(/[’`]/g, "'").replace(/[!?.,;:…]+/g, " ").trim();
   return POLITESSE.test(q) && q.split(/\s+/).length <= 8;
 }
 
@@ -295,7 +310,7 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
     etape("…");
     return discuter(question, (t) => { etape(null); ecrire(t); });
   }
-  etape("Recherche dans les manuels…");
+  etape("…");
   // Réponse à notre question de précision (« Lequel ? » → « Hellfire 900 ») : on la complète avec la question d'origine.
   if (conv.precision) {
     if (question.trim().split(/\s+/).length <= 6) question = `${conv.precision} ${question}`;
@@ -346,6 +361,7 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
     const sources = parManuel.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: extrait(p.texte, [q], 400) }));
     const texte = await generer([
       { role: "system", content: CONSIGNES_PRESENTATION },
+      ...contexte(),
       { role: "user", content: `EXTRAITS :\n${sources.map((s) => `[${s.num}] ${s.manuel} :\n${s.extrait}`).join("\n\n")}\n\nQUESTION : ${q}` },
     ], ecrireAvecNote, 250);
     retenir(q, texte);
@@ -362,7 +378,7 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
     ? "\n\nNOTES PERSONNELLES DU TECHNICIEN (interventions précédentes, à mentionner à part après les citations) :\n" +
       notes.map((f) => `- ${f.date}, ${f.equipement || ""} : ${f.probleme || ""}. Fait : ${f.actions || ""}. Notes : ${f.notes || ""}`).join("\n")
     : "";
-  etape("Chargement de l'agent local…");
+  etape("…");
   const texte = await generer([
     { role: "system", content: CONSIGNES },
     ...contexte(),
