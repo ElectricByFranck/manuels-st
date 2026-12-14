@@ -101,7 +101,7 @@ function icsTexte(t = "") { return t.replace(/\\/g, "\\\\").replace(/;/g, "\\;")
 
 function ics(ev) {
   const finDate = ev.fin && ev.debut && ev.fin <= ev.debut ? ajouterJours(ev.date, 1) : ev.date;
-  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Manuels ST//Agenda//FR", "BEGIN:VEVENT",
+  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ElectricByFranck//App//FR", "BEGIN:VEVENT",
     `UID:${ev.id}@manuels-st`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
     `DTSTART:${icsDate(ev.date, ev.debut)}`, `DTEND:${icsDate(finDate, ev.fin || ev.debut)}`,
     `SUMMARY:${icsTexte(`${TYPES[ev.type].icone} ${ev.titre || TYPES[ev.type].nom}`)}`];
