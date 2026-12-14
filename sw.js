@@ -19,7 +19,10 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== VERSION).map((k) => caches.delete(k)))));
+  // Ne supprime QUE les anciennes copies de l'app (v9, v10…). Surtout pas les caches
+  // « webllm/… » : ils contiennent le modèle d'IA (2-3 Go) qu'il faudrait retélécharger.
+  e.waitUntil(caches.keys().then((cles) => Promise.all(
+    cles.filter((k) => /^v\d+$/.test(k) && k !== VERSION).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 
