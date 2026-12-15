@@ -291,7 +291,7 @@ function questionResolu(rep) {
     }
     bulle("moi", moi);
     const r = { texte, sources: [], date: Date.now(), systeme: true };
-    bulle("reponse", rendreReponse(r));
+    reponseDe.set(bulle("reponse", rendreReponse(r)), r);
     conv.ajouterAffichage(moi, r);
     majActions();
   };
@@ -363,56 +363,95 @@ function rendreReponse(rep) {
     }
     frag.append(zone);
   }
-  // Barre d'actions sous la réponse (comme l'app Claude) : 📋 Copier, et ↻ Réessayer sur la dernière (voir majActions).
-  const barre = document.createElement("div");
-  barre.className = "actions";
-  const copier = document.createElement("button");
-  copier.type = "button";
-  copier.className = "action";
-  copier.innerHTML = "📋 <span>Copier</span>";
-  copier.onclick = async () => {
-    // Texte propre : sans les renvois [1] ni les ** du gras.
-    const propre = rep.texte.replace(/\s?\[\d+\]/g, "").replace(/\*\*(.+?)\*\*/g, "$1").trim();
-    try { await navigator.clipboard.writeText(propre); } catch { /* presse-papiers refusé */ }
-    copier.innerHTML = "✓ <span>Copié</span>";
-    setTimeout(() => { copier.innerHTML = "📋 <span>Copier</span>"; }, 1500);
-  };
-  const d = document.createElement("span");
+  const d = document.createElement("div");
   d.className = "date";
   d.textContent = (rep.enLigne ? "☁️ Agent en ligne · " : rep.agentLocal ? "🧠 Agent local · " : rep.horsLigne ? "Recherche dans le téléphone · " : "") +
     new Date(rep.date).toLocaleString("fr-CA");
-  barre.append(copier, d);
-  frag.append(barre);
+  frag.append(d);
   return frag;
 }
 
-/** ↻ Réessayer sous la dernière réponse et ✎ Modifier sous la dernière question (comme l'app Claude). */
-function majActions() {
-  document.querySelectorAll("#fil .action-derniere").forEach((e) => e.remove());
+// ---------- Appui long sur un message (comme l'app Claude) ----------
+// Réponse : Copier · Sélectionner le texte · Partager · Réessayer (dernière). Question : Copier · Sélectionner · Modifier (dernière).
+// Sur ordinateur : clic droit.
+const reponseDe = new WeakMap(); // bulle → réponse affichée (texte brut pour Copier / Partager)
+function majActions() { /* les actions passent par l'appui long : plus de boutons sous les messages */ }
+const textePropre = (t) => t.replace(/\s?\[\d+\]/g, "").replace(/\*\*(.+?)\*\*/g, "$1").trim();
+
+function fermerMenuBulle() {
+  $("#menu-bulle").hidden = true;
+  document.querySelectorAll("#fil .bulle.appuyee").forEach((b) => b.classList.remove("appuyee"));
+}
+function ouvrirMenuBulle(b, x, y) {
+  if (enCours) return;
   const c = conv.actuelle();
   const h = c.affichage.at(-1);
-  // Pas pour les échanges du questionnaire Mémoire (« ✅ Oui, c'est réglé », numéro de WO…).
-  if (!h || h.reponse.systeme || c.attente) return;
-  const reponses = document.querySelectorAll("#fil .bulle.reponse");
-  const moi = document.querySelectorAll("#fil .bulle.moi");
-  const derniere = reponses[reponses.length - 1], maQuestion = moi[moi.length - 1];
   const en = (c.langue || "fr") === "en";
-  if (derniere?.querySelector(".actions")) {
-    const r = document.createElement("button");
-    r.type = "button";
-    r.className = "action action-derniere";
-    r.innerHTML = `↻ <span>${en ? "Retry" : "Réessayer"}</span>`;
-    r.onclick = () => reessayer(h.question);
-    derniere.querySelector(".actions .date").before(r);
-  }
-  if (maQuestion) {
-    const m = document.createElement("button");
-    m.type = "button";
-    m.className = "action action-derniere modifier";
-    m.innerHTML = `✎ <span>${en ? "Edit" : "Modifier"}</span>`;
-    m.onclick = () => modifierDerniereQuestion(h.question);
-    maQuestion.after(m);
-  }
+  const estReponse = b.classList.contains("reponse");
+  const bulles = [...document.querySelectorAll(`#fil .bulle.${estReponse ? "reponse" : "moi"}`)];
+  // Réessayer / Modifier : seulement le dernier échange, et pas pendant le questionnaire Mémoire.
+  const dernier = bulles.at(-1) === b && h && !h.reponse.systeme && !c.attente;
+  const texte = estReponse ? textePropre(reponseDe.get(b)?.texte || b.querySelector(".md")?.innerText || "") : b.textContent;
+  const actions = [
+    ["📋", en ? "Copy" : "Copier", async () => { try { await navigator.clipboard.writeText(texte); } catch { /* refusé */ } }],
+    ["🔤", en ? "Select text" : "Sélectionner le texte", () => selectionnerTexte(b)],
+  ];
+  if (estReponse && navigator.share) actions.push(["📤", en ? "Share" : "Partager", () => navigator.share({ text: texte }).catch(() => {})]);
+  if (estReponse && dernier) actions.push(["↻", en ? "Retry" : "Réessayer", () => reessayer(h.question)]);
+  if (!estReponse && dernier) actions.push(["✎", en ? "Edit" : "Modifier", () => modifierDerniereQuestion(h.question)]);
+  const menu = $("#menu-bulle");
+  menu.replaceChildren(...actions.map(([icone, nom, faire]) => {
+    const bt = document.createElement("button");
+    bt.type = "button";
+    bt.innerHTML = `<span>${icone}</span>${echapper(nom)}`;
+    bt.onclick = () => { fermerMenuBulle(); faire(); };
+    return bt;
+  }));
+  b.classList.add("appuyee");
+  menu.hidden = false;
+  // Placé près du doigt, sans sortir de l'écran.
+  const l = menu.offsetWidth, ht = menu.offsetHeight;
+  menu.style.left = `${Math.max(8, Math.min(x - l / 2, innerWidth - l - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(y + 12, innerHeight - ht - 8))}px`;
+  navigator.vibrate?.(10);
+}
+/** « Sélectionner le texte » : rend le message sélectionnable et le sélectionne en entier (poignées iOS). */
+function selectionnerTexte(b) {
+  b.classList.add("selectionnable");
+  const r = document.createRange();
+  r.selectNodeContents(b.querySelector(".md") || b);
+  const s = getSelection();
+  s.removeAllRanges();
+  s.addRange(r);
+}
+{
+  const fil = $("#fil");
+  let minuteur = null, depart = null;
+  const annuler = () => { clearTimeout(minuteur); minuteur = null; };
+  fil.addEventListener("pointerdown", (e) => {
+    const b = e.target.closest(".bulle.moi, .bulle.reponse");
+    if (!b || b.classList.contains("selectionnable") || e.target.closest("button, a, summary, details")) return;
+    depart = { x: e.clientX, y: e.clientY };
+    annuler();
+    minuteur = setTimeout(() => { minuteur = null; ouvrirMenuBulle(b, depart.x, depart.y); }, 450);
+  });
+  fil.addEventListener("pointermove", (e) => {
+    if (minuteur && depart && Math.hypot(e.clientX - depart.x, e.clientY - depart.y) > 10) annuler();
+  });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) fil.addEventListener(ev, annuler);
+  fil.addEventListener("contextmenu", (e) => {
+    const b = e.target.closest(".bulle.moi, .bulle.reponse");
+    if (!b || b.classList.contains("selectionnable")) return;
+    e.preventDefault();
+    annuler();
+    ouvrirMenuBulle(b, e.clientX, e.clientY);
+  });
+  // Toucher ailleurs ou faire défiler : le menu se ferme ; fin de « Sélectionner le texte ».
+  document.addEventListener("pointerdown", (e) => {
+    if (!$("#menu-bulle").hidden && !e.target.closest("#menu-bulle")) fermerMenuBulle();
+    if (!e.target.closest(".bulle.selectionnable")) document.querySelectorAll(".bulle.selectionnable").forEach((x) => x.classList.remove("selectionnable"));
+  }, true);
+  $("#defile").addEventListener("scroll", () => { annuler(); if (!$("#menu-bulle").hidden) fermerMenuBulle(); }, { passive: true });
 }
 
 // ---------- Questions : plusieurs conversations ----------
@@ -420,8 +459,8 @@ let edition = false; // ✎ question en cours de modification (voir modifierDern
 /** Affiche une conversation et y branche la mémoire de l'agent. */
 function afficherConversation(c) {
   agent.brancherConversation(c, conv.sauver);
-  document.querySelectorAll("#fil .bulle:not(.accueil), #fil .action-derniere").forEach((b) => b.remove());
-  for (const h of c.affichage) { bulle("moi", h.question); bulle("reponse", rendreReponse(h.reponse)); }
+  document.querySelectorAll("#fil .bulle:not(.accueil)").forEach((b) => b.remove());
+  for (const h of c.affichage) { bulle("moi", h.question); reponseDe.set(bulle("reponse", rendreReponse(h.reponse)), h.reponse); }
   if (edition) { edition = false; majEdition(); }
   majActions();
   majTitre();
@@ -647,6 +686,7 @@ async function poserMaintenant(question) {
   const reponse = document.createElement("div");
   reponse.className = "bulle reponse";
   reponse.append(rendreReponse(rep));
+  reponseDe.set(reponse, rep);
   attente.replaceWith(reponse);
   reponse.scrollIntoView({ behavior: "smooth", block: "end" });
   majActions();

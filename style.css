@@ -446,3 +446,17 @@ button.action.modifier { align-self:flex-end; margin-top:-6px; }
 .fiche .coche.cochee { background:var(--accent); border-color:var(--accent); color:var(--sur-accent); }
 .fiche.choisi { box-shadow:inset 0 0 0 2px var(--accent); }
 #outils-memoire { margin:10px 0 4px; }
+
+/* Appui long sur un message : menu d'actions (comme l'app Claude) */
+.bulle.moi, .bulle.reponse { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+  transition:transform .15s ease, filter .15s ease; }
+.bulle.appuyee { transform:scale(.98); filter:brightness(1.15); }
+.bulle.selectionnable { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
+#menu-bulle { position:fixed; z-index:50; min-width:220px; background:var(--carte2); border:1px solid var(--bord);
+  border-radius:14px; padding:6px; box-shadow:0 10px 30px rgba(0,0,0,.45); display:flex; flex-direction:column; }
+#menu-bulle[hidden] { display:none; }
+#menu-bulle button { background:none; color:var(--texte); text-align:left; font-weight:500; padding:12px 12px;
+  border-radius:10px; display:flex; gap:12px; align-items:center; }
+#menu-bulle button span { width:20px; text-align:center; }
+#menu-bulle button:active { background:var(--bord); }
+.bulle.reponse > .date { margin-top:8px; }

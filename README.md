@@ -41,7 +41,8 @@ comme un collègue expérimenté : en français ou en anglais, avec la page exac
 - **Français ou anglais**, selon la langue de ta question.
 
 **Comme l'app Claude**
-- ■ **Stop** pendant une réponse · 📋 **Copier** · ↻ **Réessayer** · ✎ **Modifier** ta dernière question.
+- ■ **Stop** pendant une réponse.
+- **Appui long sur un message** : 📋 Copier · 🔤 Sélectionner le texte · 📤 Partager · ↻ Réessayer · ✎ Modifier ta question.
 - Réponses **mises en forme** (titres, listes, tableaux) qui s'affichent au fur et à mesure.
 - Menu ☰ latéral, conversations multiples, flèche ↓ pour revenir en bas du fil.
 
@@ -147,8 +148,8 @@ puis importé (**Manuels › Importer l'index de recherche**, fichier `index-sen
 | Poser une question | Tape ou dicte (🎤 du clavier) dans la zone en bas |
 | Arrêter une réponse | Bouton ■ pendant que l'agent écrit |
 | Voir la source | **Sources** sous la réponse → page exacte du manuel |
-| Copier / refaire une réponse | 📋 Copier · ↻ Réessayer sous la réponse |
-| Corriger ta question | ✎ Modifier sous ta dernière question |
+| Copier, partager, refaire une réponse | **Appui long** sur la réponse → Copier · Partager · Réessayer |
+| Corriger ta question | **Appui long** sur ta dernière question → Modifier |
 | Traduire / simplifier la réponse | « traduis en anglais », « explique plus simplement » |
 | Rédiger un commentaire de WO | « mets ça en commentaire de WO : *tes notes* » |
 | Enregistrer une solution | **✅ Oui** sous « Ça a réglé le problème ? » |
@@ -203,7 +204,7 @@ Si l'icône de l'app est supprimée, iOS efface tout ce qu'elle contient.
 ├── sw.js                   Service worker : fonctionnement hors ligne, mises à jour
 ├── manifest.webmanifest    Installation (nom, icônes)
 ├── js/
-│   ├── app.js              Interface, conversations, Stop / Copier / Réessayer / Modifier
+│   ├── app.js              Interface, conversations, Stop, appui long (Copier / Réessayer / Modifier)
 │   ├── agent-local.js      Agent : contexte, réécriture, rédaction, consignes, garde-fou de modèle
 │   ├── agent-cloud.js      Connexion au service d'IA (Gemini, Mistral, OpenRouter, Groq), flux, suite auto
 │   ├── rag.js              Recherche hybride (mots + sens), fusion des résultats
