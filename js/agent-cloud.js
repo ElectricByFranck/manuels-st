@@ -127,17 +127,31 @@ export async function generer(messages, ecrire = () => {}, maxTokens = 600, rapi
   const modele = rapide || grandEnPause ? conf.rapide : conf.modele;
   if (arretDemande) throw erreurArret();
   let modeleUtilise = modele;
+  const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const une = async (msgs, ecr) => {
-    try {
-      return await appeler(conf, modeleUtilise, msgs, ecr, maxTokens);
-    } catch (e) {
-      if (arretDemande) throw erreurArret(e.partiel || "");
-      if (e.limite && modeleUtilise !== conf.rapide) {
-        localStorage.setItem("grand-modele-en-pause", String(Date.now() + 3600e3));
-        modeleUtilise = conf.rapide;
-        return appeler(conf, modeleUtilise, msgs, ecr, maxTokens);
+    // Service surchargé (503…) : on insiste tout seul (après 2 s, puis 5 s), puis on essaie le modèle rapide,
+    // souvent moins chargé. Le technicien ne voit l'erreur que si tout échoue.
+    for (let essai = 0; ; essai++) {
+      try {
+        return await appeler(conf, modeleUtilise, msgs, ecr, maxTokens);
+      } catch (e) {
+        if (arretDemande) throw erreurArret(e.partiel || "");
+        if (e.limite && modeleUtilise !== conf.rapide) {
+          localStorage.setItem("grand-modele-en-pause", String(Date.now() + 3600e3));
+          modeleUtilise = conf.rapide;
+          continue;
+        }
+        if (e.surcharge && essai < 2) {
+          await pause(essai === 0 ? 2000 : 5000);
+          if (arretDemande) throw erreurArret();
+          continue;
+        }
+        if (e.surcharge && essai === 2 && modeleUtilise !== conf.rapide) {
+          modeleUtilise = conf.rapide; // dernier essai, sur le modèle rapide
+          continue;
+        }
+        throw e;
       }
-      throw e;
     }
   };
   await une(messages, ecrire);
@@ -194,6 +208,12 @@ async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = tr
       throw e;
     }
     if (rep.status === 401 || rep.status === 403) throw erreur(`Clé ${s.nom} refusée : enregistre-la à nouveau (onglet Réglages).`);
+    // 500 / 502 / 503 / 504 : service surchargé ou en panne passagère (fréquent sur le palier gratuit).
+    if (rep.status >= 500) {
+      const e = erreur(`${s.nom} est surchargé en ce moment (erreur ${rep.status}). Réessaie dans une minute.`);
+      e.surcharge = true;
+      throw e;
+    }
     if (rep.status === 404 || rep.status === 400) {
       // Modèle retiré par le service : on rechoisit pour la prochaine fois.
       await enregistrerCle(conf.cle).catch(() => {});
