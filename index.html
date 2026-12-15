@@ -90,6 +90,11 @@
       <progress id="import-barre" max="1" value="0"></progress>
       <p id="import-texte" class="aide"></p>
     </div>
+    <!-- Chercher un mot dans tous les manuels (hors ligne) + historique + signets -->
+    <input id="mots-tous" type="search" placeholder="🔎 Chercher un mot dans tous les manuels" enterkeyhint="search" autocomplete="off">
+    <div id="historique-tous" class="historique" hidden></div>
+    <div id="resultats-tous" hidden></div>
+    <div id="signets-tous" hidden></div>
     <input id="filtre" type="search" placeholder="Rechercher un manuel">
     <div id="outils-manuels" class="outils-manuels" hidden>
       <button id="manuels-selectionner" class="secondaire">Sélectionner</button>
@@ -212,7 +217,20 @@
     <div class="barre">
       <button id="v-fermer" class="secondaire">✕</button>
       <span id="v-titre"></span>
+      <button id="v-sommaire-btn" class="secondaire icone" aria-label="Sommaire et signets">☰</button>
+      <button id="v-signet" class="secondaire icone" aria-label="Ajouter un signet sur cette page">☆</button>
+      <button id="v-chercher" class="secondaire icone" aria-label="Rechercher dans ce manuel">🔍</button>
     </div>
+    <!-- Recherche par mots clés dans le manuel ouvert -->
+    <div id="v-recherche" class="barre" hidden>
+      <input id="v-mots" type="search" placeholder="Mots clés dans ce manuel…" enterkeyhint="search" autocomplete="off">
+      <button id="v-trouves" class="secondaire" hidden></button>
+      <button id="v-res-prec" class="secondaire" aria-label="Résultat précédent" hidden>▲</button>
+      <button id="v-res-suiv" class="secondaire" aria-label="Résultat suivant" hidden>▼</button>
+    </div>
+    <div id="v-historique" class="historique" hidden></div>
+    <div id="v-resultats" hidden></div>
+    <div id="v-sommaire" hidden></div>
     <q id="v-extrait" hidden></q>
     <div id="v-zone"><canvas id="v-canvas"></canvas></div>
     <div class="barre bas">

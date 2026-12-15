@@ -57,6 +57,11 @@ comme un collègue expérimenté : en français ou en anglais, avec la page exac
 - **Rapport du jour**, export / import de la Mémoire.
 - **Tri** : sélectionner et supprimer plusieurs fiches, ou effacer d'un coup les problèmes jamais résolus.
 
+**Lecteur de manuels (sans l'agent)**
+- Recherche par **mots clés** dans un manuel (mots surlignés) ou dans **tous les manuels**, hors ligne.
+- Aller directement à une **page**, glisser pour tourner, **signets ⭐**, sommaire du PDF, reprise à la dernière page lue.
+- **Historique** de tes recherches.
+
 **Pensée pour le terrain**
 - **Fonctionne hors ligne** : l'app s'ouvre et cherche dans tes manuels sans réseau.
 - **Recherche hybride** : par les mots **et** par le sens (« ça clignote rouge » trouve « red LED flashing »).

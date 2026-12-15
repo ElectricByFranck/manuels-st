@@ -1,7 +1,7 @@
 // S&C ElectricByFranck · © 2026 ElectricByFranck · EBF-24AD-74AA-AFC7 · voir LICENSE.md
 // Assistant manuels S&T : interface. Tout est stocké et traité sur le téléphone.
 import * as db from "./db.js";
-import { dessinerPage, extraireTexte, fermerPdf, ouvrirPdf } from "./lecteur-pdf.js";
+import { dessinerPage, extraireTexte, fermerPdf, ouvrirPdf, sansAccents } from "./lecteur-pdf.js";
 import * as recherche from "./recherche.js";
 import * as agent from "./agent-local.js";
 import { initApparence } from "./apparence.js";
@@ -163,6 +163,7 @@ document.addEventListener("visibilitychange", () => {
 // ---------- Visionneuse de page (pdf.js, hors ligne) ----------
 const vue = { doc: null, nom: null, page: 1, zoom: 1 };
 
+/** page = null : reprendre à la dernière page lue de ce manuel (ouverture depuis la liste des manuels). */
 async function ouvrirPage(nom, page, extraitCite = "") {
   const blob = await db.fichierManuel(nom);
   if (!blob) { alert(`Le manuel « ${nom} » n'est plus dans l'application.`); return; }
@@ -170,7 +171,10 @@ async function ouvrirPage(nom, page, extraitCite = "") {
     await fermerPdf(vue.doc);
     vue.doc = await ouvrirPdf(blob);
     vue.nom = nom;
+    fermerRechercheManuel(); // autre manuel : l'ancienne recherche ne s'applique plus
+    $("#v-sommaire").hidden = true;
   }
+  if (page == null) page = lecture.derniere(nom) || 1;
   vue.page = Math.min(Math.max(1, page), vue.doc.numPages);
   vue.zoom = 1;
   $("#v-titre").textContent = nom;
@@ -182,15 +186,355 @@ async function ouvrirPage(nom, page, extraitCite = "") {
 
 async function dessiner() {
   $("#v-num").textContent = `p. ${vue.page} / ${vue.doc.numPages}`;
-  await dessinerPage(vue.doc, vue.page, $("#v-canvas"), ($("#v-zone").clientWidth - 16) * vue.zoom);
+  lecture.retenir(vue.nom, vue.page); // reprise à cette page la prochaine fois
+  majSignet();
+  // Recherche active : les mots cherchés sont surlignés sur la page.
+  await dessinerPage(vue.doc, vue.page, $("#v-canvas"), ($("#v-zone").clientWidth - 16) * vue.zoom, rechercheManuel.mots);
   $("#v-zone").scrollTo(0, 0);
 }
 
-$("#v-fermer").onclick = () => { $("#visionneuse").hidden = true; };
+$("#v-fermer").onclick = () => {
+  $("#visionneuse").hidden = true;
+  // Le lecteur se rouvre propre : sommaire et recherche refermés.
+  fermerRechercheManuel();
+  $("#v-sommaire").hidden = true;
+  rendreSignetsTous();
+};
 $("#v-prec").onclick = () => { if (vue.page > 1) { vue.page--; $("#v-extrait").hidden = true; dessiner(); } };
 $("#v-suiv").onclick = () => { if (vue.page < vue.doc.numPages) { vue.page++; $("#v-extrait").hidden = true; dessiner(); } };
 $("#v-plus").onclick = () => { vue.zoom = Math.min(vue.zoom * 1.4, 5); dessiner(); };
 $("#v-moins").onclick = () => { vue.zoom = Math.max(vue.zoom / 1.4, 1); dessiner(); };
+
+// Aller directement à une page : toucher « p. 12 / 56 » et taper le numéro.
+$("#v-num").onclick = () => {
+  if (!vue.doc || $("#v-num").querySelector("input")) return;
+  const champ = document.createElement("input");
+  champ.type = "number";
+  champ.inputMode = "numeric";
+  champ.min = 1;
+  champ.max = vue.doc.numPages;
+  champ.placeholder = String(vue.page);
+  champ.className = "v-aller";
+  champ.setAttribute("enterkeyhint", "go");
+  const valider = () => {
+    const n = parseInt(champ.value, 10);
+    if (n >= 1 && n <= vue.doc.numPages && n !== vue.page) { vue.page = n; $("#v-extrait").hidden = true; }
+    dessiner(); // réaffiche « p. x / n » (et la page si elle a changé)
+  };
+  champ.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); champ.blur(); } };
+  champ.onblur = valider;
+  $("#v-num").replaceChildren(champ, ` / ${vue.doc.numPages}`);
+  champ.focus();
+};
+
+// Recherche par mots clés dans le manuel ouvert (texte des pages déjà enregistré dans le téléphone).
+const rechercheManuel = { mots: [], pages: [], i: -1 };
+function fermerRechercheManuel() {
+  Object.assign(rechercheManuel, { mots: [], pages: [], i: -1 });
+  $("#v-recherche").hidden = true;
+  $("#v-resultats").hidden = true;
+  $("#v-mots").value = "";
+  for (const id of ["#v-trouves", "#v-res-prec", "#v-res-suiv"]) $(id).hidden = true;
+}
+$("#v-chercher").onclick = () => {
+  const ouvrir = $("#v-recherche").hidden;
+  if (!ouvrir) { fermerRechercheManuel(); if (vue.doc) dessiner(); return; }
+  $("#v-recherche").hidden = false;
+  $("#v-mots").focus();
+};
+/** Extrait autour du premier mot trouvé, avec les mots en gras. */
+function extraitAutour(texte, mots) {
+  const plat = sansAccents(texte);
+  const pos = Math.max(0, plat.indexOf(mots[0]));
+  const debut = Math.max(0, pos - 60);
+  let bout = (debut ? "…" : "") + texte.slice(debut, pos + 120).replace(/\s+/g, " ") + (pos + 120 < texte.length ? "…" : "");
+  bout = echapper(bout);
+  for (const m of mots) {
+    // Mise en gras insensible aux accents : on repère les positions dans la version sans accents.
+    const s = sansAccents(bout);
+    let k = s.indexOf(m), sortie = "", dernier = 0;
+    while (k >= 0) { sortie += bout.slice(dernier, k) + "<b>" + bout.slice(k, k + m.length) + "</b>"; dernier = k + m.length; k = s.indexOf(m, dernier); }
+    bout = sortie + bout.slice(dernier);
+  }
+  return bout;
+}
+async function chercherDansManuel() {
+  const saisie = $("#v-mots").value.trim();
+  if (!saisie || !vue.doc) return;
+  historique.ajouter(saisie, vue.nom);
+  // Tous les mots doivent être sur la page (dans n'importe quel ordre, majuscules et accents ignorés).
+  const mots = [...new Set(sansAccents(saisie).split(/\s+/).filter(Boolean))];
+  const trouvees = [];
+  for (let n = 1; n <= vue.doc.numPages; n++) {
+    const p = await db.lirePage(`${vue.nom}#${n}`);
+    const texte = p?.texte || "";
+    const plat = sansAccents(texte);
+    if (mots.every((m) => plat.includes(m))) trouvees.push({ page: n, extrait: extraitAutour(texte, mots) });
+  }
+  Object.assign(rechercheManuel, { mots, pages: trouvees, i: -1 });
+  const liste = $("#v-resultats");
+  $("#v-trouves").hidden = false;
+  $("#v-trouves").textContent = trouvees.length ? `${trouvees.length} p.` : "0";
+  $("#v-res-prec").hidden = $("#v-res-suiv").hidden = trouvees.length < 2;
+  if (!trouvees.length) {
+    liste.innerHTML = '<p class="aide">Aucune page ne contient ces mots. (Un manuel scanné n\'a pas de texte cherchable.)</p>';
+    liste.hidden = false;
+    return;
+  }
+  liste.replaceChildren(...trouvees.map((r, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = `<b class="num">p. ${r.page}</b><span>${r.extrait}</span>`;
+    b.onclick = () => allerResultat(i);
+    return b;
+  }));
+  liste.hidden = false;
+  $("#v-mots").blur();
+}
+function allerResultat(i) {
+  const r = rechercheManuel.pages;
+  if (!r.length) return;
+  rechercheManuel.i = (i + r.length) % r.length;
+  vue.page = r[rechercheManuel.i].page;
+  $("#v-extrait").hidden = true;
+  $("#v-resultats").hidden = true; // la liste se replie : on voit la page, mots surlignés
+  $("#v-trouves").textContent = `${rechercheManuel.i + 1} / ${r.length}`;
+  dessiner();
+}
+$("#v-mots").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); chercherDansManuel(); } });
+$("#v-mots").addEventListener("search", chercherDansManuel);
+$("#v-trouves").onclick = () => { $("#v-resultats").hidden = !$("#v-resultats").hidden; }; // rouvre / replie la liste
+$("#v-res-suiv").onclick = () => allerResultat(rechercheManuel.i + 1);
+$("#v-res-prec").onclick = () => allerResultat(rechercheManuel.i < 0 ? -1 : rechercheManuel.i - 1);
+
+// ---------- Lecture sans l'agent : reprise, signets, sommaire, glisser, historique, recherche dans tous les manuels ----------
+// Tout reste sur le téléphone (localStorage).
+const memoireLocale = (cle, defaut) => { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } };
+const lecture = {
+  derniere: (nom) => memoireLocale("lecture-pages", {})[nom],
+  retenir(nom, page) { const t = memoireLocale("lecture-pages", {}); t[nom] = page; localStorage.setItem("lecture-pages", JSON.stringify(t)); },
+};
+
+// ⭐ Signets : pages favorites, par manuel.
+const signets = {
+  tous: () => memoireLocale("signets", {}),
+  de: (nom) => signets.tous()[nom] || [],
+  basculer(nom, page) {
+    const t = signets.tous();
+    const l = new Set(t[nom] || []);
+    if (l.has(page)) l.delete(page); else l.add(page);
+    if (l.size) t[nom] = [...l].sort((a, b) => a - b); else delete t[nom];
+    localStorage.setItem("signets", JSON.stringify(t));
+  },
+};
+function majSignet() {
+  const marque = signets.de(vue.nom).includes(vue.page);
+  $("#v-signet").textContent = marque ? "⭐" : "☆";
+  $("#v-signet").setAttribute("aria-label", marque ? "Retirer le signet de cette page" : "Ajouter un signet sur cette page");
+}
+$("#v-signet").onclick = () => {
+  if (!vue.doc) return;
+  signets.basculer(vue.nom, vue.page);
+  majSignet();
+  if (!$("#v-sommaire").hidden) remplirSommaire();
+};
+
+// ☰ Sommaire : tes signets de ce manuel + la table des matières du PDF (chapitres cliquables).
+async function pageDe(dest) {
+  try {
+    const d = typeof dest === "string" ? await vue.doc.getDestination(dest) : dest;
+    return d ? (await vue.doc.getPageIndex(d[0])) + 1 : null;
+  } catch { return null; }
+}
+function allerPage(n) {
+  if (!n || !vue.doc) return;
+  vue.page = Math.min(Math.max(1, n), vue.doc.numPages);
+  $("#v-extrait").hidden = true;
+  $("#v-sommaire").hidden = true;
+  dessiner();
+}
+async function remplirSommaire() {
+  const zone = $("#v-sommaire");
+  zone.replaceChildren();
+  const titre = (t) => { const h = document.createElement("p"); h.className = "titre-sommaire"; h.textContent = t; zone.append(h); };
+  const lien = (texte, page, niveau = 0) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.style.paddingLeft = `${10 + niveau * 16}px`;
+    b.innerHTML = `<span>${echapper(texte)}</span>${page ? `<small>p. ${page}</small>` : ""}`;
+    b.onclick = () => allerPage(page);
+    zone.append(b);
+  };
+  const mes = signets.de(vue.nom);
+  if (mes.length) { titre("⭐ Tes signets"); for (const p of mes) lien(`Page ${p}`, p); }
+  const plan = await vue.doc.getOutline().catch(() => null);
+  titre("Sommaire du manuel");
+  if (!plan?.length) {
+    const p = document.createElement("p");
+    p.className = "aide";
+    p.textContent = "Ce PDF n'a pas de sommaire intégré. Utilise 🔍 pour chercher un mot, ou touche le numéro de page en bas.";
+    zone.append(p);
+    return;
+  }
+  const parcourir = async (items, niveau) => {
+    for (const it of items) {
+      lien(it.title, await pageDe(it.dest), niveau);
+      if (it.items?.length && niveau < 2) await parcourir(it.items, niveau + 1);
+    }
+  };
+  await parcourir(plan, 0);
+}
+$("#v-sommaire-btn").onclick = async () => {
+  if (!vue.doc) return;
+  if (!$("#v-sommaire").hidden) { $("#v-sommaire").hidden = true; return; }
+  $("#v-resultats").hidden = true;
+  $("#v-sommaire").hidden = false;
+  await remplirSommaire();
+};
+
+// Glisser le doigt sur la page (sans zoom) : gauche = page suivante, droite = page précédente.
+{
+  let depart = null;
+  $("#v-zone").addEventListener("touchstart", (e) => {
+    depart = e.touches.length === 1 && vue.zoom === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  $("#v-zone").addEventListener("touchend", (e) => {
+    if (!depart || !vue.doc) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - depart.x, dy = t.clientY - depart.y;
+    depart = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
+    if (dx < 0) $("#v-suiv").click(); else $("#v-prec").click();
+  }, { passive: true });
+}
+
+// Historique de tes recherches par mots clés (dans un manuel ou dans tous) : les 15 dernières.
+const historique = {
+  liste: () => memoireLocale("historique-recherches", []),
+  ajouter(q, ou) {
+    const l = historique.liste().filter((h) => !(h.q.toLowerCase() === q.toLowerCase() && h.ou === ou));
+    l.unshift({ q, ou, quand: Date.now() });
+    localStorage.setItem("historique-recherches", JSON.stringify(l.slice(0, 15)));
+  },
+  effacer: () => localStorage.removeItem("historique-recherches"),
+};
+/** Puces « recherches récentes » sous un champ de recherche. */
+function afficherHistorique(zone, champ, lancer) {
+  const l = historique.liste();
+  if (!l.length || champ.value.trim()) { zone.hidden = true; return; }
+  zone.replaceChildren();
+  const t = document.createElement("small");
+  t.textContent = "Recherches récentes";
+  zone.append(t);
+  for (const h of l) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "puce";
+    b.textContent = h.q;
+    b.title = h.ou === "*" ? "Dans tous les manuels" : h.ou;
+    b.onmousedown = (e) => e.preventDefault(); // garde le clavier : le clic passe avant la perte du focus
+    b.onclick = () => { champ.value = h.q; zone.hidden = true; lancer(); };
+    zone.append(b);
+  }
+  const eff = document.createElement("button");
+  eff.type = "button";
+  eff.className = "puce effacer";
+  eff.textContent = "Effacer l'historique";
+  eff.onmousedown = (e) => e.preventDefault();
+  eff.onclick = () => { historique.effacer(); zone.hidden = true; };
+  zone.append(eff);
+  zone.hidden = false;
+}
+for (const [champ, zone, lancer] of [["#v-mots", "#v-historique", () => chercherDansManuel()], ["#mots-tous", "#historique-tous", () => chercherTousManuels()]]) {
+  const c = $(champ), z = $(zone);
+  c.addEventListener("focus", () => afficherHistorique(z, c, lancer));
+  c.addEventListener("input", () => afficherHistorique(z, c, lancer));
+  c.addEventListener("blur", () => setTimeout(() => { z.hidden = true; }, 200));
+}
+
+// 🔎 Recherche dans TOUS les manuels (onglet Manuels), hors ligne.
+async function chercherTousManuels() {
+  const saisie = $("#mots-tous").value.trim();
+  const zone = $("#resultats-tous");
+  if (!saisie) { zone.hidden = true; return; }
+  historique.ajouter(saisie, "*");
+  const mots = [...new Set(sansAccents(saisie).split(/\s+/).filter(Boolean))];
+  zone.hidden = false;
+  zone.innerHTML = '<p class="aide">Recherche…</p>';
+  const parManuel = new Map();
+  let total = 0;
+  await db.toutesLesPages((p) => {
+    if (total >= 400 || p.manuel === memoire.RESOLUTIONS || !p.texte) return;
+    const plat = sansAccents(p.texte);
+    if (!mots.every((m) => plat.includes(m))) return;
+    if (!parManuel.has(p.manuel)) parManuel.set(p.manuel, []);
+    parManuel.get(p.manuel).push({ page: p.page, extrait: extraitAutour(p.texte, mots) });
+    total++;
+  });
+  $("#mots-tous").blur();
+  if (!parManuel.size) { zone.innerHTML = '<p class="aide">Aucun manuel ne contient ces mots.</p>'; return; }
+  zone.replaceChildren();
+  const resume = document.createElement("p");
+  resume.className = "aide";
+  resume.textContent = `${total}${total >= 400 ? "+" : ""} page(s) dans ${parManuel.size} manuel(s)`;
+  zone.append(resume);
+  for (const [nom, pages] of [...parManuel].sort((a, b) => b[1].length - a[1].length)) {
+    pages.sort((a, b) => a.page - b.page);
+    const d = document.createElement("details");
+    d.className = "groupe-resultats";
+    d.open = parManuel.size <= 3;
+    d.innerHTML = `<summary><b>${echapper(nom.replace(/\.pdf$/i, "").replace(/_/g, " "))}</b><small>${pages.length} p.</small></summary>`;
+    pages.forEach((r, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = `<b class="num">p. ${r.page}</b><span>${r.extrait}</span>`;
+      // Ouvre la page, mots surlignés, avec ▲ ▼ entre les pages trouvées de ce manuel.
+      b.onclick = async () => {
+        await ouvrirPage(nom, r.page);
+        Object.assign(rechercheManuel, { mots, pages, i });
+        $("#v-recherche").hidden = false;
+        $("#v-mots").value = saisie;
+        $("#v-trouves").hidden = false;
+        $("#v-trouves").textContent = `${i + 1} / ${pages.length}`;
+        $("#v-res-prec").hidden = $("#v-res-suiv").hidden = pages.length < 2;
+        $("#v-resultats").replaceChildren(...pages.map((x, j) => {
+          const bb = document.createElement("button");
+          bb.type = "button";
+          bb.innerHTML = `<b class="num">p. ${x.page}</b><span>${x.extrait}</span>`;
+          bb.onclick = () => allerResultat(j);
+          return bb;
+        }));
+        dessiner();
+      };
+      d.append(b);
+    });
+    zone.append(d);
+  }
+}
+$("#mots-tous").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); chercherTousManuels(); } });
+$("#mots-tous").addEventListener("search", chercherTousManuels);
+
+// ⭐ Tous tes signets, dans l'onglet Manuels.
+function rendreSignetsTous() {
+  const zone = $("#signets-tous");
+  const t = Object.entries(signets.tous());
+  zone.hidden = !t.length;
+  if (!t.length) return;
+  zone.replaceChildren();
+  const h = document.createElement("p");
+  h.className = "titre-sommaire";
+  h.textContent = "⭐ Tes signets";
+  zone.append(h);
+  for (const [nom, pages] of t) {
+    for (const p of pages) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = `<span>${echapper(nom.replace(/\.pdf$/i, "").replace(/_/g, " "))}</span><small>p. ${p}</small>`;
+      b.onclick = () => ouvrirPage(nom, p);
+      zone.append(b);
+    }
+  }
+}
 
 // ---------- Affichage des réponses ----------
 function echapper(t) {
@@ -789,6 +1133,7 @@ $("#manuels-tout-supprimer").onclick = async () => {
 };
 
 async function rendreManuels() {
+  rendreSignetsTous();
   const manuels = await db.listeManuels();
   const filtre = $("#filtre").value.toLowerCase();
   const ul = $("#liste-manuels");
@@ -812,7 +1157,7 @@ async function rendreManuels() {
       };
       li.append(coche, nom);
     } else {
-      nom.onclick = () => ouvrirPage(m.nom, 1);
+      nom.onclick = () => ouvrirPage(m.nom, null); // reprend à la dernière page lue
       const suppr = document.createElement("button");
       suppr.className = "suppr";
       suppr.textContent = "🗑";

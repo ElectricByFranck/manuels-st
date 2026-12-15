@@ -460,3 +460,42 @@ button.action.modifier { align-self:flex-end; margin-top:-6px; }
 #menu-bulle button span { width:20px; text-align:center; }
 #menu-bulle button:active { background:var(--bord); }
 .bulle.reponse > .date { margin-top:8px; }
+
+/* Lecteur de manuel : recherche par mots clés + aller à une page */
+#v-recherche { padding-top:0; }
+#v-recherche[hidden], #v-resultats[hidden] { display:none; }
+#v-mots { flex:1; min-width:0; padding:8px 12px; }
+#v-recherche button { padding:8px 10px; flex:none; }
+#v-trouves { font-size:calc(13px * var(--echelle)); }
+#v-resultats { background:var(--fond); max-height:35vh; overflow:auto; padding:0 12px 8px; -webkit-overflow-scrolling:touch; }
+#v-resultats button { display:block; width:100%; text-align:left; background:var(--carte); color:var(--texte); font-weight:400;
+  margin:6px 0 0; padding:8px 10px; font-size:calc(14px * var(--echelle)); }
+#v-resultats .num { color:var(--accent); margin-right:8px; }
+#v-resultats span b { background:rgba(255,214,0,.35); color:var(--fort); font-weight:600; border-radius:3px; }
+#v-num { cursor:pointer; }
+#v-num .v-aller { width:4.5em; padding:4px 6px; text-align:center; display:inline-block; }
+
+/* Lecteur sans agent : icônes discrètes, sommaire, signets, historique, recherche dans tous les manuels */
+#visionneuse .barre button.icone { padding:6px 9px; background:none; color:var(--texte); font-size:calc(17px * var(--echelle)); }
+#v-sommaire { background:var(--fond); max-height:55vh; overflow:auto; padding:0 12px 8px; -webkit-overflow-scrolling:touch; }
+#v-sommaire[hidden], .historique[hidden], #resultats-tous[hidden], #signets-tous[hidden] { display:none; }
+#v-sommaire button, #signets-tous button { display:flex; justify-content:space-between; gap:10px; width:100%; text-align:left;
+  background:none; color:var(--texte); font-weight:400; padding:9px 10px; border-radius:8px; border-bottom:1px solid var(--ligne); }
+#v-sommaire button small, #signets-tous button small { color:var(--pale); flex:none; }
+.titre-sommaire { margin:10px 0 2px; color:var(--accent); font-weight:700; font-size:calc(13px * var(--echelle)); }
+.historique { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:6px 12px; background:var(--fond); }
+.historique small { width:100%; color:var(--pale); }
+.historique .puce { background:var(--carte2); color:var(--texte); font-weight:500; padding:6px 12px; border-radius:16px;
+  font-size:calc(13px * var(--echelle)); }
+.historique .puce.effacer { background:none; color:var(--pale); text-decoration:underline; }
+#vue-manuels .historique { padding:6px 0; background:none; }
+#mots-tous { margin-top:10px; }
+#resultats-tous { margin:6px 0 10px; }
+#resultats-tous .groupe-resultats { background:var(--carte); border-radius:12px; margin:6px 0; padding:4px 8px; }
+#resultats-tous summary { display:flex; justify-content:space-between; gap:8px; padding:8px 4px; cursor:pointer; }
+#resultats-tous summary small { color:var(--pale); flex:none; }
+#resultats-tous button { display:block; width:100%; text-align:left; background:none; color:var(--texte); font-weight:400;
+  padding:8px 4px; border-top:1px solid var(--ligne); border-radius:0; font-size:calc(14px * var(--echelle)); }
+#resultats-tous .num { color:var(--accent); margin-right:8px; }
+#resultats-tous span b { background:rgba(255,214,0,.35); color:var(--fort); border-radius:3px; }
+#signets-tous { background:var(--carte); border-radius:12px; padding:2px 10px 6px; margin:6px 0 10px; }

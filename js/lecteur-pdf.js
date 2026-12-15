@@ -29,8 +29,9 @@ export async function extraireTexte(blob, progression = () => {}) {
   return pages;
 }
 
-/** Dessine une page dans un <canvas> à la largeur demandée (net sur écran Retina). */
-export async function dessinerPage(doc, numero, canvas, largeur) {
+/** Dessine une page dans un <canvas> à la largeur demandée (net sur écran Retina).
+ *  surligner (facultatif) : mots à surligner en jaune (recherche dans le manuel). */
+export async function dessinerPage(doc, numero, canvas, largeur, surligner = []) {
   const page = await doc.getPage(numero);
   const base = page.getViewport({ scale: 1 });
   const ratio = window.devicePixelRatio || 1;
@@ -38,5 +39,21 @@ export async function dessinerPage(doc, numero, canvas, largeur) {
   canvas.width = vue.width;
   canvas.height = vue.height;
   canvas.style.width = `${vue.width / ratio}px`;
-  await page.render({ canvas, canvasContext: canvas.getContext("2d"), viewport: vue }).promise;
+  const ctx = canvas.getContext("2d");
+  await page.render({ canvas, canvasContext: ctx, viewport: vue }).promise;
+  if (!surligner.length) return;
+  // Surlignage : les morceaux de texte de la page qui contiennent un des mots cherchés.
+  const contenu = await page.getTextContent();
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = "rgba(255, 214, 0, 0.55)";
+  for (const item of contenu.items) {
+    if (!item.str || !surligner.some((m) => sansAccents(item.str).includes(m))) continue;
+    const t = pdfjs.Util.transform(vue.transform, item.transform);
+    const haut = Math.hypot(t[2], t[3]);
+    ctx.fillRect(t[4], t[5] - haut, item.width * vue.scale, haut * 1.15);
+  }
+  ctx.restore();
 }
+/** Minuscules sans accents (« Défaut » = « defaut »). */
+export const sansAccents = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

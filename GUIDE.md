@@ -127,6 +127,17 @@ Tape ou dicte (🎤 du clavier). L'agent **rédige sa réponse avec ses propres 
 
 ### 📚 Manuels
 Importer des PDF (une barre de progression, puis un résumé), l'index de recherche du PC, rechercher un manuel, ouvrir une page. **Sélectionner** pour cocher et supprimer plusieurs manuels, ou **Tout supprimer** (tes résolutions de la Mémoire sont gardées).
+- **🔎 Chercher un mot dans tous les manuels** (hors ligne) : résultats par manuel et par page ; touche un résultat pour ouvrir la page, mots surlignés.
+- **⭐ Tes signets** : la liste de toutes tes pages marquées, en un appui.
+- **Recherches récentes** : touche le champ de recherche (vide) pour retrouver tes 15 dernières recherches ; « Effacer l'historique » pour les retirer.
+
+### 📖 Lecteur de manuel
+- **◀ ▶** ou **glisse le doigt** sur la page (sans zoom) pour tourner ; **－ ＋** pour zoomer.
+- **Touche « p. 12 / 56 »** pour taper directement un numéro de page.
+- **🔍** : chercher des mots clés dans ce manuel (tous les mots sur la page, majuscules et accents ignorés) ; liste des pages avec extrait, **▲ ▼** pour passer d'un résultat à l'autre, mots **surlignés en jaune**.
+- **☆ / ⭐** : marquer la page en signet. **☰** : tes signets de ce manuel et le sommaire du PDF (s'il en a un).
+- Un manuel ouvert depuis la liste **reprend à la dernière page lue**.
+- Un PDF scanné (sans texte) ne peut pas être cherché par mots.
 
 ### ⚙️ Réglages
 - **Agent IA** : ta clé Gemini. **Recherche par le sens** : activer / désactiver.
