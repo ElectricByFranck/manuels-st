@@ -170,7 +170,9 @@ function essentiel(texte, max = 140) {
 }
 /** Messages de conversation à donner au modèle : fiche mémoire + 2 derniers échanges. */
 function contexte() {
-  const recents = conversation.slice(-4).map((m) => ({ ...m, content: m.role === "assistant" ? m.content.slice(0, 450) : m.content }));
+  // La toute dernière réponse est donnée en entier (jusqu'à 2000 caractères) : la suite s'y rapporte souvent.
+  const recents = conversation.slice(-4).map((m, i, l) => ({ ...m,
+    content: m.role === "assistant" ? m.content.slice(0, i === l.length - 1 ? 2000 : 450) : m.content }));
   const anciens = conversation.slice(0, -4);
   if (!anciens.length && !sujets.length) return recents;
   // Fiche mémoire : on part des plus récents et on remonte tant qu'il reste de la place.
@@ -210,7 +212,9 @@ const CONSIGNES_REQUETE = `Tu prépares une recherche dans les manuels technique
 Lis son dernier message et la conversation. Décide d'abord : ce message est-il la SUITE de la conversation
 (réponse à une question de l'agent, précision, renvoi « il », « ça », « et pour… », même équipement) ou un NOUVEAU sujet ?
 Réponds EXACTEMENT sur deux lignes, sans rien d'autre :
-TYPE: MANUEL (équipement, panne, alarme, réglage, procédure, câblage, mesure) ou GENERAL (tout le reste)
+TYPE: REPONSE si le message demande seulement de retravailler la DERNIÈRE RÉPONSE de l'agent, sans nouvelle information
+(la traduire, la reformuler, la résumer, la répéter, la dire plus simplement, expliquer ce qu'elle voulait dire) ;
+sinon MANUEL (équipement, panne, alarme, réglage, procédure, câblage, mesure) ou GENERAL (tout le reste)
 RECHERCHE: le message réécrit en anglais technique, court. Si c'est une SUITE, ajoute l'équipement et le sujet de la
 conversation. Si c'est un NOUVEAU sujet, n'ajoute rien de la conversation.
 
@@ -229,10 +233,21 @@ TYPE: MANUEL
 RECHERCHE: camera focus adjustment
 Message : donne-moi une recette de crêpes
 TYPE: GENERAL
-RECHERCHE: -`;
+RECHERCHE: -
+Message : can you say that in English? (l'agent venait d'expliquer les voyants du Hellfire 900 en français)
+TYPE: REPONSE
+RECHERCHE: -
+Message : je n'ai pas compris, explique plus simplement (juste après une réponse de l'agent)
+TYPE: REPONSE
+RECHERCHE: -
+Message : et l'étape 3, je la fais comment exactement ? (conversation sur le reset du Hellfire 900)
+TYPE: MANUEL
+RECHERCHE: Thermon Hellfire 900 reset procedure step 3`;
 
 async function reformuler(question) {
-  const recents = conversation.slice(-4).map((m) => `${m.role === "user" ? "Technicien" : "Agent"} : ${essentiel(m.content, 160)}`).join("\n");
+  // Dernière réponse de l'agent plus complète (400 caractères) : pour juger si le message s'y rapporte.
+  const recents = conversation.slice(-4).map((m, i, l) => `${m.role === "user" ? "Technicien" : "Agent"} : ${
+    i === l.length - 1 ? m.content.replace(/\s+/g, " ").slice(0, 400) : essentiel(m.content, 160)}`).join("\n");
   const contexteCourt = (sujets.length ? `Sujets de la conversation : ${sujets.slice(0, 3).join(" ; ")}\n` : "") +
     (recents ? `Conversation récente :\n${recents}\n` : "");
   try {
@@ -240,7 +255,7 @@ async function reformuler(question) {
       { role: "system", content: CONSIGNES_REQUETE.replace("{EQUIPEMENTS}", await listeEquipements()) },
       { role: "user", content: `${contexteCourt}Message : ${question}` },
     ], () => {}, 60, true);
-    const type = /TYPE\s*:\s*G[ÉE]N[ÉE]RAL/i.test(t) ? "general" : "manuel";
+    const type = /TYPE\s*:\s*R[ÉE]PONSE/i.test(t) ? "reponse" : /TYPE\s*:\s*G[ÉE]N[ÉE]RAL/i.test(t) ? "general" : "manuel";
     const requete = (t.match(/RECHERCHE\s*:\s*(.+)/i)?.[1] || "").trim().replace(/^[-–—]$/, "");
     return { type, requete };
   } catch (e) {
@@ -253,7 +268,7 @@ async function reformuler(question) {
 // on retravaille cette réponse telle quelle, sans nouvelle recherche dans les manuels.
 const SUR_REPONSE = /(tradui[st]|traduction|translat(e|ion)|\b(in|into|to) (english|french)\b|\ben (anglais|fran[çc]ais)\b|reformule|rephrase|r[ée]sume|summari[sz]e|redis[- ]le|r[ée]p[èe]te|repeat|say (that|it) again|plus simplement|more simply|simpler)/i;
 const CONSIGNES_SUR_REPONSE = `Tu es l'assistant technique d'un technicien. Il te demande de retravailler TA RÉPONSE PRÉCÉDENTE
-(la traduire, la reformuler, la résumer ou la répéter). Fais exactement ce qu'il demande, sur cette réponse seulement :
+(la traduire, la reformuler, la résumer, la répéter, l'expliquer plus simplement). Fais exactement ce qu'il demande, sur cette réponse seulement :
 garde le même sens, les mêmes valeurs, numéros, noms de voyants, références [1], [2]… et étapes.
 N'ajoute aucune information nouvelle et ne fais pas de commentaire sur la demande. Pour une traduction, traduis tout fidèlement.`;
 function derniereReponse() {
@@ -329,6 +344,8 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
   // 1) L'agent comprend la question : manuel ou discussion ? Et il la réécrit en anglais technique
   //    (les manuels sont surtout en anglais), en tenant compte de la conversation (« et pour la réinitialiser ? »).
   const { type, requete } = await reformuler(coeur);
+  // Demande sur la dernière réponse, reconnue par l'agent d'après le contexte (sans mot-clé précis).
+  if (type === "reponse" && derniereReponse()) return surReponse(question, (t) => { etape(null); ecrire(t); });
   if (type === "general" && !notes.length) {
     // Sauf si la question cite mot pour mot une référence des manuels (« P3727 », un code d'alarme…).
     const [page] = await rechercher([q], 1);

@@ -1,6 +1,6 @@
 // Service worker : l'application entière reste disponible sans réseau.
 // Les manuels, eux, sont dans la base du téléphone (IndexedDB), pas ici.
-const VERSION = "v22";
+const VERSION = "v23";
 const FICHIERS = ["./", "index.html", "style.css", "manifest.webmanifest",
   "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/agent-local.js", "js/theme.js", "js/apparence.js", "js/conversations.js", "js/sens.js", "js/passages.js", "js/rag.js", "js/agent-cloud.js", "js/memoire.js",
   "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs",
