@@ -80,3 +80,27 @@ export function ambigus(question, passages) {
   const nomme = passages.some((p) => { const n = new Set(decouper(p.manuel)); return cles.some((t) => n.has(t)); });
   return nomme ? [] : equipements.slice(0, 4);
 }
+
+/**
+ * Modèles précis cités dans la question : « P3737 », « Q6086-E », « M241 »… (lettres + chiffres),
+ * ou un nombre juste après un nom d'équipement connu (« Hellfire 900 », « GCP 5000 »).
+ * Un nombre seul (« 120 V », « 3 s ») n'est pas un modèle.
+ */
+export function modelesCites(question, nomsManuels) {
+  const t = decouper(question);
+  const noms = new Set(nomsManuels.flatMap((n) => decouper(n)).filter((x) => !/\d/.test(x) && x.length >= 3));
+  const res = [];
+  t.forEach((x, i) => {
+    if (!/\d/.test(x) || x.length < 3) return;
+    if (/[a-z]/.test(x) || (i > 0 && noms.has(t[i - 1]))) res.push(x);
+  });
+  return [...new Set(res)];
+}
+
+/** Ce passage concerne-t-il un des modèles cités ? (nom du manuel ; pour un code lettres+chiffres, aussi le texte) */
+export function concerneModele(passage, modeles) {
+  const nom = new Set(decouper(passage.manuel));
+  const texte = new Set(decouper(passage.texte || ""));
+  const resolution = passage.manuel === "Mes résolutions";
+  return modeles.some((m) => nom.has(m) || ((resolution || /[a-z]/.test(m)) && texte.has(m)));
+}

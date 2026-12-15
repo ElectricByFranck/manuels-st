@@ -337,3 +337,56 @@ details.sources.repliees[open] summary::after { content:" ⌄"; }
 #resolution-echanges p { margin:8px 0; font-size:calc(14px * var(--echelle)); white-space:pre-wrap; }
 #resolution-echanges small { color:var(--pale); display:block; }
 #resolution-echanges b { display:block; }
+
+/* =====================================================================
+   Mise en page « app de discussion » : menu latéral (☰), conversation au centre,
+   grande zone de saisie arrondie en bas. Plus de barre d'onglets.
+   ===================================================================== */
+:root { --onglets:0px; }
+nav#onglets { display:none !important; }
+header { gap:2px; padding-left:6px; padding-right:6px; }
+header .titres { text-align:center; }
+header h1 { font-size:calc(17px * var(--echelle)); font-weight:600; letter-spacing:0; line-height:1.3; }
+#conv-titre { display:none !important; }
+#menu-ouvrir { color:var(--texte); }
+body:not([data-vue="questions"]) #actions-questions { visibility:hidden; display:flex !important; }
+
+/* Menu latéral */
+#voile-tiroir { position:fixed; inset:0; z-index:29; background:rgba(0,0,0,.45); }
+#tiroir { position:fixed; top:0; bottom:0; left:0; z-index:30; width:min(84vw, 320px); display:flex; flex-direction:column;
+  padding:calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); background:var(--nav);
+  border-right:1px solid var(--ligne); overflow-y:auto; transform:translateX(-102%); transition:transform .25s ease; }
+#tiroir.ouvert { transform:none; box-shadow:0 0 40px rgba(0,0,0,.5); }
+@media (prefers-reduced-motion:reduce) { #tiroir { transition:none; } }
+.tete-tiroir { display:flex; align-items:center; justify-content:space-between; padding:4px 4px 10px; }
+.tete-tiroir b { font-size:calc(17px * var(--echelle)); }
+.tete-tiroir .icone { color:var(--pale); }
+#tiroir-nouvelle { display:flex; align-items:center; justify-content:center; gap:8px; margin:0 0 10px; }
+#menu-principal { display:grid; gap:2px; margin-bottom:6px; }
+#menu-principal button { display:flex; align-items:center; gap:12px; background:none; color:var(--texte); font-weight:500;
+  padding:12px 10px; border-radius:12px; text-align:left; }
+#menu-principal button.actif { background:var(--carte); }
+#menu-principal .ic { color:var(--pale); }
+#tiroir .titre-section { margin:14px 6px 4px; }
+#tiroir-conversations .ligne-conv { background:none; margin:0; border-radius:10px; }
+#tiroir-conversations .ligne-conv.actif { background:var(--carte); box-shadow:none; }
+#tiroir-conversations .ouvrir { padding:10px; }
+#tiroir-conversations .ouvrir small { display:block; }
+#tiroir-conversations .suppr { padding:10px; opacity:.6; }
+.pied-tiroir { margin-top:auto; padding:12px 6px 0; border-top:1px solid var(--ligne); color:var(--pale); font-size:calc(13px * var(--echelle)); }
+
+/* Zone de saisie : une seule bulle arrondie, bouton d'envoi dedans */
+#form-question { left:10px; right:10px; bottom:calc(8px + env(safe-area-inset-bottom)); padding:6px 6px 6px 16px !important;
+  background:var(--carte); border:1px solid var(--bord); border-radius:26px; box-shadow:0 4px 18px rgba(0,0,0,.25); }
+body.clavier #form-question { bottom:8px; padding-bottom:6px !important; }
+#form-question textarea { background:none; border:0; padding:10px 0; min-height:40px; border-radius:0; outline:none; }
+#form-question button { width:40px; height:40px; border-radius:20px; align-self:flex-end; }
+#fil { padding-bottom:110px; }
+#defile { padding-bottom:calc(env(safe-area-inset-bottom) + 20px); }
+body.clavier #defile { padding-bottom:20px; }
+
+/* Accueil : salut centré + exemples */
+.bulle.accueil { text-align:center; padding-top:18vh; }
+.bulle.accueil b { font-size:calc(26px * var(--echelle)); }
+.bulle.accueil span { display:block; color:var(--pale); margin-bottom:18px; }
+.bulle.accueil .suggestions { justify-content:center; }

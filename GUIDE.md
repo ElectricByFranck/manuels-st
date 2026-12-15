@@ -101,7 +101,7 @@ Si iOS manque de stockage, il peut effacer la copie hors ligne de l'app : elle n
 ## Utilisation
 
 ### Se déplacer
-- **4 onglets en bas** : Agent, Mémoire, Manuels, Réglages. **Glisse le doigt** à gauche ou à droite pour passer de l'un à l'autre.
+- **Menu ☰** (en haut à gauche, ou glisse le doigt depuis le bord gauche) : Nouvelle conversation, Agent, Mémoire, Manuels, Réglages et tes conversations récentes. Le crayon ✎ en haut à droite ouvre une nouvelle conversation.
 - Une fenêtre ouverte (fiche, liste des conversations…) se ferme en glissant vers la droite, **sauf si tu y as modifié quelque chose** : utilise alors Enregistrer ou Annuler.
 - Touche l'onglet où tu es déjà pour remonter en haut de la page.
 

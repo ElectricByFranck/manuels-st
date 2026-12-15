@@ -36,13 +36,21 @@ export async function nouveauSuivi({ question, equipement, convId }) {
 
 // ---------- Questions de complément, après « ✅ Oui » ----------
 export const QUESTIONS = {
-  wo: "Super 👍 Pour ma mémoire : c'était pour quel work order ? (le numéro, ou « aucun »)",
-  equipement: "Sur quel équipement exactement ? (ex. Hellfire 400 du PN Walkley)",
-  cause: "Quelle était la cause ? (ou « je ne sais pas »)",
-  solution: "Et qu'est-ce qui a réglé le problème ? (ce que tu as fait, en une ou deux phrases — seulement du technique)",
+  fr: {
+    wo: "Super 👍 Pour ma mémoire : c'était pour quel work order ? (le numéro, ou « aucun »)",
+    equipement: "Sur quel équipement exactement ? (ex. Hellfire 400 du PN Walkley)",
+    cause: "Quelle était la cause ? (ou « je ne sais pas »)",
+    solution: "Et qu'est-ce qui a réglé le problème ? (ce que tu as fait, en une ou deux phrases — seulement du technique)",
+  },
+  en: {
+    wo: "Great 👍 For my memory: which work order was it? (the number, or \"none\")",
+    equipement: "Which equipment exactly? (e.g. Hellfire 400 at Walkley crossing)",
+    cause: "What was the cause? (or \"don't know\")",
+    solution: "And what fixed the problem? (what you did, in one or two sentences — technical facts only)",
+  },
 };
 const ORDRE = ["wo", "equipement", "cause", "solution"];
-const RIEN = /^(aucun|aucune|non|pas de|pas d'|none|no|n\/a|-|rien|je (ne )?sais pas|sais pas|inconnu|inconnue)\b/i;
+const RIEN = /^(aucun|aucune|non|pas de|pas d'|none|no|n\/a|-|rien|je (ne )?sais pas|sais pas|inconnu|inconnue|don'?t know|unknown|nothing)\b/i;
 
 /** Conversation liée au problème, avec l'heure de chaque échange (gardée dans l'historique). */
 function transcrire(conversation, depuis) {
@@ -55,9 +63,10 @@ function transcrire(conversation, depuis) {
  * Enregistre la réponse à une question de complément et renvoie la suivante :
  * { etape: prochaine étape ou null si terminé, texte: ce que l'agent dit ensuite }
  */
-export async function completer(attente, reponse, conversation) {
+export async function completer(attente, reponse, conversation, langue = "fr") {
+  const Q = QUESTIONS[langue] || QUESTIONS.fr;
   const s = await db.lireSuivi(attente.id);
-  if (!s) return { etape: null, texte: "Je n'ai pas retrouvé ce problème dans la mémoire." };
+  if (!s) return { etape: null, texte: langue === "en" ? "I couldn't find that problem in the memory." : "Je n'ai pas retrouvé ce problème dans la mémoire." };
   const r = reponse.trim();
   const rien = RIEN.test(r);
   if (attente.etape === "wo") s.wo = rien ? "" : r.replace(/^(wo|work\s*order)\s*[:#n°.]*\s*/i, "").slice(0, 40);
@@ -72,11 +81,13 @@ export async function completer(attente, reponse, conversation) {
   await db.sauverSuivi(s);
   let i = ORDRE.indexOf(attente.etape) + 1;
   if (ORDRE[i] === "equipement" && s.equipement) i++;
-  if (i < ORDRE.length) return { etape: ORDRE[i], texte: QUESTIONS[ORDRE[i]] };
+  if (i < ORDRE.length) return { etape: ORDRE[i], texte: Q[ORDRE[i]] };
   await reindexer();
   return { etape: null,
-    texte: `📌 Enregistré sous ${reference(s)}${s.equipement ? ` (${s.equipement})` : ""}, le ${dateHeure(s.resolu)}. ` +
-      "La prochaine fois qu'un problème pareil arrive, je m'en servirai.\nTu peux le relire ou le corriger dans l'onglet Mémoire." };
+    texte: langue === "en"
+      ? `📌 Saved as ${reference(s)}${s.equipement ? ` (${s.equipement})` : ""}, ${dateHeure(s.resolu)}. Next time a similar problem comes up, I'll use it.\nYou can review or edit it in Mémoire.`
+      : `📌 Enregistré sous ${reference(s)}${s.equipement ? ` (${s.equipement})` : ""}, le ${dateHeure(s.resolu)}. ` +
+        "La prochaine fois qu'un problème pareil arrive, je m'en servirai.\nTu peux le relire ou le corriger dans l'onglet Mémoire." };
 }
 
 /** Modification depuis la fiche (onglet Mémoire). */

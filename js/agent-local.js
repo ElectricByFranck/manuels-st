@@ -8,21 +8,52 @@ import * as cloud from "./agent-cloud.js";
 import { RESOLUTIONS } from "./memoire.js";
 
 const NB_EXTRAITS = 4;
+
+// ---------- Langue : l'agent répond dans la langue du technicien (français ou anglais seulement) ----------
+const MOTS_EN = new Set("the is are was what how why where which who when does do did can could should would i my me it its this that these there on in of to and with not no yes please thanks hello hi need want reset alarm fault light board labels label manual settings setting wiring show give list all about meaning mean".split(" "));
+const MOTS_FR = new Set("le la les est sont était quoi comment pourquoi où quel quelle quels qui quand je mon ma mes ça ce cette il elle sur dans de du des et avec pas non oui merci bonjour salut faut veux une un voyant panne carte réglage réglages donne tous toutes liste câblage manuel étiquettes signifie".split(" "));
+/** "fr" ou "en" selon les mots du message ; sinon la langue déjà utilisée dans la conversation. */
+export function langueDe(texte, defaut = "fr") {
+  let en = 0, fr = 0;
+  for (const m of texte.toLowerCase().replace(/[’']/g, " ").split(/[^a-zàâçéèêëîïôûùüÿœ]+/)) {
+    if (MOTS_EN.has(m)) en++;
+    if (MOTS_FR.has(m)) fr++;
+  }
+  if (/[àâçéèêëîïôûùœ]/i.test(texte)) fr++;
+  return en > fr ? "en" : fr > en ? "fr" : defaut;
+}
+let langue = "fr";
+/** Langue de la conversation ouverte (pour les messages de l'app : « Lequel ? », questions de la Mémoire…). */
+export const langueActuelle = () => langue;
+const t = (fr, en) => (langue === "en" ? en : fr);
+function consigneLangue() {
+  return langue === "en"
+    ? "LANGUE DE LA RÉPONSE : ANGLAIS. Write your whole answer in English."
+    : "LANGUE DE LA RÉPONSE : FRANÇAIS. Écris toute ta réponse en français.";
+}
+const AUTRE_MODELE = "Oui, réponds avec le manuel le plus proche :";
+const INTERROGATIFS = /\b(comment|pourquoi|quel|quelle|quels|quelles|quand|combien|où|est-ce|peux-tu|how|why|what|which|when|where|can|could|does|do|is|are)\b/i;
+/** Courte réponse à une question de l'agent (« le Hellfire 900 »), pas une nouvelle question. */
+const estReponseCourte = (t) => !/\?\s*$/.test(t) && !INTERROGATIFS.test(t) && t.trim().split(/\s+/).length <= 5;
 const TAILLE_EXTRAIT = 700; // caractères par extrait
 
 const CONSIGNES = `Tu es l'assistant technique d'un technicien signalisation et télécommunications ferroviaires.
-Réponds en français, avec TES PROPRES MOTS, comme un collègue expérimenté qui explique.
-- Commence par la réponse directe, en une phrase.
-- Pour une procédure : étapes numérotées courtes (1., 2., 3.…), dans l'ordre du manuel.
-- Sinon : 2 à 5 phrases, pas plus.
-Utilise UNIQUEMENT les informations des extraits numérotés. N'invente aucune valeur technique.
+Réponds dans la LANGUE demandée plus bas (français ou anglais), avec TES PROPRES MOTS, comme un collègue expérimenté qui explique.
+RÈGLE N°1 : réponds EXACTEMENT à la question posée, et à rien d'autre.
+- Première phrase = la réponse directe à la question (la valeur, le réglage, l'étape, le oui/non demandé).
+- N'ajoute AUCUNE information que la question ne demande pas : pas de conseils annexes, pas d'autres réglages,
+  pas d'avertissements génériques, pas de résumé de l'équipement.
+- Pour une procédure demandée : étapes numérotées courtes (1., 2., 3.…), dans l'ordre du manuel.
+- Sinon : 1 à 4 phrases, pas plus.
+Les extraits viennent d'une recherche automatique : certains peuvent ne PAS concerner la question. Ignore-les.
+Utilise UNIQUEMENT les informations des extraits qui répondent à la question. N'invente aucune valeur technique.
 Après une valeur ou un réglage, ajoute le numéro de l'extrait entre crochets, par exemple [2].
-Ne recopie pas les extraits et ne mets pas de citations entre guillemets : reformule, et traduis l'anglais en français.
-Si la question est vague, réponds brièvement puis pose UNE question pour préciser.
-Pour une panne : donne d'abord les 2 ou 3 vérifications les plus probables, puis demande ce qu'il observe
-(voyant, code d'alarme, message à l'écran) pour affiner.
+Ne recopie pas les extraits et ne mets pas de citations entre guillemets : reformule, et traduis les extraits dans la langue de la réponse.
+Si la question est vraiment vague, ne devine pas : pose UNE question courte pour préciser.
+Si on te décrit une panne sans demander autre chose : les 2 ou 3 vérifications les plus probables, puis demande
+ce qu'il observe (voyant, code d'alarme, message à l'écran).
 Si les extraits concernent plusieurs modèles différents, demande lequel il a devant lui.
-Si les extraits ne contiennent pas la réponse, dis-le en une phrase et propose de préciser le nom exact de l'équipement.
+Si aucun extrait ne répond à la question, dis-le en une phrase et propose de préciser le nom exact de l'équipement.
 Un extrait marqué « TON EXPÉRIENCE » est une solution que le technicien a lui-même validée sur le terrain :
 s'il correspond au problème, commence par elle (« La dernière fois, … a réglé le problème [n] »), puis complète avec les manuels.
 N'écris pas de liste de références : l'application l'ajoute.`;
@@ -33,7 +64,7 @@ On te demande si tu connais un équipement. À partir des extraits uniquement :
 1) dis en une ou deux phrases ce qu'est cet équipement (sans aucune valeur technique) ;
 2) dis que tu as ses manuels (cite leurs noms tels qu'ils apparaissent) ;
 3) termine par UNE question : ce qu'il veut savoir (par exemple installation, réglages, dépannage, alarmes, câblage).
-Français naturel, 3 à 4 phrases maximum. N'écris pas de liste de références.`;
+Langage naturel, 3 à 4 phrases maximum. N'écris pas de liste de références.`;
 const PRESENTATION = /\b(tu connais|connais[- ]tu|vous connaissez|connaissez[- ]vous|do you know|know about|you know|tell me about|parle[- ]moi|parle[- ]nous|c'?est quoi|qu'?est[- ]ce que? c'?est|what is|what's|info(rmation)?s? sur|as[- ]tu (des |le |les )?(infos?|manuels?|docs?|documentation))/i;
 
 export function estPresentation(question) { return PRESENTATION.test(question); }
@@ -62,12 +93,15 @@ export function agentActif() {
 
 /** Génère un texte en continu (en ligne). ecrire(texteSoFar) est appelé à chaque morceau. rapide = petit modèle. */
 export function generer(messages, ecrire = () => {}, maxTokens = 600, rapide = false) {
+  if (!rapide && messages[0]?.role === "system") {
+    messages = [{ ...messages[0], content: `${messages[0].content}\n${consigneLangue()}` }, ...messages.slice(1)];
+  }
   return cloud.generer(messages, ecrire, Math.min(maxTokens, 2000), rapide);
 }
 
 // Questions hors manuels (politesse, culture générale, vie courante) : l'agent répond librement,
 // SAUF pour les valeurs et procédures techniques d'équipements, réservées aux manuels.
-const CONSIGNES_DISCUSSION = `Tu es l'agent de l'app « S&C ElectricByFranck », l'assistant de terrain d'un technicien signalisation et télécoms. Tu es sympathique et utile. Réponds en français, clairement et brièvement (5 phrases maximum).
+const CONSIGNES_DISCUSSION = `Tu es l'agent de l'app « S&C ElectricByFranck », l'assistant de terrain d'un technicien signalisation et télécoms. Tu es sympathique et utile. Réponds clairement et brièvement (5 phrases maximum).
 Pour une simple salutation, réponds en une phrase.
 Exception de sécurité : si la question porte sur une valeur, un réglage ou une procédure d'un équipement
 ferroviaire, électrique ou de signalisation, ne réponds PAS de mémoire : dis que tu ne trouves pas cette
@@ -148,14 +182,16 @@ function contexte() {
     lignes.unshift(ligne);
     taille += ligne.length;
   }
-  const fiche = `MÉMOIRE DE LA CONVERSATION (à utiliser si l'utilisateur y fait référence).\n` +
+  const fiche = `MÉMOIRE DE LA CONVERSATION.\n` +
+    `La nouvelle question peut être la SUITE de ces échanges (réponse à ta question, précision, renvoi « il », « ça », « et pour… ») : ` +
+    `alors sers-toi de ce contexte (même équipement, même problème). Ou c'est un NOUVEAU sujet : alors ignore ce contexte. ` +
+    `Dans les deux cas, réponds seulement à la nouvelle question.\n` +
     (sujets.length ? `Sujets abordés : ${sujets.join(" ; ")}.\n` : "") +
     (lignes.length ? `Échanges précédents (du plus ancien au plus récent) :\n${lignes.join("\n")}` : "");
   return [{ role: "user", content: fiche }, { role: "assistant", content: "Compris, je garde tout ça en mémoire." }, ...recents];
 }
 
 // Boutons de suite proposés sous une réponse (touche = question envoyée).
-const SUITES = ["Installation", "Réglages", "Dépannage", "Alarmes / voyants", "Câblage"];
 /** Nom de manuel lisible pour un bouton (« Hellfire_900_Manual.pdf » → « Hellfire 900 Manual »). */
 function nomCourt(m) {
   const n = m.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
@@ -171,9 +207,12 @@ async function listeEquipements() {
 export function oublierEquipements() { equipementsConnus = null; }
 const CONSIGNES_REQUETE = `Tu prépares une recherche dans les manuels techniques d'un technicien (manuels surtout en anglais).
 Équipements des manuels : {EQUIPEMENTS}.
-Lis son dernier message (et la conversation) et réponds EXACTEMENT sur deux lignes, sans rien d'autre :
+Lis son dernier message et la conversation. Décide d'abord : ce message est-il la SUITE de la conversation
+(réponse à une question de l'agent, précision, renvoi « il », « ça », « et pour… », même équipement) ou un NOUVEAU sujet ?
+Réponds EXACTEMENT sur deux lignes, sans rien d'autre :
 TYPE: MANUEL (équipement, panne, alarme, réglage, procédure, câblage, mesure) ou GENERAL (tout le reste)
-RECHERCHE: le message réécrit en anglais technique, court, avec le nom de l'équipement s'il est connu par la conversation
+RECHERCHE: le message réécrit en anglais technique, court. Si c'est une SUITE, ajoute l'équipement et le sujet de la
+conversation. Si c'est un NOUVEAU sujet, n'ajoute rien de la conversation.
 
 Exemples :
 Message : le voyant rouge clignote sur le réchauffeur
@@ -182,6 +221,12 @@ RECHERCHE: switch heater red fault LED flashing
 Message : et pour la réinitialiser ? (conversation sur le Hellfire 400)
 TYPE: MANUEL
 RECHERCHE: Thermon Hellfire 400 reset fault alarm
+Message : le 900 (l'agent venait de demander « Lequel as-tu devant toi ? » à propos du voyant rouge)
+TYPE: MANUEL
+RECHERCHE: Thermon Hellfire 900 red fault LED flashing
+Message : comment régler la mise au point de la caméra ? (conversation sur le Hellfire 400)
+TYPE: MANUEL
+RECHERCHE: camera focus adjustment
 Message : donne-moi une recette de crêpes
 TYPE: GENERAL
 RECHERCHE: -`;
@@ -216,16 +261,32 @@ async function discuter(question, ecrire) {
 
 /** Réponse à une question : recherche locale + rédaction par l'agent, avec la suite de la conversation. */
 export async function repondreLocal(question, _inutilise = [], etape = () => {}, ecrire = () => {}) {
+  langue = langueDe(question, conv.langue || "fr");
+  conv.langue = langue;
   const notes = []; // plus aucune note personnelle : seuls les passages des manuels sont envoyés à l'agent
   if (estConversation(question)) {
     etape("…");
     return discuter(question, (t) => { etape(null); ecrire(t); });
   }
   etape("…");
+  // « Oui, avec le modèle le plus proche » : on répond cette fois avec le manuel voisin, en le disant.
+  if (question.startsWith(AUTRE_MODELE)) {
+    question = question.slice(AUTRE_MODELE.length).trim();
+    conv.autreModeleAccepte = true;
+  }
   // Réponse à notre question de précision (« Lequel ? » → « Hellfire 900 ») : on la complète avec la question d'origine.
+  // Une NOUVELLE question (« ? », mot interrogatif, phrase longue) n'est jamais collée à l'ancienne.
   if (conv.precision) {
-    if (question.trim().split(/\s+/).length <= 6) question = `${conv.precision} ${question}`;
+    if (estReponseCourte(question)) question = `${conv.precision} ${question}`;
     delete conv.precision;
+  }
+  // « Oui » / « yes » au modèle voisin proposé → réponse à partir de ce modèle, en le disant.
+  if (conv.precisionModele) {
+    if (/^(oui|ouais|ok|okay|d'accord|vas-y|go|yes|yeah|sure)\b/i.test(question.trim())) {
+      question = conv.precisionModele;
+      conv.autreModeleAccepte = true;
+    }
+    delete conv.precisionModele;
   }
   // Référence mal tapée (« P3717 ») : on cherche la plus proche présente dans les manuels (« P3727 »).
   const { texte: q, corrections } = corriger(question);
@@ -249,16 +310,39 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
   if (!r.passages.length || (!outils.chercherSens && !r.parMots && !notes.length)) {
     return discuter(question, (t) => { etape(null); ecrire(t); });
   }
+  // Modèle précis demandé (« 900 », « P3737 », « Q6086-E ») : jamais de réponse tirée d'un AUTRE modèle.
+  // On garde les passages de ce modèle ; s'il n'y en a aucun, on le dit au lieu de répondre avec un modèle voisin.
+  const nomsManuels = [...(await db.listeManuels()).map((m) => m.nom), ...r.passages.map((p) => p.manuel)];
+  // (y compris un modèle venu de la conversation, via la question réécrite : « et les voyants ? » → Hellfire 900)
+  const modeles = rag.modelesCites(`${coeur} ${requete}`, nomsManuels);
+  if (modeles.length && !conv.autreModeleAccepte) {
+    const duModele = r.passages.filter((p) => rag.concerneModele(p, modeles));
+    if (duModele.length) r.passages = duModele;
+    else {
+      const voisin = r.passages.find((p) => p.manuel !== RESOLUTIONS) || r.passages[0];
+      const nomVoisin = rag.equipement(voisin.manuel);
+      const texte = t(`Je n'ai pas de manuel pour « ${modeles.join(", ")} » dans tes manuels. ` +
+        `Le plus proche est ${nomVoisin}, mais les réglages peuvent être différents. Veux-tu une réponse à partir de celui-là ?`,
+        `I don't have a manual for "${modeles.join(", ")}" in your manuals. The closest is ${nomVoisin}, but settings may differ. ` +
+        `Do you want an answer based on that one?`);
+      conv.precisionModele = q;
+      retenir(q, texte);
+      return { texte: note + texte, sources: [] }; // pas de boutons : « oui » / « yes » suffit
+    }
+  }
+  const modeleVoisin = !!conv.autreModeleAccepte; // réponse acceptée à partir d'un modèle voisin : à dire clairement
+  delete conv.autreModeleAccepte;
   if (!notes.length) {
     // 3) Plusieurs équipements possibles et aucun nommé (ni dans la question, ni par la conversation) → « Lequel ? »
     // (Tes résolutions ne comptent pas comme un équipement de plus.)
     const base = (r.parSens.length ? r.parSens : r.passages).filter((p) => p.manuel !== RESOLUTIONS).slice(0, 4);
     const choix = rag.ambigus(`${coeur} ${requete}`, base);
     if (choix.length) {
-      const texte = "Ça peut concerner plusieurs équipements. Lequel as-tu devant toi ?";
+      const texte = t("Ça peut concerner plusieurs équipements. Lequel as-tu devant toi ?", "This could apply to several pieces of equipment. Which one are you working on?");
       conv.precision = q;
       retenir(q, texte);
-      return { texte: note + texte, sources: [], suggestions: choix.map((e) => ({ label: e, question: e })) };
+      // Pas de boutons : la liste est dans le texte, le technicien répond ou pose une autre question.
+      return { texte: `${note}${texte}\n${choix.map((e) => `• ${e}`).join("\n")}`, sources: [] };
     }
     // Juste un nom d'équipement (« GCP 5000 ») → on le présente et on demande ce qu'il veut savoir.
     const cles = rag.motsCles(coeur);
@@ -271,7 +355,7 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
   const equipementTrouve = premierManuel ? rag.equipement(premierManuel.manuel) : "";
   if (equipementTrouve) retenirSujet(equipementTrouve);
   if (presentation) {
-    // Une seule référence par manuel, pas une liste de pages, et des boutons pour continuer.
+    // Une seule référence par manuel, pas une liste de pages.
     const parManuel = [...new Map(pages.map((p) => [p.manuel, p])).values()].slice(0, NB_EXTRAITS);
     const sources = parManuel.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: p.texte.slice(0, 400) }));
     const texte = await generer([
@@ -280,10 +364,11 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
       { role: "user", content: `EXTRAITS :\n${sources.map((s) => `[${s.num}] ${s.manuel} :\n${s.extrait}`).join("\n\n")}\n\nQUESTION : ${q}` },
     ], ecrireAvecNote, 250);
     retenir(q, texte);
-    return { texte: note + texte, sources, suggestions: SUITES.map((s) => ({ label: s, question: `${s} ${sujet}` })) };
+    return { texte: note + texte, sources };
   }
   // Avec un historique, un extrait de moins pour garder de la place à la conversation.
-  const nb = enLigne ? 6 : conversation.length ? NB_EXTRAITS - 1 : NB_EXTRAITS;
+  // Moins d'extraits = moins de hors-sujet : les 4 meilleurs suffisent.
+  const nb = conversation.length && !enLigne ? NB_EXTRAITS - 1 : NB_EXTRAITS;
   const sources = pages.slice(0, nb).map((p, i) => ({
     num: i + 1, manuel: p.manuel, page: p.page, extrait: p.texte.slice(0, TAILLE_EXTRAIT),
   }));
@@ -294,7 +379,10 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
   const texte = await generer([
     { role: "system", content: CONSIGNES },
     ...contexte(),
-    { role: "user", content: `EXTRAITS :\n${blocs.join("\n\n")}\n\nQUESTION${suite ? ` (suite, sujet : ${sujet})` : ""} : ${q}` },
+    // La question encadre les extraits (avant ET après) : le modèle garde en tête ce qu'on lui demande vraiment.
+    { role: "user", content: `QUESTION : ${q}\n\nEXTRAITS (certains peuvent être hors sujet) :\n${blocs.join("\n\n")}\n\n` +
+      `Réponds uniquement à cette question : ${q}` +
+      (modeleVoisin ? "\nATTENTION : ces extraits viennent d'un MODÈLE VOISIN (le technicien l'a accepté). Dis-le dans ta première phrase et rappelle que les valeurs peuvent différer." : "") },
   ], ecrireAvecNote);
   retenir(q, texte);
   // probleme : l'app demandera « Ça a réglé le problème ? » sous cette réponse.

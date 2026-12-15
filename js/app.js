@@ -11,40 +11,58 @@ import * as memoire from "./memoire.js";
 
 const $ = (s) => document.querySelector(s);
 
-// ---------- Navigation : barre d'onglets en bas ----------
-// L'app ne fait plus qu'une chose : répondre à partir des manuels (RAG). Journal, agenda et notes ont été retirés.
-const ONGLETS = ["questions", "memoire", "manuels", "reglages"];
+// ---------- Navigation : menu latéral (☰), comme une app de discussion ----------
+// L'app ne fait qu'une chose : répondre à partir des manuels (RAG), avec la Mémoire de tes résolutions.
 const TITRES = { questions: "Agent", memoire: "Mémoire", manuels: "Manuels", reglages: "Réglages" };
-const ongletDe = (vue) => vue;
 let vueCourante = "questions";
 
+/** Titre en haut : la conversation ouverte (écran Agent) ou le nom de la section. */
+function majTitre() {
+  $("#titre-vue").textContent = vueCourante === "questions" ? (conv.actuelle().titre || "Nouvelle conversation") : TITRES[vueCourante];
+}
 /** sens : 1 = la page arrive de la droite, -1 = de la gauche, 0 = sans animation. */
 function afficher(vue, sens = 0) {
   document.querySelectorAll(".vue").forEach((v) => {
     v.hidden = v.id !== `vue-${vue}`;
     v.classList.remove("entree-droite", "entree-gauche");
   });
-  const onglet = ongletDe(vue);
-  document.querySelectorAll("#onglets button").forEach((b) => b.classList.toggle("actif", b.dataset.vue === onglet));
-  $("#titre-vue").textContent = TITRES[vue];
+  document.querySelectorAll("#menu-principal button").forEach((b) => b.classList.toggle("actif", b.dataset.vue === vue));
   document.body.dataset.vue = vue;
+  vueCourante = vue;
+  majTitre();
   if (sens) {
     const v = $(`#vue-${vue}`);
     void v.offsetWidth; // relance l'animation
     v.classList.add(sens > 0 ? "entree-droite" : "entree-gauche");
   }
   $("#defile").scrollTo(0, 0);
-  vueCourante = vue;
+  fermerTiroir();
   if (vue === "manuels") rendreManuels();
   if (vue === "memoire") memoire.rendreMemoire();
 }
-document.querySelectorAll("#onglets button").forEach((b) => b.addEventListener("click", () => {
-  const vue = b.dataset.vue;
-  if (vue === ongletDe(vueCourante) && vue === vueCourante) return $("#defile").scrollTo({ top: 0, behavior: "smooth" });
-  afficher(vue, Math.sign(ONGLETS.indexOf(vue) - ONGLETS.indexOf(ongletDe(vueCourante))));
-}));
+const tiroirOuvert = () => $("#tiroir").classList.contains("ouvert");
+function ouvrirTiroir() {
+  document.activeElement?.blur?.();
+  rendreListeConversations();
+  majEtatTiroir();
+  $("#tiroir").classList.add("ouvert");
+  $("#voile-tiroir").hidden = false;
+}
+function fermerTiroir() {
+  $("#tiroir").classList.remove("ouvert");
+  $("#voile-tiroir").hidden = true;
+}
+$("#menu-ouvrir").onclick = ouvrirTiroir;
+$("#tiroir-fermer").onclick = fermerTiroir;
+$("#voile-tiroir").onclick = fermerTiroir;
+document.querySelectorAll("#menu-principal button").forEach((b) => (b.onclick = () => afficher(b.dataset.vue)));
 document.body.dataset.vue = "questions";
-
+/** Bas du menu : l'agent est-il prêt ? */
+async function majEtatTiroir() {
+  const conf = await cloud.configuration().catch(() => null);
+  $("#tiroir-etat").textContent = !navigator.onLine ? "📶 Hors ligne : recherche dans tes manuels"
+    : conf?.cle ? `☁️ Agent en ligne · ${cloud.SERVICES[conf.service].nom}` : "⚠ Pas de clé : Réglages › Agent IA";
+}
 
 // ---------- Clavier ouvert : on cache la barre d'onglets ----------
 const CHAMP_TEXTE = "textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])";
@@ -54,7 +72,7 @@ document.addEventListener("focusout", () => setTimeout(() => {
 }, 50));
 
 // ---------- Glisser du doigt ----------
-// Page : glisser à gauche/droite = onglet suivant/précédent (sur le calendrier : mois suivant/précédent).
+// Glisser vers la droite = ouvrir le menu ; vers la gauche = le fermer.
 // Fenêtre ouverte (fiche, note…) : glisser vers la droite = fermer, sauf si on y a modifié quelque chose.
 const FEUILLES = ".feuille, #fiche, #rapport, #bilan, #visionneuse";
 const feuilleOuverte = () => [...document.querySelectorAll(FEUILLES)].find((f) => !f.hidden);
@@ -69,9 +87,7 @@ document.addEventListener("touchstart", (e) => {
   if (e.target.closest("input, textarea, select, #filtres-statut, #v-zone, .defile-x")) return;
   const t = e.touches[0];
   const feuille = feuilleOuverte();
-  const calendrier = !feuille && e.target.closest("#grille-mois");
-  geste = { x: t.clientX, y: t.clientY, dx: 0, sens: null, feuille, calendrier,
-    cible: feuille || calendrier || $(`#vue-${vueCourante}`) };
+  geste = { x: t.clientX, y: t.clientY, dx: 0, sens: null, feuille, cible: feuille };
 }, { passive: true });
 document.addEventListener("touchmove", (e) => {
   if (!geste) return;
@@ -83,13 +99,14 @@ document.addEventListener("touchmove", (e) => {
   }
   if (geste.sens !== "h") return;
   geste.dx = dx;
-  const deplacement = geste.feuille ? Math.max(0, dx) : dx * 0.35;
+  if (!geste.feuille) return; // seule une fenêtre suit le doigt ; le menu s'ouvre au lâcher
+  const deplacement = Math.max(0, dx);
   geste.cible.style.transition = "none";
   geste.cible.style.transform = `translateX(${deplacement}px)`;
 }, { passive: true });
 document.addEventListener("touchend", () => {
   if (!geste || geste.sens !== "h") return (geste = null);
-  const { dx, cible, feuille, calendrier } = geste;
+  const { dx, cible, feuille } = geste;
   geste = null;
   const SEUIL = 70;
   const remettre = () => { cible.style.transition = "transform .2s ease-out"; cible.style.transform = ""; };
@@ -104,11 +121,9 @@ document.addEventListener("touchend", () => {
     } else remettre();
     return;
   }
-  cible.style.transition = ""; cible.style.transform = "";
   if (Math.abs(dx) < SEUIL) return;
-  if (calendrier) return $(dx < 0 ? "#semaine-suiv" : "#semaine-prec").click();
-  const i = ONGLETS.indexOf(vueCourante) + (dx < 0 ? 1 : -1);
-  if (i >= 0 && i < ONGLETS.length) afficher(ONGLETS[i], dx < 0 ? 1 : -1);
+  if (dx > 0 && !tiroirOuvert()) ouvrirTiroir();
+  else if (dx < 0 && tiroirOuvert()) fermerTiroir();
 });
 document.addEventListener("touchcancel", () => {
   if (geste?.cible) { geste.cible.style.transform = ""; geste.cible.style.transition = ""; }
@@ -199,11 +214,12 @@ function questionResolu(rep) {
   const zone = document.createElement("div");
   zone.className = "resolu";
   const q = document.createElement("span");
-  q.textContent = "Ça a réglé le problème ?";
+  const en = (conv.actuelle().langue || "fr") === "en";
+  q.textContent = en ? "Did that fix the problem?" : "Ça a réglé le problème ?";
   const oui = document.createElement("button");
-  oui.textContent = "✅ Oui";
+  oui.textContent = en ? "✅ Yes" : "✅ Oui";
   const non = document.createElement("button");
-  non.textContent = "❌ Pas encore";
+  non.textContent = en ? "❌ Not yet" : "❌ Pas encore";
   const repondre = async (reponse) => {
     if (enCours) return;
     rep.suiviRepondu = reponse; // gardé dans la conversation : la question n'est plus reposée
@@ -213,11 +229,12 @@ function questionResolu(rep) {
     if (reponse === "oui") {
       // Questions de complément (work order, équipement, cause, solution), une à la fois.
       c.attente = { id: rep.suiviId, etape: "wo" };
-      moi = "✅ Oui, c'est réglé";
-      texte = memoire.QUESTIONS.wo;
+      moi = en ? "✅ Yes, it's fixed" : "✅ Oui, c'est réglé";
+      texte = memoire.QUESTIONS[en ? "en" : "fr"].wo;
     } else {
-      moi = "❌ Pas encore";
-      texte = "D'accord. Dis-moi ce que tu observes maintenant (voyant, code d'alarme, message à l'écran) et on continue.";
+      moi = en ? "❌ Not yet" : "❌ Pas encore";
+      texte = en ? "OK. Tell me what you see now (light, alarm code, message on the display) and we'll keep going."
+        : "D'accord. Dis-moi ce que tu observes maintenant (voyant, code d'alarme, message à l'écran) et on continue.";
     }
     bulle("moi", moi);
     const r = { texte, sources: [], date: Date.now() };
@@ -305,7 +322,7 @@ function afficherConversation(c) {
   agent.brancherConversation(c, conv.sauver);
   document.querySelectorAll("#fil .bulle:not(.accueil)").forEach((b) => b.remove());
   for (const h of c.affichage) { bulle("moi", h.question); bulle("", rendreReponse(h.reponse)); }
-  $("#conv-titre").textContent = c.titre || "Nouvelle conversation";
+  majTitre();
 }
 afficherConversation(conv.actuelle());
 
@@ -316,7 +333,7 @@ function quand(t) {
     : d.toLocaleDateString("fr-CA", { day: "numeric", month: "short" });
 }
 function rendreListeConversations() {
-  const zone = $("#liste-conversations");
+  const zone = $("#tiroir-conversations");
   zone.innerHTML = "";
   const ouverte = conv.actuelle().id;
   for (const c of conv.liste()) {
@@ -325,8 +342,8 @@ function rendreListeConversations() {
     ligne.className = "ligne-conv" + (c.id === ouverte ? " actif" : "");
     const ouvrir = document.createElement("button");
     ouvrir.className = "ouvrir";
-    ouvrir.innerHTML = `<b>${echapper(c.titre || "Nouvelle conversation")}</b><small>${quand(c.modifie)} · ${c.affichage.length} message(s)</small>`;
-    ouvrir.onclick = () => { afficherConversation(conv.ouvrir(c.id)); fermerConversations(); };
+    ouvrir.innerHTML = `<b>${echapper(c.titre || "Nouvelle conversation")}</b><small>${quand(c.modifie)}</small>`;
+    ouvrir.onclick = () => { afficherConversation(conv.ouvrir(c.id)); afficher("questions"); };
     const suppr = document.createElement("button");
     suppr.className = "suppr";
     suppr.textContent = "🗑";
@@ -341,12 +358,9 @@ function rendreListeConversations() {
     zone.append(ligne);
   }
 }
-function fermerConversations() { $("#conversations").hidden = true; }
-$("#conv-liste").onclick = () => { rendreListeConversations(); $("#conversations").hidden = false; };
-$("#conversations-fermer").onclick = fermerConversations;
-const nouvelleConversation = () => { afficherConversation(conv.nouvelle()); fermerConversations(); $("#question").focus(); };
+const nouvelleConversation = () => { afficherConversation(conv.nouvelle()); afficher("questions"); $("#question").focus(); };
 $("#conv-nouvelle").onclick = nouvelleConversation;
-$("#conversations-nouvelle").onclick = nouvelleConversation;
+$("#tiroir-nouvelle").onclick = nouvelleConversation;
 
 $("#question").addEventListener("input", (e) => {
   e.target.style.height = "auto";
@@ -399,30 +413,32 @@ async function poserMaintenant(question) {
   const conversation = identite || agent.estConversation(question);
   try {
     const c = conv.actuelle();
+    const enAnglais = agent.langueDe(question, c.langue || "fr") === "en";
     // Une réponse qui finit par « ? » est une nouvelle question : on abandonne le questionnaire.
     const enAttente = c.attente && !/\?\s*$/.test(question) ? c.attente : null;
     if (c.attente && !enAttente) { delete c.attente; conv.sauver(); }
     if (enAttente) {
-      const suite = await memoire.completer(enAttente, question, c);
+      const suite = await memoire.completer(enAttente, question, c, c.langue || "fr");
       if (suite.etape) c.attente = { id: enAttente.id, etape: suite.etape };
       else delete c.attente;
       conv.sauver();
       rep = { texte: suite.texte, sources: [] };
     } else if (identite) {
       rep = {
-        texte: "Je suis l'agent de **S&C ElectricByFranck**, ton assistant pour les manuels techniques.\n\n" +
-          "Je peux :\n1. Trouver la bonne info dans tes manuels (réglages, alarmes, câblage, procédures) et te l'expliquer en français.\n" +
-          "2. T'aider à dépanner étape par étape, en te posant des questions pour cerner le problème.\n\n" +
-          "Sans réseau, je cherche quand même dans tes manuels. Essaie par exemple :",
+        texte: enAnglais ? "I'm the **S&C ElectricByFranck** agent, your assistant for technical manuals.\n\n" +
+          "I can:\n1. Find the right information in your manuals (settings, alarms, wiring, procedures) and explain it.\n" +
+          "2. Help you troubleshoot step by step, asking questions to narrow down the problem.\n\n" +
+          "3. Remember what fixed your problems (Mémoire) and use it next time.\n\n" +
+          "I answer in French or English, whichever you use. Without signal, I still search your manuals." :
+          "Je suis l'agent de **S&C ElectricByFranck**, ton assistant pour les manuels techniques.\n\n" +
+          "Je peux :\n1. Trouver la bonne info dans tes manuels (réglages, alarmes, câblage, procédures) et te l'expliquer.\n" +
+          "2. T'aider à dépanner étape par étape, en te posant des questions pour cerner le problème.\n" +
+          "3. Retenir ce qui a réglé tes problèmes (Mémoire) et m'en servir la fois suivante.\n\n" +
+          "Je réponds en français ou en anglais, selon ta langue. Sans réseau, je cherche quand même dans tes manuels.",
         sources: [],
-        suggestions: [
-          { label: "Dépannage GCP 5000", question: "Dépannage GCP 5000" },
-          { label: "Alarmes caméra P3727", question: "Alarmes caméra Axis P3727" },
-          { label: "Réchauffeur Hellfire", question: "Réglage réchauffeur d'aiguille Hellfire" },
-        ],
       };
     } else if (conversation && !(await agent.agentActif())) {
-      rep = { texte: "Bonjour 👋 Pose ta question sur un équipement.", sources: [] };
+      rep = { texte: enAnglais ? "Hello 👋 Ask me about a piece of equipment." : "Bonjour 👋 Pose ta question sur un équipement.", sources: [] };
     } else if (await agent.agentActif()) {
       rep = await agent.repondreLocal(question, [],
         (msg) => { if (msg) attente.textContent = msg; },
@@ -448,7 +464,7 @@ async function poserMaintenant(question) {
   attente.remove();
   bulle("", rendreReponse(rep));
   conv.ajouterAffichage(question, rep);
-  $("#conv-titre").textContent = conv.actuelle().titre;
+  majTitre();
 }
 
 // ---------- Manuels : import, liste, suppression ----------
