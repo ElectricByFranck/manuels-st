@@ -249,6 +249,34 @@ async function reformuler(question) {
   }
 }
 
+// Demande sur la RÉPONSE PRÉCÉDENTE (« traduis ce que tu viens de dire en anglais », « résume », « reformule ») :
+// on retravaille cette réponse telle quelle, sans nouvelle recherche dans les manuels.
+const SUR_REPONSE = /(tradui[st]|traduction|translat(e|ion)|\b(in|into|to) (english|french)\b|\ben (anglais|fran[çc]ais)\b|reformule|rephrase|r[ée]sume|summari[sz]e|redis[- ]le|r[ée]p[èe]te|repeat|say (that|it) again|plus simplement|more simply|simpler)/i;
+const CONSIGNES_SUR_REPONSE = `Tu es l'assistant technique d'un technicien. Il te demande de retravailler TA RÉPONSE PRÉCÉDENTE
+(la traduire, la reformuler, la résumer ou la répéter). Fais exactement ce qu'il demande, sur cette réponse seulement :
+garde le même sens, les mêmes valeurs, numéros, noms de voyants, références [1], [2]… et étapes.
+N'ajoute aucune information nouvelle et ne fais pas de commentaire sur la demande. Pour une traduction, traduis tout fidèlement.`;
+function derniereReponse() {
+  for (let i = conversation.length - 1; i >= 0; i--) {
+    if (conversation[i].role === "assistant") return conversation[i].content.replace(/^🔎[^\n]*\n+/, "");
+  }
+  return "";
+}
+export function estSurReponse(question) {
+  return !!derniereReponse() && SUR_REPONSE.test(question) && question.trim().split(/\s+/).length <= 14;
+}
+async function surReponse(question, ecrire) {
+  // Langue voulue : celle nommée dans la demande (« en anglais », « in French »), sinon celle de la demande.
+  langue = /english|anglais/i.test(question) ? "en" : /french|fran[çc]ais/i.test(question) ? "fr" : langueDe(question, langue);
+  conv.langue = langue;
+  const texte = await generer([
+    { role: "system", content: CONSIGNES_SUR_REPONSE },
+    { role: "user", content: `RÉPONSE PRÉCÉDENTE :\n${derniereReponse()}\n\nDEMANDE : ${question}` },
+  ], ecrire, 1200);
+  retenir(question, texte);
+  return { texte, sources: [] };
+}
+
 async function discuter(question, ecrire) {
   const texte = await generer([
     { role: "system", content: CONSIGNES_DISCUSSION },
@@ -264,6 +292,10 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
   langue = langueDe(question, conv.langue || "fr");
   conv.langue = langue;
   const notes = []; // plus aucune note personnelle : seuls les passages des manuels sont envoyés à l'agent
+  if (estSurReponse(question)) {
+    etape("…");
+    return surReponse(question, (t) => { etape(null); ecrire(t); });
+  }
   if (estConversation(question)) {
     etape("…");
     return discuter(question, (t) => { etape(null); ecrire(t); });
