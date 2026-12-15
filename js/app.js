@@ -3,21 +3,19 @@ import * as db from "./db.js";
 import { dessinerPage, extraireTexte, fermerPdf, ouvrirPdf } from "./lecteur-pdf.js";
 import * as recherche from "./recherche.js";
 import * as agent from "./agent-local.js";
-import { initAgenda, rendreAgenda } from "./agenda.js";
-import { initBilan } from "./bilan.js";
 import { initApparence } from "./apparence.js";
-import { initNotes, rendreNotes, verrouiller } from "./notes.js";
-import { carte, initJournal, notesLiees, ouvrirFiche, rendreJournal } from "./journal.js";
 import * as conv from "./conversations.js";
 import * as sens from "./sens.js";
 import * as cloud from "./agent-cloud.js";
+import * as memoire from "./memoire.js";
 
 const $ = (s) => document.querySelector(s);
 
 // ---------- Navigation : barre d'onglets en bas ----------
-const ONGLETS = ["questions", "journal", "agenda", "manuels", "plus"];
-const TITRES = { questions: "Agent", journal: "Journal", agenda: "Agenda", manuels: "Manuels", plus: "Plus", notes: "Notes", reglages: "Réglages" };
-const ongletDe = (vue) => (vue === "notes" || vue === "reglages" ? "plus" : vue);
+// L'app ne fait plus qu'une chose : répondre à partir des manuels (RAG). Journal, agenda et notes ont été retirés.
+const ONGLETS = ["questions", "memoire", "manuels", "reglages"];
+const TITRES = { questions: "Agent", memoire: "Mémoire", manuels: "Manuels", reglages: "Réglages" };
+const ongletDe = (vue) => vue;
 let vueCourante = "questions";
 
 /** sens : 1 = la page arrive de la droite, -1 = de la gauche, 0 = sans animation. */
@@ -29,7 +27,6 @@ function afficher(vue, sens = 0) {
   const onglet = ongletDe(vue);
   document.querySelectorAll("#onglets button").forEach((b) => b.classList.toggle("actif", b.dataset.vue === onglet));
   $("#titre-vue").textContent = TITRES[vue];
-  $("#retour").hidden = !(vue === "notes" || vue === "reglages");
   document.body.dataset.vue = vue;
   if (sens) {
     const v = $(`#vue-${vue}`);
@@ -39,30 +36,15 @@ function afficher(vue, sens = 0) {
   $("#defile").scrollTo(0, 0);
   vueCourante = vue;
   if (vue === "manuels") rendreManuels();
-  if (vue === "journal") rendreJournal();
-  if (vue === "agenda") rendreAgenda();
-  if (vue === "notes") rendreNotes();
-  else { verrouiller(); fermerCoffre(); } // les notes protégées se reverrouillent dès qu'on sort
+  if (vue === "memoire") memoire.rendreMemoire();
 }
 document.querySelectorAll("#onglets button").forEach((b) => b.addEventListener("click", () => {
   const vue = b.dataset.vue;
   if (vue === ongletDe(vueCourante) && vue === vueCourante) return $("#defile").scrollTo({ top: 0, behavior: "smooth" });
   afficher(vue, Math.sign(ONGLETS.indexOf(vue) - ONGLETS.indexOf(ongletDe(vueCourante))));
 }));
-document.querySelectorAll("[data-aller]").forEach((b) => (b.onclick = () => afficher(b.dataset.aller, 1)));
-$("#retour").onclick = () => afficher("plus", -1);
 document.body.dataset.vue = "questions";
 
-// Notes protégées : repliées derrière une seule ligne.
-function fermerCoffre() {
-  $("#coffre-zone").hidden = true;
-  $("#coffre-ligne").setAttribute("aria-expanded", "false");
-}
-$("#coffre-ligne").onclick = () => {
-  const ouvrir = $("#coffre-zone").hidden;
-  $("#coffre-zone").hidden = !ouvrir;
-  $("#coffre-ligne").setAttribute("aria-expanded", String(ouvrir));
-};
 
 // ---------- Clavier ouvert : on cache la barre d'onglets ----------
 const CHAMP_TEXTE = "textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])";
@@ -125,7 +107,6 @@ document.addEventListener("touchend", () => {
   cible.style.transition = ""; cible.style.transform = "";
   if (Math.abs(dx) < SEUIL) return;
   if (calendrier) return $(dx < 0 ? "#semaine-suiv" : "#semaine-prec").click();
-  if (vueCourante === "notes" || vueCourante === "reglages") { if (dx > 0) afficher("plus", -1); return; }
   const i = ONGLETS.indexOf(vueCourante) + (dx < 0 ? 1 : -1);
   if (i >= 0 && i < ONGLETS.length) afficher(ONGLETS[i], dx < 0 ? 1 : -1);
 });
@@ -213,6 +194,42 @@ function bulle(classe, contenu) {
   return div;
 }
 
+/** Sous une réponse technique : « Ça a réglé le problème ? » ✅ Oui / ❌ Pas encore. */
+function questionResolu(rep) {
+  const zone = document.createElement("div");
+  zone.className = "resolu";
+  const q = document.createElement("span");
+  q.textContent = "Ça a réglé le problème ?";
+  const oui = document.createElement("button");
+  oui.textContent = "✅ Oui";
+  const non = document.createElement("button");
+  non.textContent = "❌ Pas encore";
+  const repondre = async (reponse) => {
+    if (enCours) return;
+    rep.suiviRepondu = reponse; // gardé dans la conversation : la question n'est plus reposée
+    zone.remove();
+    const c = conv.actuelle();
+    let moi, texte;
+    if (reponse === "oui") {
+      // Questions de complément (work order, équipement, cause, solution), une à la fois.
+      c.attente = { id: rep.suiviId, etape: "wo" };
+      moi = "✅ Oui, c'est réglé";
+      texte = memoire.QUESTIONS.wo;
+    } else {
+      moi = "❌ Pas encore";
+      texte = "D'accord. Dis-moi ce que tu observes maintenant (voyant, code d'alarme, message à l'écran) et on continue.";
+    }
+    bulle("moi", moi);
+    const r = { texte, sources: [], date: Date.now() };
+    bulle("", rendreReponse(r));
+    conv.ajouterAffichage(moi, r);
+  };
+  oui.onclick = () => repondre("oui");
+  non.onclick = () => repondre("non");
+  zone.append(q, oui, non);
+  return zone;
+}
+
 function boutonSource(titre, manuel, page, citation) {
   const b = document.createElement("button");
   b.className = "source";
@@ -223,14 +240,6 @@ function boutonSource(titre, manuel, page, citation) {
 
 function rendreReponse(rep) {
   const frag = document.createDocumentFragment();
-  if (rep.notes?.length) {
-    const zone = document.createElement("div");
-    zone.className = "notes-liees";
-    const p = document.createElement("p");
-    p.textContent = "📝 Tes interventions précédentes sur ce problème :";
-    zone.append(p, ...rep.notes.map((f) => carte(f, ouvrirFiche)));
-    frag.append(zone);
-  }
   const texte = document.createElement("div");
   texte.innerHTML = markdownSimple(rep.texte);
   frag.append(texte);
@@ -239,13 +248,17 @@ function rendreReponse(rep) {
     const s = document.createElement("div");
     s.className = "sources";
     for (const src of rep.sources) {
-      s.append(boutonSource(`${src.manuel} — p. ${src.page}`, src.manuel, src.page, src.extrait));
+      if (src.manuel === memoire.RESOLUTIONS) {
+        const b = boutonSource("⭐ Ta résolution", src.manuel, src.page, src.extrait);
+        b.onclick = () => memoire.ouvrirResolution(src.page);
+        s.append(b);
+      } else s.append(boutonSource(`${src.manuel} — p. ${src.page}`, src.manuel, src.page, src.extrait));
     }
     frag.append(s);
   } else if (rep.sources?.length) {
     // Avec l'agent : une petite ligne « Sources » repliée, seulement les pages utilisées dans la réponse.
     const citees = new Set([...rep.texte.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])));
-    const utiles = rep.sources.filter((src) => citees.has(src.num));
+    const utiles = rep.sources.filter((src) => citees.has(src.num) || src.manuel === memoire.RESOLUTIONS);
     const liste = utiles.length ? utiles : rep.sources.slice(0, 1);
     const d = document.createElement("details");
     d.className = "sources repliees";
@@ -255,12 +268,14 @@ function rendreReponse(rep) {
     for (const src of liste) {
       const b = document.createElement("button");
       b.className = "source courte";
-      b.innerHTML = `<sup class="ref">${src.num}</sup> ${echapper(src.manuel)} — p. ${src.page}`;
-      b.onclick = () => ouvrirPage(src.manuel, src.page, src.extrait);
+      const resolution = src.manuel === memoire.RESOLUTIONS;
+      b.innerHTML = `<sup class="ref">${src.num}</sup> ` + (resolution ? "⭐ Ta résolution" : `${echapper(src.manuel)} — p. ${src.page}`);
+      b.onclick = () => (resolution ? memoire.ouvrirResolution(src.page) : ouvrirPage(src.manuel, src.page, src.extrait));
       d.append(b);
     }
     frag.append(d);
   }
+  if (rep.suiviId && !rep.suiviRepondu) frag.append(questionResolu(rep));
   if (rep.suggestions?.length) {
     // Boutons pour continuer la conversation : touche = question envoyée.
     const zone = document.createElement("div");
@@ -275,18 +290,6 @@ function rendreReponse(rep) {
       zone.append(b);
     }
     frag.append(zone);
-  }
-  if (rep.question) {
-    const noter = document.createElement("button");
-    noter.className = "lien";
-    noter.textContent = "＋ Noter une intervention sur ce problème";
-    noter.onclick = () => {
-      ouvrirFiche();
-      const champ = document.querySelector("#form-fiche").elements.probleme;
-      champ.value = rep.question;
-      champ.dispatchEvent(new Event("input", { bubbles: true })); // affiche le « Déjà vu »
-    };
-    frag.append(noter);
   }
   const d = document.createElement("div");
   d.className = "date";
@@ -359,7 +362,7 @@ async function rechercheLocale(question) {
     texte: (pages.length ? "Pages trouvées :" : nbManuels ? "Rien trouvé dans tes manuels pour ça." : "Aucun manuel importé (onglet Manuels).") +
       ((await cloud.configuration())?.cle && !navigator.onLine
         ? "\n📶 Pas de réseau : l'agent en ligne répondra dès que tu captes. En attendant, recherche dans tes manuels."
-        : "\n🧠 Agent non activé (Plus › Réglages)."),
+        : "\n🧠 Agent non activé (onglet Réglages)."),
     sources: pages.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: recherche.extrait(p.texte, [question]) })),
     horsLigne: true,
     question,
@@ -391,17 +394,26 @@ async function poser(question) {
 async function poserMaintenant(question) {
   bulle("moi", question);
   const attente = bulle("attente", "…");
-  let rep, notes = [];
+  let rep;
   const identite = agent.estIdentite(question);
   const conversation = identite || agent.estConversation(question);
   try {
-    if (!conversation) notes = await notesLiees(question);
-    if (identite) {
+    const c = conv.actuelle();
+    // Une réponse qui finit par « ? » est une nouvelle question : on abandonne le questionnaire.
+    const enAttente = c.attente && !/\?\s*$/.test(question) ? c.attente : null;
+    if (c.attente && !enAttente) { delete c.attente; conv.sauver(); }
+    if (enAttente) {
+      const suite = await memoire.completer(enAttente, question, c);
+      if (suite.etape) c.attente = { id: enAttente.id, etape: suite.etape };
+      else delete c.attente;
+      conv.sauver();
+      rep = { texte: suite.texte, sources: [] };
+    } else if (identite) {
       rep = {
-        texte: "Je suis l'agent de **S&C ElectricByFranck**, ton assistant de terrain. Je fonctionne dans ton téléphone, même sans réseau.\n\n" +
+        texte: "Je suis l'agent de **S&C ElectricByFranck**, ton assistant pour les manuels techniques.\n\n" +
           "Je peux :\n1. Trouver la bonne info dans tes manuels (réglages, alarmes, câblage, procédures) et te l'expliquer en français.\n" +
-          "2. T'aider à dépanner étape par étape, en te posant des questions pour cerner le problème.\n" +
-          "3. Te rappeler tes interventions passées sur le même équipement.\n\nEssaie par exemple :",
+          "2. T'aider à dépanner étape par étape, en te posant des questions pour cerner le problème.\n\n" +
+          "Sans réseau, je cherche quand même dans tes manuels. Essaie par exemple :",
         sources: [],
         suggestions: [
           { label: "Dépannage GCP 5000", question: "Dépannage GCP 5000" },
@@ -412,11 +424,15 @@ async function poserMaintenant(question) {
     } else if (conversation && !(await agent.agentActif())) {
       rep = { texte: "Bonjour 👋 Pose ta question sur un équipement.", sources: [] };
     } else if (await agent.agentActif()) {
-      rep = await agent.repondreLocal(question, notes,
+      rep = await agent.repondreLocal(question, [],
         (msg) => { if (msg) attente.textContent = msg; },
         (texte) => { attente.className = "bulle"; attente.textContent = texte; });
       rep.agentLocal = true;
       rep.enLigne = await cloud.disponible();
+      // Problème technique : suivi dans la mémoire (avec date, heure et conversation) + « Ça a réglé le problème ? »
+      if (rep.probleme && rep.sources?.length) {
+        rep.suiviId = await memoire.nouveauSuivi({ question, equipement: rep.equipement, convId: conv.actuelle().id });
+      }
     } else {
       rep = await rechercheLocale(question);
     }
@@ -429,8 +445,6 @@ async function poserMaintenant(question) {
       sources: [] };
   }
   rep.date = Date.now();
-  if (!conversation && rep.sources?.length) rep.question = question; // pas de « Noter une intervention » sous un bonjour ou une question de précision
-  rep.notes = notes;
   attente.remove();
   bulle("", rendreReponse(rep));
   conv.ajouterAffichage(question, rep);
@@ -529,7 +543,7 @@ $("#fichier-index").addEventListener("change", async (e) => {
     const r = await sens.importerIndex(fichier, (t) => (ligne.textContent = `Index : ${t}`));
     ligne.className = "ok";
     ligne.textContent = `✓ Index : ${r.passages} passages de ${r.manuels} manuels.` +
-      ((await sens.actif()) ? "" : " Active « Recherche par le sens » (Plus › Réglages).");
+      ((await sens.actif()) ? "" : " Active « Recherche par le sens » (onglet Réglages).");
   } catch (err) {
     console.error(err);
     ligne.className = "ko";
@@ -538,6 +552,18 @@ $("#fichier-index").addEventListener("change", async (e) => {
   await finTacheLongue();
   rendreManuels();
 });
+
+// ---------- Anciennes données personnelles ----------
+// Journal, agenda, routine, notes et notes protégées ont été retirés de l'app (rien de personnel ne doit
+// pouvoir partir sur Internet). Leurs données sont effacées une fois ; les conversations gardées sont
+// débarrassées des interventions qui y étaient jointes.
+async function effacerAnciennesDonnees() {
+  if (localStorage.getItem("donnees-perso-effacees") === "1") return;
+  await db.effacerDonneesPersonnelles();
+  for (const cle of ["technicien", "dernier-quart", "agenda-mode"]) localStorage.removeItem(cle);
+  conv.retirerInterventions();
+  localStorage.setItem("donnees-perso-effacees", "1");
+}
 
 // ---------- Réglages ----------
 $("#effacer-historique").onclick = () => {
@@ -558,7 +584,6 @@ async function majAgentReglages() {
   }
   $("#note-ligne").hidden = !conf?.cle;
   if (conf?.cle) $("#note-ligne").textContent = cloud.SERVICES[conf.service].note;
-  $("#rapport-agent").hidden = !(await agent.agentActif().catch(() => false));
 }
 
 $("#groq-enregistrer").onclick = async () => {
@@ -620,11 +645,13 @@ $("#sens-supprimer").onclick = async () => {
 };
 
 // ---------- Démarrage ----------
-initJournal();
-initAgenda();
-initBilan();
 initApparence();
-initNotes();
+// Fonctions retirées (journal, agenda, notes) : leurs données sont effacées du téléphone, une seule fois.
+effacerAnciennesDonnees().catch(console.error);
+memoire.initMemoire({
+  ouvrirConversation: (id) => { afficherConversation(conv.ouvrir(id)); afficher("questions", -1); },
+  conversation: (id) => conv.liste().find((c) => c.id === id),
+});
 // Plantage du modèle de sens au dernier lancement ? (il est alors coupé, la recherche par mots prend le relais)
 const alerteSens = sens.verifierPlantage();
 majSens().catch(console.error);

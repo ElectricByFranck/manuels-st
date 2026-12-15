@@ -110,7 +110,7 @@ function erreur(texte) { const e = new Error(texte); e.lisible = true; return e;
  */
 export async function generer(messages, ecrire = () => {}, maxTokens = 600, rapide = false) {
   const conf = await configuration();
-  if (!conf?.cle) throw erreur("Agent en ligne non configuré (Plus › Réglages).");
+  if (!conf?.cle) throw erreur("Agent en ligne non configuré (onglet Réglages).");
   // Limite gratuite du grand modèle atteinte récemment : on passe au modèle rapide (quota plus large) pendant 1 h.
   const grandEnPause = Number(localStorage.getItem("grand-modele-en-pause") || 0) > Date.now();
   const modele = rapide || grandEnPause ? conf.rapide : conf.modele;
@@ -155,7 +155,7 @@ async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = tr
       e.limite = true;
       throw e;
     }
-    if (rep.status === 401 || rep.status === 403) throw erreur(`Clé ${s.nom} refusée : enregistre-la à nouveau (Plus › Réglages).`);
+    if (rep.status === 401 || rep.status === 403) throw erreur(`Clé ${s.nom} refusée : enregistre-la à nouveau (onglet Réglages).`);
     if (rep.status === 404 || rep.status === 400) {
       // Modèle retiré par le service : on rechoisit pour la prochaine fois.
       await enregistrerCle(conf.cle).catch(() => {});

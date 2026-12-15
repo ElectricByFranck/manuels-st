@@ -4,7 +4,7 @@ let basePromise;
 
 function ouvrir() {
   basePromise ??= new Promise((ok, ko) => {
-    const req = indexedDB.open(NOM_BASE, 5);
+    const req = indexedDB.open(NOM_BASE, 6);
     req.onupgradeneeded = (e) => {
       const db = req.result;
       if (e.oldVersion < 1) {
@@ -31,6 +31,11 @@ function ouvrir() {
         passages.createIndex("manuel", "manuel");
         // et leurs vecteurs, un enregistrement par manuel : {manuel, ids: Int32Array, v: Int8Array}
         db.createObjectStore("vecteurs", { keyPath: "manuel" });
+      }
+      if (e.oldVersion < 6) {
+        // Mémoire : problèmes traités avec l'agent et leur résolution
+        // {id (auto), date "AAAA-MM-JJ", cree, question, equipement, statut: "ouvert"|"resolu", solution, modifie}
+        db.createObjectStore("suivis", { keyPath: "id", autoIncrement: true });
       }
     };
     req.onsuccess = () => ok(req.result);
@@ -207,4 +212,50 @@ export async function tousLesVecteurs() {
 export async function lirePassage(id) {
   const db = await ouvrir();
   return attendre(db.transaction("passages").objectStore("passages").get(id));
+}
+
+// ---------- Effacement des données personnelles (fonctions retirées) ----------
+/** Vide le journal, l'agenda, les feuilles de journée, la routine, les notes et les notes protégées. */
+export async function effacerDonneesPersonnelles() {
+  const db = await ouvrir();
+  const tx = db.transaction(["interventions", "agenda", "journees", "reglages"], "readwrite");
+  tx.objectStore("interventions").clear();
+  tx.objectStore("agenda").clear();
+  tx.objectStore("journees").clear();
+  for (const cle of ["routine", "notes", "coffre"]) tx.objectStore("reglages").delete(cle);
+  await finTransaction(tx);
+}
+
+// ---------- Mémoire : problèmes traités et résolutions ----------
+export async function sauverSuivi(suivi) {
+  const db = await ouvrir();
+  const tx = db.transaction("suivis", "readwrite");
+  const req = tx.objectStore("suivis").put({ ...suivi, modifie: Date.now() });
+  const id = await attendre(req);
+  await finTransaction(tx);
+  return id;
+}
+export async function lireSuivi(id) {
+  const db = await ouvrir();
+  return attendre(db.transaction("suivis").objectStore("suivis").get(id));
+}
+export async function listeSuivis() {
+  const db = await ouvrir();
+  const tous = await attendre(db.transaction("suivis").objectStore("suivis").getAll());
+  return tous.sort((a, b) => b.cree - a.cree);
+}
+export async function supprimerSuivi(id) {
+  const db = await ouvrir();
+  const tx = db.transaction("suivis", "readwrite");
+  tx.objectStore("suivis").delete(id);
+  await finTransaction(tx);
+}
+/** Remplace toutes les « pages » d'un pseudo-manuel (ex. « Mes résolutions ») dans la recherche par mots. */
+export async function remplacerPages(manuel, pages) {
+  const db = await ouvrir();
+  const tx = db.transaction("pages", "readwrite");
+  const st = tx.objectStore("pages");
+  for (const k of await attendre(st.index("manuel").getAllKeys(manuel))) st.delete(k);
+  for (const p of pages) st.put({ id: `${manuel}#${p.page}`, manuel, page: p.page, texte: p.texte });
+  await finTransaction(tx);
 }

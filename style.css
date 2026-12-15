@@ -238,7 +238,7 @@ body:not([data-vue="questions"]) #actions-questions,
 body:not([data-vue="questions"]) #conv-titre { display:none; }
 
 /* Barre d'onglets en bas */
-nav#onglets { position:fixed; left:0; right:0; bottom:0; z-index:5; display:grid; grid-template-columns:repeat(5, 1fr);
+nav#onglets { position:fixed; left:0; right:0; bottom:0; z-index:5; display:grid; grid-template-columns:repeat(4, 1fr);
   padding:4px 4px env(safe-area-inset-bottom); background:var(--nav); border-top:1px solid var(--ligne); }
 @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)) {
   nav#onglets { background:color-mix(in srgb, var(--nav) 82%, transparent); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
@@ -327,3 +327,13 @@ details.sources.repliees summary::after { content:" ›"; }
 details.sources.repliees[open] summary::after { content:" ⌄"; }
 .source.courte { padding:10px 12px; margin-top:6px; font-size:calc(14px * var(--echelle)); }
 .aide a, .groupe a { color:var(--accent); }
+
+/* Mémoire */
+.resolu { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--bord); white-space:normal; }
+.resolu span { color:var(--pale); font-size:calc(14px * var(--echelle)); flex-basis:100%; }
+.resolu button { background:var(--carte2); color:var(--texte); border:1px solid var(--bord); padding:8px 14px; border-radius:18px; font-size:calc(14px * var(--echelle)); }
+.fiche .solution { color:var(--ok); margin-top:4px; }
+.sauvegarde-memoire { margin-top:18px; }
+#resolution-echanges p { margin:8px 0; font-size:calc(14px * var(--echelle)); white-space:pre-wrap; }
+#resolution-echanges small { color:var(--pale); display:block; }
+#resolution-echanges b { display:block; }

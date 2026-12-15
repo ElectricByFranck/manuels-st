@@ -87,3 +87,9 @@ export function ajouterAffichage(question, reponse) {
   c.modifie = Date.now();
   sauver();
 }
+
+/** Retire des conversations gardées les interventions du journal qui y étaient jointes (fonction retirée). */
+export function retirerInterventions() {
+  for (const c of etat.liste) for (const a of c.affichage) if (a.reponse) delete a.reponse.notes;
+  sauver();
+}

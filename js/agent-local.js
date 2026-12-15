@@ -1,10 +1,11 @@
-// Agent IA : rédige les réponses à partir des manuels (RAG). Le modèle tourne EN LIGNE, gratuitement, chez Groq
-// (agent-cloud.js) : plus aucun modèle d'IA de discussion sur l'iPhone, donc plus de plantage par manque de mémoire.
+// Agent IA : rédige les réponses à partir des manuels et de tes résolutions (RAG). Le modèle tourne EN LIGNE,
+// gratuitement (agent-cloud.js, Google Gemini) : plus aucun modèle de discussion sur l'iPhone, donc plus de plantage.
 import * as db from "./db.js";
 import { corriger, decouper, enrichir, MOTS_VIDES, rechercher } from "./recherche.js";
 import * as rag from "./rag.js";
 import * as sens from "./sens.js";
 import * as cloud from "./agent-cloud.js";
+import { RESOLUTIONS } from "./memoire.js";
 
 const NB_EXTRAITS = 4;
 const TAILLE_EXTRAIT = 700; // caractères par extrait
@@ -22,6 +23,8 @@ Pour une panne : donne d'abord les 2 ou 3 vérifications les plus probables, pui
 (voyant, code d'alarme, message à l'écran) pour affiner.
 Si les extraits concernent plusieurs modèles différents, demande lequel il a devant lui.
 Si les extraits ne contiennent pas la réponse, dis-le en une phrase et propose de préciser le nom exact de l'équipement.
+Un extrait marqué « TON EXPÉRIENCE » est une solution que le technicien a lui-même validée sur le terrain :
+s'il correspond au problème, commence par elle (« La dernière fois, … a réglé le problème [n] »), puis complète avec les manuels.
 N'écris pas de liste de références : l'application l'ajoute.`;
 
 // « Tu connais… ? », « c'est quoi… ? » : présentation + question pour préciser.
@@ -212,7 +215,8 @@ async function discuter(question, ecrire) {
 }
 
 /** Réponse à une question : recherche locale + rédaction par l'agent, avec la suite de la conversation. */
-export async function repondreLocal(question, notes = [], etape = () => {}, ecrire = () => {}) {
+export async function repondreLocal(question, _inutilise = [], etape = () => {}, ecrire = () => {}) {
+  const notes = []; // plus aucune note personnelle : seuls les passages des manuels sont envoyés à l'agent
   if (estConversation(question)) {
     etape("…");
     return discuter(question, (t) => { etape(null); ecrire(t); });
@@ -247,7 +251,8 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
   }
   if (!notes.length) {
     // 3) Plusieurs équipements possibles et aucun nommé (ni dans la question, ni par la conversation) → « Lequel ? »
-    const base = r.parSens.length ? r.parSens.slice(0, 4) : r.passages.slice(0, 4);
+    // (Tes résolutions ne comptent pas comme un équipement de plus.)
+    const base = (r.parSens.length ? r.parSens : r.passages).filter((p) => p.manuel !== RESOLUTIONS).slice(0, 4);
     const choix = rag.ambigus(`${coeur} ${requete}`, base);
     if (choix.length) {
       const texte = "Ça peut concerner plusieurs équipements. Lequel as-tu devant toi ?";
@@ -262,7 +267,9 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
   }
   const suite = false;
   const pages = r.passages;
-  retenirSujet(rag.equipement(pages[0].manuel));
+  const premierManuel = pages.find((p) => p.manuel !== RESOLUTIONS);
+  const equipementTrouve = premierManuel ? rag.equipement(premierManuel.manuel) : "";
+  if (equipementTrouve) retenirSujet(equipementTrouve);
   if (presentation) {
     // Une seule référence par manuel, pas une liste de pages, et des boutons pour continuer.
     const parManuel = [...new Map(pages.map((p) => [p.manuel, p])).values()].slice(0, NB_EXTRAITS);
@@ -280,17 +287,16 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
   const sources = pages.slice(0, nb).map((p, i) => ({
     num: i + 1, manuel: p.manuel, page: p.page, extrait: p.texte.slice(0, TAILLE_EXTRAIT),
   }));
-  const blocs = sources.map((s) => `[${s.num}] ${s.manuel}, page ${s.page} :\n${s.extrait}`);
-  const blocNotes = notes.length
-    ? "\n\nNOTES PERSONNELLES DU TECHNICIEN (interventions précédentes, à mentionner à part après les citations) :\n" +
-      notes.map((f) => `- ${f.date}, ${f.equipement || ""} : ${f.probleme || ""}. Fait : ${f.actions || ""}. Notes : ${f.notes || ""}`).join("\n")
-    : "";
+  const blocs = sources.map((s) => s.manuel === RESOLUTIONS
+    ? `[${s.num}] TON EXPÉRIENCE (résolution validée par le technicien) :\n${s.extrait}`
+    : `[${s.num}] ${s.manuel}, page ${s.page} :\n${s.extrait}`);
   etape("…");
   const texte = await generer([
     { role: "system", content: CONSIGNES },
     ...contexte(),
-    { role: "user", content: `EXTRAITS :\n${blocs.join("\n\n")}${blocNotes}\n\nQUESTION${suite ? ` (suite, sujet : ${sujet})` : ""} : ${q}` },
+    { role: "user", content: `EXTRAITS :\n${blocs.join("\n\n")}\n\nQUESTION${suite ? ` (suite, sujet : ${sujet})` : ""} : ${q}` },
   ], ecrireAvecNote);
   retenir(q, texte);
-  return { texte: note + texte, sources };
+  // probleme : l'app demandera « Ça a réglé le problème ? » sous cette réponse.
+  return { texte: note + texte, sources, probleme: true, equipement: equipementTrouve };
 }
