@@ -390,3 +390,16 @@ body.clavier #defile { padding-bottom:20px; }
 .bulle.accueil b { font-size:calc(26px * var(--echelle)); }
 .bulle.accueil span { display:block; color:var(--pale); margin-bottom:18px; }
 .bulle.accueil .suggestions { justify-content:center; }
+
+/* Manuels : barre de progression unique, sélection pour supprimer */
+#import-etat { margin:10px 0; }
+#import-etat p { margin:4px 0 0; font-size:calc(14px * var(--echelle)); }
+.outils-manuels { display:flex; gap:8px; margin:10px 0 0; }
+.outils-manuels button { flex:1; padding:10px 8px; font-size:calc(14px * var(--echelle)); }
+.outils-manuels button:disabled { opacity:.5; }
+#liste-manuels.en-selection li { cursor:pointer; }
+#liste-manuels .coche { width:24px; height:24px; flex:none; border-radius:12px; border:2px solid var(--bord); display:grid; place-items:center;
+  font-size:14px; color:var(--sur-accent); }
+#liste-manuels .coche.cochee { background:var(--accent); border-color:var(--accent); }
+#liste-manuels li.choisi { box-shadow:inset 0 0 0 2px var(--accent); }
+#liste-manuels.en-selection .nom { pointer-events:none; }

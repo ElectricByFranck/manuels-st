@@ -468,75 +468,140 @@ async function poserMaintenant(question) {
 }
 
 // ---------- Manuels : import, liste, suppression ----------
+// Pendant un import : une seule barre de progression (« 12 / 54 »), puis un résumé. Pas de liste de fichiers.
+function progressionImport(texte, valeur) {
+  $("#import-etat").hidden = false;
+  $("#import-barre").hidden = valeur == null;
+  if (valeur != null) $("#import-barre").value = valeur;
+  $("#import-texte").className = "aide";
+  $("#import-texte").textContent = texte;
+}
+function resumeImport(texte, ok = true) {
+  $("#import-etat").hidden = false;
+  $("#import-barre").hidden = true;
+  $("#import-texte").className = ok ? "ok" : "ko";
+  $("#import-texte").textContent = texte;
+}
+
 $("#fichiers").addEventListener("change", async (e) => {
   const fichiers = [...e.target.files];
   e.target.value = "";
-  const etat = $("#import-etat");
-  etat.innerHTML = "";
   if (!fichiers.length) return;
   await debutTacheLongue();
-  for (const f of fichiers) {
-    const ligne = document.createElement("div");
-    ligne.innerHTML = `${echapper(f.name)} <progress max="100" value="0"></progress>`;
-    etat.append(ligne);
+  const avecSens = await sens.actif();
+  let importes = 0, remplaces = 0, scans = 0;
+  const illisibles = [];
+  for (const [i, f] of fichiers.entries()) {
+    // Part de ce fichier dans la barre : lecture du PDF, puis (si activée) recherche par le sens.
+    const etape = (fraction) => progressionImport(`Import ${i + 1} / ${fichiers.length}`, (i + fraction) / fichiers.length);
+    etape(0);
     try {
-      const pages = await extraireTexte(f, (n, total) => (ligne.querySelector("progress").value = (n / total) * 100));
+      const pages = await extraireTexte(f, (n, total) => etape((avecSens ? 0.5 : 1) * (n / total)));
       const vides = pages.filter((p) => p.texte.length < 20).length;
       const existait = (await db.listeManuels()).some((m) => m.nom === f.name);
       await db.ajouterManuel(
         { nom: f.name, fichier: f, nbPages: pages.length, pagesSansTexte: vides, ajoute: Date.now() }, pages);
-      if (existait) recherche.retirerManuel(f.name);
+      if (existait) { recherche.retirerManuel(f.name); remplaces++; }
       recherche.ajouterPages(pages.map((p) => ({ ...p, id: `${f.name}#${p.page}` })));
-      ligne.className = "ok";
-      ligne.textContent = `✓ ${f.name} : ${pages.length} pages` + (existait ? " (remplace l'ancienne version)" : "") +
-        (vides ? `. ⚠ ${vides} pages sans texte (scan ? passer un OCR)` : "");
-      if (await sens.actif() && !(await sens.aDesPassages(f.name))) {
-        const texte = ligne.textContent;
-        try {
-          await sens.indexerManuel(f.name, pages, (p) => (ligne.textContent = `${texte} · sens ${Math.round(p * 100)} %`));
-          ligne.textContent = `${texte} · ✓ sens`;
-        } catch (err) { console.error(err); ligne.textContent = `${texte} · recherche par le sens indisponible`; }
+      if (vides) scans++;
+      if (avecSens && !(await sens.aDesPassages(f.name))) {
+        try { await sens.indexerManuel(f.name, pages, (p) => etape(0.5 + 0.5 * p)); } catch (err) { console.error(err); }
       }
+      importes++;
     } catch (err) {
       console.error(err);
-      ligne.className = "ko";
-      ligne.textContent = `✗ ${f.name} : lecture impossible (${err.message})`;
+      illisibles.push(f.name);
     }
   }
   await finTacheLongue();
+  resumeImport(`✓ ${importes} manuel${importes > 1 ? "s" : ""} importé${importes > 1 ? "s" : ""}` +
+    (remplaces ? ` (dont ${remplaces} remplacé${remplaces > 1 ? "s" : ""})` : "") +
+    (scans ? ` · ⚠ ${scans} avec des pages scannées (sans texte)` : "") +
+    (illisibles.length ? ` · ✗ illisible : ${illisibles.join(", ")}` : ""), !illisibles.length || importes > 0);
   rendreManuels();
 });
 
 function taille(o) { return o > 1e6 ? `${(o / 1e6).toFixed(1)} Mo` : `${Math.round(o / 1e3)} Ko`; }
+
+/** Supprime des manuels du téléphone (PDF, pages, passages de la recherche par le sens). */
+async function supprimerManuels(noms) {
+  for (const nom of noms) {
+    await db.supprimerManuel(nom);
+    await db.supprimerPassages(nom);
+    recherche.retirerManuel(nom);
+  }
+  sens.oublierIndex();
+}
+
+// Sélection pour supprimer plusieurs manuels : null = mode normal, sinon l'ensemble des noms cochés.
+let selection = null;
+function majOutilsManuels(nbManuels) {
+  const enSelection = !!selection;
+  $("#manuels-selectionner").textContent = enSelection ? "Annuler" : "Sélectionner";
+  $("#manuels-tout-supprimer").hidden = enSelection || !nbManuels;
+  $("#manuels-supprimer-choix").hidden = !enSelection;
+  $("#manuels-supprimer-choix").disabled = enSelection && !selection.size;
+  $("#manuels-supprimer-choix").textContent = `Supprimer (${enSelection ? selection.size : 0})`;
+  $("#outils-manuels").hidden = !nbManuels;
+}
+$("#manuels-selectionner").onclick = () => { selection = selection ? null : new Set(); rendreManuels(); };
+$("#manuels-supprimer-choix").onclick = async () => {
+  if (!selection?.size) return;
+  if (!confirm(`Supprimer ${selection.size} manuel(s) du téléphone ?`)) return;
+  await supprimerManuels([...selection]);
+  selection = null;
+  rendreManuels();
+};
+$("#manuels-tout-supprimer").onclick = async () => {
+  const manuels = await db.listeManuels();
+  if (!manuels.length) return;
+  if (!confirm(`Supprimer les ${manuels.length} manuels du téléphone ?\nIl faudra les réimporter (tes résolutions de la Mémoire sont gardées).`)) return;
+  await supprimerManuels(manuels.map((m) => m.nom));
+  selection = null;
+  resumeImport(`✓ ${manuels.length} manuel${manuels.length > 1 ? "s" : ""} supprimé${manuels.length > 1 ? "s" : ""}.`);
+  rendreManuels();
+};
 
 async function rendreManuels() {
   const manuels = await db.listeManuels();
   const filtre = $("#filtre").value.toLowerCase();
   const ul = $("#liste-manuels");
   ul.innerHTML = "";
+  ul.classList.toggle("en-selection", !!selection);
   for (const m of manuels.filter((m) => m.nom.toLowerCase().includes(filtre))) {
     const li = document.createElement("li");
     const nom = document.createElement("button");
     nom.className = "nom";
     nom.innerHTML = `${echapper(m.nom)}<small>${m.nbPages} pages · ${taille(m.taille)}` +
       (m.pagesSansTexte ? ` · ⚠ ${m.pagesSansTexte} sans texte` : "") + "</small>";
-    nom.onclick = () => ouvrirPage(m.nom, 1);
-    const suppr = document.createElement("button");
-    suppr.className = "suppr";
-    suppr.textContent = "🗑";
-    suppr.setAttribute("aria-label", `Supprimer ${m.nom}`);
-    suppr.onclick = async () => {
-      if (!confirm(`Supprimer « ${m.nom} » du téléphone ?`)) return;
-      await db.supprimerManuel(m.nom);
-      await db.supprimerPassages(m.nom);
-      sens.oublierIndex();
-      recherche.retirerManuel(m.nom);
-      rendreManuels();
-    };
-    li.append(nom, suppr);
+    if (selection) {
+      // Mode sélection : toucher la ligne coche / décoche.
+      const coche = document.createElement("span");
+      coche.className = "coche" + (selection.has(m.nom) ? " cochee" : "");
+      coche.textContent = selection.has(m.nom) ? "✓" : "";
+      li.classList.toggle("choisi", selection.has(m.nom));
+      li.onclick = () => {
+        if (selection.has(m.nom)) selection.delete(m.nom); else selection.add(m.nom);
+        rendreManuels();
+      };
+      li.append(coche, nom);
+    } else {
+      nom.onclick = () => ouvrirPage(m.nom, 1);
+      const suppr = document.createElement("button");
+      suppr.className = "suppr";
+      suppr.textContent = "🗑";
+      suppr.setAttribute("aria-label", `Supprimer ${m.nom}`);
+      suppr.onclick = async () => {
+        if (!confirm(`Supprimer « ${m.nom} » du téléphone ?`)) return;
+        await supprimerManuels([m.nom]);
+        rendreManuels();
+      };
+      li.append(nom, suppr);
+    }
     ul.append(li);
   }
   if (!ul.children.length) ul.innerHTML = `<li class="aide">${manuels.length ? "Aucun résultat." : "Aucun manuel. Touche « Importer des PDF »."}</li>`;
+  majOutilsManuels(manuels.length);
   if (navigator.storage?.estimate) {
     const { usage } = await navigator.storage.estimate();
     const { passages } = await sens.stats().catch(() => ({ passages: 0 }));
@@ -550,20 +615,15 @@ $("#fichier-index").addEventListener("change", async (e) => {
   const fichier = e.target.files[0];
   e.target.value = "";
   if (!fichier) return;
-  const etat = $("#import-etat");
-  etat.innerHTML = "";
-  const ligne = document.createElement("div");
-  etat.append(ligne);
   await debutTacheLongue();
+  progressionImport("Index de recherche…", 0);
   try {
-    const r = await sens.importerIndex(fichier, (t) => (ligne.textContent = `Index : ${t}`));
-    ligne.className = "ok";
-    ligne.textContent = `✓ Index : ${r.passages} passages de ${r.manuels} manuels.` +
-      ((await sens.actif()) ? "" : " Active « Recherche par le sens » (onglet Réglages).");
+    const r = await sens.importerIndex(fichier, (t, p) => progressionImport("Index de recherche…", p ?? null));
+    resumeImport(`✓ Index : ${r.passages} passages de ${r.manuels} manuels.` +
+      ((await sens.actif()) ? "" : " Active « Recherche par le sens » (Réglages)."));
   } catch (err) {
     console.error(err);
-    ligne.className = "ko";
-    ligne.textContent = `✗ Index : ${String(err?.message || err).slice(0, 120)}`;
+    resumeImport(`✗ Index : ${String(err?.message || err).slice(0, 120)}`, false);
   }
   await finTacheLongue();
   rendreManuels();

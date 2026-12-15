@@ -79,8 +79,16 @@
     <label class="bouton secondaire">Importer l'index de recherche
       <input id="fichier-index" type="file" accept="application/json,.json" hidden>
     </label>
-    <div id="import-etat"></div>
+    <div id="import-etat" hidden>
+      <progress id="import-barre" max="1" value="0"></progress>
+      <p id="import-texte" class="aide"></p>
+    </div>
     <input id="filtre" type="search" placeholder="Rechercher un manuel">
+    <div id="outils-manuels" class="outils-manuels" hidden>
+      <button id="manuels-selectionner" class="secondaire">Sélectionner</button>
+      <button id="manuels-supprimer-choix" class="secondaire danger" hidden>Supprimer (0)</button>
+      <button id="manuels-tout-supprimer" class="secondaire danger">Tout supprimer</button>
+    </div>
     <ul id="liste-manuels"></ul>
     <p class="aide" id="stockage"></p>
   </section>

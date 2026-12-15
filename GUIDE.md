@@ -122,7 +122,7 @@ Tape ou dicte (🎤 du clavier). L'agent **rédige sa réponse avec ses propres 
 - **Exporter / Importer** : sauvegarde de toute la Mémoire (dates, heures, conversations) dans un fichier, pour un nouveau téléphone. Range-le dans Fichiers.
 
 ### 📚 Manuels
-Importer des PDF, l'index de recherche du PC, rechercher un manuel, ouvrir une page.
+Importer des PDF (une barre de progression, puis un résumé), l'index de recherche du PC, rechercher un manuel, ouvrir une page. **Sélectionner** pour cocher et supprimer plusieurs manuels, ou **Tout supprimer** (tes résolutions de la Mémoire sont gardées).
 
 ### ⚙️ Réglages
 - **Agent IA** : ta clé Gemini. **Recherche par le sens** : activer / désactiver.
