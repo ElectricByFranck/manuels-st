@@ -691,7 +691,7 @@ function rendreReponse(rep) {
     }
     frag.append(d);
   }
-  if (rep.suiviId && !rep.suiviRepondu) frag.append(questionResolu(rep));
+  // (« Ça a réglé le problème ? » retiré : 💾 Sauvegarder dans la Mémoire par appui long sur la réponse.)
   if (rep.suggestions?.length) {
     // Boutons pour continuer la conversation : touche = question envoyée.
     const zone = document.createElement("div");
@@ -740,6 +740,12 @@ function ouvrirMenuBulle(b, x, y) {
   const actions = [
     ["🔤", en ? "Select text" : "Sélectionner le texte", () => selectionnerTexte(b)],
   ];
+  if (estReponse) {
+    const deja = reponseDe.get(b)?.sauvegarde;
+    actions.push(deja
+      ? ["✓", en ? "Already in Memory" : "Déjà dans la Mémoire", () => memoire.ouvrirResolution(deja)]
+      : ["💾", en ? "Save to Memory" : "Sauvegarder dans la Mémoire", () => sauvegarderReponse(b)]);
+  }
   if (estReponse && navigator.share) actions.push(["📤", en ? "Share" : "Partager", () => navigator.share({ text: texte }).catch(() => {})]);
   if (estReponse && dernier) actions.push(["↻", en ? "Retry" : "Réessayer", () => reessayer(h.question)]);
   if (!estReponse && dernier) actions.push(["✎", en ? "Edit" : "Modifier", () => modifierDerniereQuestion(h.question)]);
@@ -758,6 +764,30 @@ function ouvrirMenuBulle(b, x, y) {
   menu.style.left = `${Math.max(8, Math.min(x - l / 2, innerWidth - l - 8))}px`;
   menu.style.top = `${Math.max(8, Math.min(y + 12, innerHeight - ht - 8))}px`;
   navigator.vibrate?.(10);
+}
+/** 💾 Sauvegarder une réponse dans la Mémoire (devient une résolution que l'agent réutilise). */
+async function sauvegarderReponse(b) {
+  const rep = reponseDe.get(b);
+  if (!rep?.texte) return;
+  const c = conv.actuelle();
+  // La question qui a donné cette réponse (même position dans la conversation).
+  const i = [...document.querySelectorAll("#fil .bulle.reponse")].indexOf(b);
+  const question = rep.question || c.affichage[i]?.question || "";
+  const s = await memoire.enregistrerReponse({ question, reponse: rep.texte, equipement: rep.equipement, convId: c.id, date: rep.date });
+  rep.sauvegarde = s.id; // gardé dans la conversation : pas de doublon
+  conv.sauver();
+  const en = (c.langue || "fr") === "en";
+  toast(en ? `💾 Saved to Memory (${memoire.reference(s)}). Add the work order in Mémoire if needed.`
+    : `💾 Sauvegardé dans ta Mémoire (${memoire.reference(s)}). Ajoute le n° de WO dans l'onglet Mémoire si besoin.`);
+}
+/** Petit message temporaire en bas de l'écran. */
+function toast(texte) {
+  let t = $("#toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); document.body.append(t); }
+  t.textContent = texte;
+  t.classList.add("visible");
+  clearTimeout(t._minuteur);
+  t._minuteur = setTimeout(() => t.classList.remove("visible"), 3500);
 }
 /** « Sélectionner le texte » : rend le message sélectionnable et le sélectionne en entier (poignées iOS). */
 function selectionnerTexte(b) {
@@ -1002,10 +1032,9 @@ async function poserMaintenant(question) {
         (texte) => { partiel = texte; attente.className = "bulle reponse"; attente.innerHTML = `<div class="md">${markdown(texte)}</div>`; });
       rep.agentLocal = true;
       rep.enLigne = await cloud.disponible();
-      // Problème technique : suivi dans la mémoire (avec date, heure et conversation) + « Ça a réglé le problème ? »
-      if (rep.probleme && rep.sources?.length) {
-        rep.suiviId = await memoire.nouveauSuivi({ question, equipement: rep.equipement, convId: conv.actuelle().id });
-      }
+      // Plus de fiche automatique ni de « Ça a réglé le problème ? » : on sauvegarde une réponse
+      // dans la Mémoire par appui long (💾), seulement quand elle en vaut la peine.
+      rep.question = question;
     } else {
       rep = await rechercheLocale(question);
     }

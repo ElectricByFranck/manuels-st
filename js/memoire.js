@@ -28,6 +28,21 @@ export function texteResolution(s) {
 }
 
 /** Un problème traité par l'agent : enregistré « ouvert » avec sa date et son heure. */
+/**
+ * 💾 Sauvegarder une réponse de l'agent dans la Mémoire (appui long sur la réponse).
+ * Enregistrée comme résolution : l'agent s'en sert pour les problèmes semblables.
+ * Le n° de work order, la cause, etc. se complètent ensuite dans l'onglet Mémoire.
+ */
+export async function enregistrerReponse({ question, reponse, equipement, convId, date }) {
+  const cree = date || Date.now();
+  const texte = String(reponse).replace(/\s?\[\d+\]/g, "").trim();
+  const id = await db.sauverSuivi({ date: aujourdhui(), cree, ident: nouvelIdent(cree), question, equipement: equipement || "",
+    convId: convId || "", statut: "resolu", resolu: Date.now(), wo: "", cause: "", solution: texte.slice(0, 3000),
+    echanges: [{ heure: cree, question, reponse: texte.slice(0, 2000) }] });
+  await reindexer();
+  return db.lireSuivi(id);
+}
+
 export async function nouveauSuivi({ question, equipement, convId }) {
   const cree = Date.now();
   return db.sauverSuivi({ date: aujourdhui(), cree, ident: nouvelIdent(cree), question, equipement: equipement || "", convId: convId || "",
@@ -169,7 +184,7 @@ export async function rendreMemoire() {
   $("#titre-ouverts").hidden = !ouverts.length;
   const zoneR = $("#liste-resolutions");
   zoneR.replaceChildren(...resolues.map(carte));
-  if (!resolues.length) zoneR.innerHTML = '<p class="aide">Aucune résolution pour l\'instant. Après une réponse de l\'agent, touche « ✅ Oui » quand le problème est réglé.</p>';
+  if (!resolues.length) zoneR.innerHTML = '<p class="aide">Aucune résolution pour l\'instant. Pour garder une réponse utile : appui long sur la réponse de l\'agent › 💾 Sauvegarder dans la Mémoire.</p>';
   // Outils de tri : Sélectionner / Supprimer (n) / Effacer les « en cours » (même les anciens, masqués après 14 jours).
   $("#outils-memoire").hidden = !tous.length;
   $("#memoire-selectionner").textContent = selection ? "Annuler" : "Sélectionner";

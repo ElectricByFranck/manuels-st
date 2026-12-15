@@ -42,7 +42,7 @@ comme un collègue expérimenté : en français ou en anglais, avec la page exac
 
 **Comme l'app Claude**
 - ■ **Stop** pendant une réponse.
-- **Appui long sur un message** : 🔤 Sélectionner le texte · 📤 Partager · ↻ Réessayer · ✎ Modifier ta question.
+- **Appui long sur un message** : 🔤 Sélectionner le texte · 💾 Sauvegarder dans la Mémoire · 📤 Partager · ↻ Réessayer · ✎ Modifier ta question.
 - Réponses **mises en forme** (titres, listes, tableaux) qui s'affichent au fur et à mesure.
 - Menu ☰ latéral, conversations multiples, flèche ↓ pour revenir en bas du fil.
 
@@ -51,8 +51,8 @@ comme un collègue expérimenté : en français ou en anglais, avec la page exac
 - « Mets ça en commentaire de WO : … » → **commentaire de rapport de work order** (constat, diagnostic, intervention, résultat).
 
 **Mémoire de terrain**
-- Après une réponse : *« Ça a réglé le problème ? »*. Si oui, il enregistre le n° de work order, l'équipement,
-  la cause et la solution, avec **date, heure et conversation**.
+- **Appui long sur une réponse › 💾 Sauvegarder dans la Mémoire** : la réponse est gardée avec sa question,
+  l'équipement, la **date et l'heure** ; tu complètes le n° de work order et la cause dans l'onglet Mémoire.
 - La fois suivante, **ton expérience passe en premier**.
 - **Rapport du jour**, export / import de la Mémoire.
 - **Tri** : sélectionner et supprimer plusieurs fiches, ou effacer d'un coup les problèmes jamais résolus.
@@ -157,7 +157,7 @@ puis importé (**Manuels › Importer l'index de recherche**, fichier `index-sen
 | Corriger ta question | **Appui long** sur ta dernière question → Modifier |
 | Traduire / simplifier la réponse | « traduis en anglais », « explique plus simplement » |
 | Rédiger un commentaire de WO | « mets ça en commentaire de WO : *tes notes* » |
-| Enregistrer une solution | **✅ Oui** sous « Ça a réglé le problème ? » |
+| Garder une réponse utile | **Appui long** sur la réponse → 💾 Sauvegarder dans la Mémoire |
 | Rapport de la journée | **☰ › Mémoire › 📄 Rapport du jour** |
 | Nouvelle conversation | Crayon ✎ en haut à droite, ou menu ☰ |
 

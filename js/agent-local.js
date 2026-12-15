@@ -536,6 +536,6 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
       (modeleVoisin ? "\nATTENTION : ces extraits viennent d'un MODÈLE VOISIN (le technicien l'a accepté). Dis-le dans ta première phrase et rappelle que les valeurs peuvent différer." : "") },
   ], ecrireAvecNote, enLigne ? 3500 : 600);
   retenir(q, texte);
-  // probleme : l'app demandera « Ça a réglé le problème ? » sous cette réponse.
+  // equipement : gardé avec la réponse (💾 Sauvegarder dans la Mémoire, par appui long).
   return { texte: note + texte, sources, probleme: true, equipement: equipementTrouve };
 }
