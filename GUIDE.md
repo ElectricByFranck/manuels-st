@@ -19,7 +19,7 @@ iOS n'installe une web app qu'à partir d'une adresse `https://`. On utilise **G
 1. Crée un compte sur https://github.com (gratuit).
 2. **Active la double authentification** (Settings > Password and authentication > Two-factor authentication). Le code présent sur GitHub est celui qui tourne sur ton téléphone, verrou de confidentialité compris : protège ce compte comme une boîte mail.
 3. Clique **+ > New repository**. Nom : `manuels-st`. Visibilité : **Public** (obligatoire pour Pages gratuit). Clique **Create repository**.
-4. Clique **uploading an existing file**, puis glisse **tout le contenu du dossier `app-iphone/www/`** : `index.html`, `style.css`, `sw.js`, `manifest.webmanifest`, les icônes, et les dossiers `js/` et `vendor/`. Clique **Commit changes**.
+4. Clique **uploading an existing file**, puis glisse **tout le contenu du dossier de l'app** : `index.html`, `style.css`, `sw.js`, `manifest.webmanifest`, les icônes, les dossiers `js/` et `vendor/`, et `README.md`, `LICENSE.md`, `THIRD-PARTY-NOTICES.md`. Clique **Commit changes**.
 5. Va dans **Settings > Pages**. Sous « Branch », choisis `main` et `/ (root)`, puis **Save**.
 6. Une ou deux minutes plus tard, l'adresse apparaît : `https://<ton-nom>.github.io/manuels-st/`
 
@@ -58,13 +58,13 @@ Onglet **Manuels**, puis **＋ Importer des PDF**. Tu peux en choisir plusieurs 
 Sans elle, l'agent cherche dans tes manuels **par les mots** : si tu dis « ça clignote rouge » et que le manuel dit « red LED flashing », il peut passer à côté. Avec elle, il comprend **le sens** de ta question, en français comme en anglais.
 
 **Sur le PC (une fois, puis à chaque ajout de manuels) :**
-1. Mets tous tes PDF dans `Downloadsmanuels-pdf`.
+1. Mets tous tes PDF dans `Downloads/manuels-pdf`.
 2. Dans Git Bash :
    ```
    cd ~/Downloads/manuels-st-outils
    node preparer-index.mjs
    ```
-   Ça crée `manuels-pdfindex-sens.json`. La première fois, ça prend du temps (gros manuels) ; ensuite, seuls les manuels nouveaux ou modifiés sont recalculés.
+   Ça crée `manuels-pdf/index-sens.json`. La première fois, ça prend du temps (gros manuels) ; ensuite, seuls les manuels nouveaux ou modifiés sont recalculés.
 3. Copie `index-sens.json` avec tes PDF (iCloud Drive / OneDrive).
 
 **Sur l'iPhone :**
@@ -82,7 +82,7 @@ Une fois l'app installée, elle n'a plus besoin du site : elle s'ouvre à partir
 - **Ne coupe le site qu'après avoir réussi le test en mode avion** (étape 4 ci-dessous).
 
 **Procédure, dans cet ordre :**
-1. Vérifie que GitHub contient la dernière version de l'app (avec `sw.js` en `VERSION = "v10"` ou plus).
+1. Vérifie que GitHub contient la dernière version de l'app (avec `sw.js` en `VERSION = "v24"` ou plus).
 2. Sur l'iPhone, avec du réseau : ouvre l'app **depuis l'icône**, ferme-la complètement (glisse-la vers le haut dans le sélecteur d'apps), puis rouvre-la. Ça garantit que la dernière version est bien installée.
 3. Exporte ta **Mémoire** (onglet Mémoire › Exporter).
 4. **Test en mode avion** : active le mode avion, ouvre l'app, pose une question, ouvre une page de manuel et l'onglet Mémoire. Si tout marche, la copie hors ligne est complète. Sinon, ne coupe pas : refais l'étape 2.
@@ -112,7 +112,10 @@ Tape ou dicte (🎤 du clavier). L'agent **rédige sa réponse avec ses propres 
   - **✅ Oui** → il te demande le **n° de work order** (ou « aucun »), l'**équipement** s'il ne le sait pas, la **cause** et **ce qui a réglé le problème**, puis l'enregistre dans ta Mémoire (« 📌 Enregistré sous WO 458213 »). La fois suivante, il s'en sert en premier.
   - **❌ Pas encore** → dis-lui ce que tu observes et on continue.
   - Pour abandonner les questions, pose simplement une nouvelle question (finie par « ? »).
-- **Conversations** : en haut à droite, la liste (reprendre une conversation) et le crayon (nouvelle). L'agent se souvient de toute la conversation ouverte.
+- **Conversations** : dans le menu ☰ (reprendre une conversation) et le crayon en haut à droite (nouvelle). L'agent se souvient de toute la conversation ouverte et comprend si ton message est une suite, un nouveau sujet ou une demande sur sa dernière réponse (« traduis en anglais », « explique plus simplement »).
+- **Comme l'app Claude** : pendant une réponse, le bouton d'envoi devient **■ Stop** (tu peux écrire, mais tu envoies après la fin ou après Stop). Sous chaque réponse : **📋 Copier** ; sous la dernière : **↻ Réessayer**. Sous ta dernière question : **✎ Modifier**. La flèche **↓** ramène en bas du fil.
+- **Réponses complètes** : pour « tous les voyants… » ou une procédure, l'agent lit les pages entières trouvées et donne la liste complète (en tableau) ; si la réponse est longue, la suite se charge automatiquement.
+- **Rédaction** : « reformule mon texte : … » ou « mets ça en commentaire de WO : … » → ton texte réécrit proprement (style rapport de maintenance pour un WO), sans rien inventer. ⚠ Ce texte part chez Google : n'y mets rien de confidentiel.
 
 ### 🕘 Mémoire
 - **Historique** de tes problèmes, avec **date et heure** d'ouverture et de résolution, et la **conversation** complète. Référence : le n° de **work order**, sinon un identifiant automatique (`ID-20261214-205634`).
