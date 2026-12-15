@@ -33,7 +33,7 @@ iOS n'installe une web app qu'à partir d'une adresse `https://`. On utilise **G
 ## 3. Activer l'agent IA local (une seule fois, en Wi-Fi)
 
 Onglet **Plus › Réglages**, section **Agent IA** :
-1. Laisse **« Équilibré (1,7B) »** (environ 1 Go). « Léger (0,6B) » existe si l’iPhone manque de mémoire.
+1. Laisse **« Léger (0,6B) »** (recommandé, environ 1,4 Go de mémoire). « Équilibré (1,7B) » écrit un peu mieux mais demande environ 2 Go : seulement sur un iPhone récent, et l’app revient d’elle-même à Léger s’il plante.
 2. Touche **Télécharger et activer**. Le téléchargement prend quelques minutes en Wi-Fi. Garde l'app ouverte : l'écran reste allumé tout seul. Si c'est interrompu, touche à nouveau le bouton pour reprendre.
 3. Si un modèle fait planter l’app, elle passe toute seule au modèle plus petit à la réouverture (message dans Plus › Réglages).
 
@@ -46,6 +46,26 @@ Onglet **Manuels**, puis **＋ Importer des PDF**. Tu peux en choisir plusieurs 
 - Un PDF du même nom remplace l'ancienne version.
 - ⚠ « pages sans texte » veut dire que le PDF est un scan. Il faut d'abord le passer dans un OCR.
 - Donne des noms clairs, par exemple `Siemens_S700K_Maintenance_v3.pdf` : ce nom apparaît dans les références.
+
+## 4 bis. Recherche par le sens (recommandé)
+
+Sans elle, l'agent cherche dans tes manuels **par les mots** : si tu dis « ça clignote rouge » et que le manuel dit « red LED flashing », il peut passer à côté. Avec elle, il comprend **le sens** de ta question, en français comme en anglais.
+
+**Sur le PC (une fois, puis à chaque ajout de manuels) :**
+1. Mets tous tes PDF dans `Downloadsmanuels-pdf`.
+2. Dans Git Bash :
+   ```
+   cd ~/Downloads/manuels-st-outils
+   node preparer-index.mjs
+   ```
+   Ça crée `manuels-pdfindex-sens.json`. La première fois, ça prend du temps (gros manuels) ; ensuite, seuls les manuels nouveaux ou modifiés sont recalculés.
+3. Copie `index-sens.json` avec tes PDF (iCloud Drive / OneDrive).
+
+**Sur l'iPhone :**
+1. **Plus › Réglages › Recherche par le sens › Activer** (Wi-Fi, ≈ 140 Mo, une seule fois).
+2. **Manuels › Importer l'index de recherche** → choisis `index-sens.json`.
+
+Un PDF importé plus tard sans passer par le PC est indexé sur le téléphone (plus lent). Si l'iPhone manque de mémoire, l'app coupe toute seule la recherche par le sens et revient à la recherche par mots : rien ne plante.
 
 ## 5. (Facultatif) Couper le site après l'installation
 
@@ -122,7 +142,7 @@ Tape ou dicte (🎤 du clavier), ou touche un exemple de question. L'agent **ré
 ## À savoir
 
 - **Sauvegarde régulièrement** (journal, journées, routine, notes, agenda) (Plus › Réglages, puis **Sauvegarder**, à ranger dans Fichiers). Un seul fichier `sauvegarde-manuels-st-<date>.json` contient tes interventions, ton agenda (horaires répétés et jours annulés compris) et ton nom de technicien. Les anciennes sauvegardes du journal seul se restaurent toujours.
-- **Garde une copie de tes PDF** : ils ne sont pas dans la sauvegarde. Si tu supprimes l'icône de l'app, iOS efface tout ce qu'elle contient.
+- **Garde une copie de tes PDF** (et de `index-sens.json`) : ils ne sont pas dans la sauvegarde. Si tu supprimes l'icône de l'app, iOS efface tout ce qu'elle contient.
 - **Mises à jour de l'app** : remplace les fichiers sur GitHub. L'app se met à jour à la prochaine ouverture avec du réseau, sans toucher à tes données. Si tu as coupé le site (section 5), republie-le d'abord.
 - **Ne mets jamais dans le dépôt GitHub** un manuel PDF, un fichier de sauvegarde ou un rapport : seuls les fichiers de l'app doivent y être.
 - **Pour les développeurs** : `app-iphone/package.json` contient `npm run build`, qui régénère `www/vendor/` (WebLLM et pdf.js). **Après un `npm run build`, augmente `VERSION` dans `sw.js`** (`v10`, puis `v11`…). Sinon, les téléphones gardent les anciennes bibliothèques. Pour les changements du code de l'app (`index.html`, `style.css`, `js/`), ce n'est pas nécessaire.

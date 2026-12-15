@@ -1,8 +1,8 @@
 // Service worker : l'application entière reste disponible sans réseau.
 // Les manuels, eux, sont dans la base du téléphone (IndexedDB), pas ici.
-const VERSION = "v13";
+const VERSION = "v14";
 const FICHIERS = ["./", "index.html", "style.css", "manifest.webmanifest",
-  "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/journal.js", "js/agent-local.js", "js/agenda.js", "js/bilan.js", "js/theme.js", "js/apparence.js", "js/notes.js", "js/conversations.js",
+  "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/journal.js", "js/agent-local.js", "js/agenda.js", "js/bilan.js", "js/theme.js", "js/apparence.js", "js/notes.js", "js/conversations.js", "js/sens.js", "js/passages.js",
   "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs", "vendor/web-llm.js", "vendor/web-llm-worker.js",
   "icon-180.png", "icon-192.png", "icon-512.png"];
 
@@ -20,7 +20,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   // Ne supprime QUE les anciennes copies de l'app (v9, v10…). Surtout pas les caches
-  // « webllm/… » : ils contiennent le modèle d'IA (2-3 Go) qu'il faudrait retélécharger.
+  // « webllm/… », « sens-1 », « transformers-cache » : ils contiennent les modèles d'IA (2-3 Go) qu'il faudrait retélécharger.
   e.waitUntil(caches.keys().then((cles) => Promise.all(
     cles.filter((k) => /^v\d+$/.test(k) && k !== VERSION).map((k) => caches.delete(k)))));
   self.clients.claim();
@@ -40,6 +40,12 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return; // seul le téléchargement du modèle sort du téléphone
   e.respondWith((async () => {
+    // Moteur de la recherche par le sens (11 Mo) : rangé à part, gardé d'une version de l'app à l'autre,
+    // téléchargé seulement si on active cette recherche (Réglages).
+    if (url.pathname.includes("/vendor/sens/")) {
+      const sens = await caches.open("sens-1");
+      return (await sens.match(e.request, { ignoreSearch: true })) || (await telecharger(e.request, sens)) || Response.error();
+    }
     const cache = await caches.open(VERSION);
     const copie = await cache.match(e.request, { ignoreSearch: true });
 

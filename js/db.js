@@ -4,7 +4,7 @@ let basePromise;
 
 function ouvrir() {
   basePromise ??= new Promise((ok, ko) => {
-    const req = indexedDB.open(NOM_BASE, 4);
+    const req = indexedDB.open(NOM_BASE, 5);
     req.onupgradeneeded = (e) => {
       const db = req.result;
       if (e.oldVersion < 1) {
@@ -24,6 +24,13 @@ function ouvrir() {
       if (e.oldVersion < 4) {
         // Feuille de journée : {date, quart, coches: {idTache: true}, notes, modifie}
         db.createObjectStore("journees", { keyPath: "date" });
+      }
+      if (e.oldVersion < 5) {
+        // Recherche par le sens (RAG) : passages des manuels {id (auto), manuel, page, texte}
+        const passages = db.createObjectStore("passages", { keyPath: "id", autoIncrement: true });
+        passages.createIndex("manuel", "manuel");
+        // et leurs vecteurs, un enregistrement par manuel : {manuel, ids: Int32Array, v: Int8Array}
+        db.createObjectStore("vecteurs", { keyPath: "manuel" });
       }
     };
     req.onsuccess = () => ok(req.result);
@@ -158,4 +165,46 @@ export async function sauverJournee(j) {
 export async function listeJournees() {
   const db = await ouvrir();
   return attendre(db.transaction("journees").objectStore("journees").getAll());
+}
+
+// ---------- Recherche par le sens : passages et vecteurs ----------
+/** Remplace les passages d'un manuel. liste : [{page, texte, v: Int8Array}] */
+export async function remplacerPassages(manuel, liste, dimensions) {
+  const db = await ouvrir();
+  const tx = db.transaction(["passages", "vecteurs"], "readwrite");
+  const st = tx.objectStore("passages");
+  for (const k of await attendre(st.index("manuel").getAllKeys(manuel))) st.delete(k);
+  const ids = new Int32Array(liste.length);
+  const v = new Int8Array(liste.length * dimensions);
+  liste.forEach((p, i) => {
+    v.set(p.v, i * dimensions);
+    const req = st.add({ manuel, page: p.page, texte: p.texte });
+    req.onsuccess = () => { ids[i] = req.result; };
+  });
+  // Les ajouts se terminent dans l'ordre : quand ce dernier repère est écrit, tous les ids sont connus.
+  const repere = st.add({ manuel: "", page: 0, texte: "" });
+  repere.onsuccess = () => {
+    st.delete(repere.result);
+    tx.objectStore("vecteurs").put({ manuel, ids, v });
+  };
+  await finTransaction(tx);
+}
+
+export async function supprimerPassages(manuel) {
+  const db = await ouvrir();
+  const tx = db.transaction(["passages", "vecteurs"], "readwrite");
+  const st = tx.objectStore("passages");
+  for (const k of await attendre(st.index("manuel").getAllKeys(manuel))) st.delete(k);
+  tx.objectStore("vecteurs").delete(manuel);
+  await finTransaction(tx);
+}
+
+export async function tousLesVecteurs() {
+  const db = await ouvrir();
+  return attendre(db.transaction("vecteurs").objectStore("vecteurs").getAll());
+}
+
+export async function lirePassage(id) {
+  const db = await ouvrir();
+  return attendre(db.transaction("passages").objectStore("passages").get(id));
 }

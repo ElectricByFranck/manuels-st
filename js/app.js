@@ -9,6 +9,7 @@ import { initApparence } from "./apparence.js";
 import { initNotes, rendreNotes, verrouiller } from "./notes.js";
 import { carte, initJournal, notesLiees, ouvrirFiche, rendreJournal } from "./journal.js";
 import * as conv from "./conversations.js";
+import * as sens from "./sens.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -155,6 +156,8 @@ async function finTacheLongue() {
 // iOS relâche le verrou si l'app passe en arrière-plan : on le reprend au retour.
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && tachesLongues) garderEcranAllume();
+  // En arrière-plan, on rend la mémoire du modèle de sens à iOS (il se recharge à la question suivante).
+  if (document.visibilityState === "hidden" && !tachesLongues) sens.arreter();
 });
 
 // ---------- Visionneuse de page (pdf.js, hors ligne) ----------
@@ -452,6 +455,13 @@ $("#fichiers").addEventListener("change", async (e) => {
       ligne.className = "ok";
       ligne.textContent = `✓ ${f.name} : ${pages.length} pages` + (existait ? " (remplace l'ancienne version)" : "") +
         (vides ? `. ⚠ ${vides} pages sans texte (scan ? passer un OCR)` : "");
+      if (await sens.actif() && !(await sens.aDesPassages(f.name))) {
+        const texte = ligne.textContent;
+        try {
+          await sens.indexerManuel(f.name, pages, (p) => (ligne.textContent = `${texte} · sens ${Math.round(p * 100)} %`));
+          ligne.textContent = `${texte} · ✓ sens`;
+        } catch (err) { console.error(err); ligne.textContent = `${texte} · recherche par le sens indisponible`; }
+      }
     } catch (err) {
       console.error(err);
       ligne.className = "ko";
@@ -483,6 +493,8 @@ async function rendreManuels() {
     suppr.onclick = async () => {
       if (!confirm(`Supprimer « ${m.nom} » du téléphone ?`)) return;
       await db.supprimerManuel(m.nom);
+      await db.supprimerPassages(m.nom);
+      sens.oublierIndex();
       recherche.retirerManuel(m.nom);
       rendreManuels();
     };
@@ -492,10 +504,35 @@ async function rendreManuels() {
   if (!ul.children.length) ul.innerHTML = `<li class="aide">${manuels.length ? "Aucun résultat." : "Aucun manuel. Touche « Importer des PDF »."}</li>`;
   if (navigator.storage?.estimate) {
     const { usage } = await navigator.storage.estimate();
-    $("#stockage").textContent = `${manuels.length} manuel(s) · ${taille(usage || 0)} utilisés sur le téléphone`;
+    const { passages } = await sens.stats().catch(() => ({ passages: 0 }));
+    $("#stockage").textContent = `${manuels.length} manuel(s) · ${passages ? `${passages} passages indexés · ` : ""}${taille(usage || 0)} utilisés`;
   }
 }
 $("#filtre").addEventListener("input", rendreManuels);
+
+// Index préparé sur le PC (manuels-st-outils) : passages + vecteurs de tous les manuels.
+$("#fichier-index").addEventListener("change", async (e) => {
+  const fichier = e.target.files[0];
+  e.target.value = "";
+  if (!fichier) return;
+  const etat = $("#import-etat");
+  etat.innerHTML = "";
+  const ligne = document.createElement("div");
+  etat.append(ligne);
+  await debutTacheLongue();
+  try {
+    const r = await sens.importerIndex(fichier, (t) => (ligne.textContent = `Index : ${t}`));
+    ligne.className = "ok";
+    ligne.textContent = `✓ Index : ${r.passages} passages de ${r.manuels} manuels.` +
+      ((await sens.actif()) ? "" : " Active « Recherche par le sens » (Plus › Réglages).");
+  } catch (err) {
+    console.error(err);
+    ligne.className = "ko";
+    ligne.textContent = `✗ Index : ${String(err?.message || err).slice(0, 120)}`;
+  }
+  await finTacheLongue();
+  rendreManuels();
+});
 
 // ---------- Réglages ----------
 $("#effacer-historique").onclick = () => {
@@ -577,6 +614,41 @@ $("#supprimer-modele").onclick = async () => {
   majAgentReglages();
 };
 
+// ---------- Recherche par le sens ----------
+async function majSens() {
+  const actif = await sens.actif();
+  const { passages } = await sens.stats().catch(() => ({ passages: 0 }));
+  $("#sens-activer").hidden = actif;
+  $("#sens-supprimer").hidden = !actif;
+  $("#sens-etat").className = actif ? "ok" : "aide";
+  $("#sens-etat").textContent = actif
+    ? (passages ? `✓ Activée · ${passages} passages indexés.` : "✓ Activée. Importe l'index (Manuels › Importer l'index de recherche).")
+    : localStorage.getItem("sens-coupe") === "1" ? "Coupée après un manque de mémoire. Touche « Activer » pour réessayer." : "Non activée.";
+}
+$("#sens-activer").onclick = async () => {
+  const barre = $("#sens-progression"), etat = $("#sens-etat");
+  barre.hidden = false;
+  $("#sens-activer").disabled = true;
+  etat.className = "aide";
+  await debutTacheLongue();
+  try {
+    await sens.installer((t, p) => { etat.textContent = t; barre.value = p; });
+  } catch (err) {
+    console.error(err);
+    etat.className = "ko";
+    etat.textContent = `✗ ${String(err?.message || err).slice(0, 100)}. Touche à nouveau pour reprendre.`;
+  }
+  await finTacheLongue();
+  barre.hidden = true;
+  $("#sens-activer").disabled = false;
+  if (etat.className !== "ko") majSens();
+};
+$("#sens-supprimer").onclick = async () => {
+  if (!confirm("Désactiver la recherche par le sens et supprimer son modèle ? (l'index des manuels est gardé)")) return;
+  await sens.desinstaller();
+  majSens();
+};
+
 // ---------- Démarrage ----------
 initJournal();
 initAgenda();
@@ -584,7 +656,11 @@ initBilan();
 initApparence();
 initNotes();
 // Si le dernier chargement du modèle a fait planter l'app (mémoire iOS), on passe à un plus petit.
+// (D'abord le modèle de sens : s'il était chargé lors d'un plantage, c'est lui qu'on coupe, pas le gros modèle.)
+const alerteSens = sens.verifierPlantage();
+majSens().catch(console.error);
 agent.verifierPlantage().catch(() => "").then(async (alerte) => {
+  alerte ||= alerteSens;
   await majAgentReglages().catch(console.error);
   if (alerte) {
     $("#etat-agent").className = "ko";

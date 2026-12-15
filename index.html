@@ -60,6 +60,9 @@
     <label class="bouton">＋ Importer des PDF
       <input id="fichiers" type="file" accept="application/pdf,.pdf" multiple hidden>
     </label>
+    <label class="bouton secondaire">Importer l'index de recherche
+      <input id="fichier-index" type="file" accept="application/json,.json" hidden>
+    </label>
     <div id="import-etat"></div>
     <input id="filtre" type="search" placeholder="Rechercher un manuel">
     <ul id="liste-manuels"></ul>
@@ -204,6 +207,15 @@
       <progress id="agent-progression" max="1" value="0" hidden></progress>
       <p id="etat-agent" class="aide"></p>
       <button id="supprimer-modele" class="secondaire pleine" hidden>Désactiver et supprimer le modèle</button>
+    </div>
+
+    <h2>Recherche par le sens</h2>
+    <div class="groupe pad">
+      <p class="aide">L'agent comprend ce que tu veux dire, même avec d'autres mots ou en anglais. ≈ 140 Mo, Wi-Fi.</p>
+      <button id="sens-activer" class="pleine">Activer</button>
+      <progress id="sens-progression" max="1" value="0" hidden></progress>
+      <p id="sens-etat" class="aide"></p>
+      <button id="sens-supprimer" class="secondaire pleine" hidden>Désactiver et supprimer</button>
     </div>
 
     <h2>Sauvegarde</h2>

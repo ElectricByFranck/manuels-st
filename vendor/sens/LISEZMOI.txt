@@ -1,0 +1,8 @@
+Moteur de la recherche par le sens (RAG) — fichiers tiers, non modifiés sauf mention.
+
+- transformers.web.min.js : Transformers.js 3.8.1 (Hugging Face), licence Apache-2.0 (voir LICENSE-transformers.txt).
+  Seule modification : les imports « onnxruntime-common » et « onnxruntime-web » pointent vers ./ort.wasm.min.mjs.
+- ort.wasm.min.mjs, ort-wasm-simd-threaded.mjs, ort-wasm-simd-threaded.wasm : ONNX Runtime Web 1.22
+  (Microsoft), licence MIT. Copyright (c) Microsoft Corporation.
+- sens-worker.js : écrit pour cette app.
+- Modèle (téléchargé à l'activation, pas dans ce dépôt) : Xenova/multilingual-e5-small, licence MIT.

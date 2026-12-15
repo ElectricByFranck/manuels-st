@@ -1,13 +1,17 @@
 // Agent IA local : un petit modèle open source qui tourne SUR l'iPhone (WebGPU),
 // gratuit et sans réseau une fois téléchargé. Moteur : WebLLM.
 import * as db from "./db.js";
-import { corriger, decouper, enrichir, extrait, MOTS_VIDES, rechercher } from "./recherche.js";
+import { corriger, decouper, enrichir, MOTS_VIDES, rechercher } from "./recherche.js";
+import * as rag from "./rag.js";
+import * as sens from "./sens.js";
 
 // Modèles proposés. Le 4B a été retiré : il dépasse la mémoire qu'iOS accorde à une web app
 // et fait planter l'app (écran blanc). S'il est encore sur le téléphone, il est effacé au démarrage.
+// Mémoire demandée (WebLLM) : Léger ≈ 1,4 Go, Équilibré ≈ 2 Go. iOS ne donne qu'environ 1,5 à 2 Go à une web app :
+// Léger est donc le choix par défaut ; Équilibré seulement sur un iPhone récent qui ne plante pas.
 export const MODELES = {
-  equilibre: { id: "Qwen3-1.7B-q4f16_1-MLC", nom: "Équilibré (1,7B) ⭐" },
-  leger: { id: "Qwen3-0.6B-q4f16_1-MLC", nom: "Léger (0,6B)" },
+  leger: { id: "Qwen3-0.6B-q4f16_1-MLC", nom: "Léger (0,6B) ⭐ recommandé" },
+  equilibre: { id: "Qwen3-1.7B-q4f16_1-MLC", nom: "Équilibré (1,7B) — iPhone récent" },
 };
 const ANCIENS_MODELES = ["Qwen3-4B-q4f16_1-MLC"];
 const NB_EXTRAITS = 4;      // le modèle a une mémoire de travail limitée (4 096 jetons)
@@ -50,7 +54,7 @@ export function webgpuDisponible() { return "gpu" in navigator; }
 
 export async function modeleChoisi() {
   const cle = await db.lireReglage("modeleLocal");
-  return MODELES[cle] ? cle : "equilibre";
+  return MODELES[cle] ? cle : "leger";
 }
 
 const TEMOIN_CHARGEMENT = "chargement-modele-en-cours";
@@ -74,13 +78,13 @@ async function nettoyerAnciensModeles() {
  *  l'app. Si oui, passe au modèle plus petit. Renvoie un message à afficher, ou "" si tout va bien. */
 export async function verifierPlantage() {
   await nettoyerAnciensModeles().catch(() => {});
-  // Plantage pendant une rédaction : 1re fois = message ; 2e fois = passage au modèle plus petit.
+  // Plantage pendant une rédaction : on passe tout de suite au modèle plus petit (pas de plantages répétés).
   if (localStorage.getItem(TEMOIN_GENERATION)) {
     localStorage.removeItem(TEMOIN_GENERATION);
     const n = Number(localStorage.getItem("plantages-redaction") || 0) + 1;
     localStorage.setItem("plantages-redaction", String(n));
     const actuel = await modeleChoisi();
-    if (n >= 2 && PLUS_PETIT[actuel]) {
+    if (n >= 1 && PLUS_PETIT[actuel]) {
       localStorage.removeItem("plantages-redaction");
       localStorage.setItem(TEMOIN_CHARGEMENT, actuel); // traité juste en dessous comme un plantage de chargement
     } else {
@@ -91,8 +95,8 @@ export async function verifierPlantage() {
   if (plante && !MODELES[plante]) { // ancien modèle (4B) qui avait planté : déjà effacé ci-dessus
     localStorage.removeItem(TEMOIN_CHARGEMENT);
     await db.ecrireReglage("agentLocalActif", false);
-    await db.ecrireReglage("modeleLocal", "equilibre");
-    return "⚠ Ancien modèle trop lourd effacé. Touche « Télécharger et activer » (Équilibré).";
+    await db.ecrireReglage("modeleLocal", "leger");
+    return "⚠ Ancien modèle trop lourd effacé. Touche « Télécharger et activer » (Léger).";
   }
   if (!plante) return "";
   localStorage.removeItem(TEMOIN_CHARGEMENT);
@@ -169,6 +173,8 @@ function ajuster(messages, maxTokens) {
 /** Génère un texte en continu. ecrire(texteSoFar) est appelé à chaque morceau. */
 export async function generer(messages, ecrire = () => {}, maxTokens = 600, essai = 0) {
   maxTokens = Math.min(maxTokens, 700);
+  // Premier chargement du gros modèle : on libère d'abord la mémoire du modèle de sens (il se rechargera seul).
+  if (!moteur) sens.arreter();
   const m = await charger(await modeleChoisi());
   // Témoin : si iOS tue l'app pendant la rédaction, on le saura au prochain démarrage.
   localStorage.setItem(TEMOIN_GENERATION, "1");
@@ -294,6 +300,48 @@ function nomCourt(m) {
   return n.length > 38 ? n.slice(0, 37) + "…" : n;
 }
 
+// Réécriture de la question pour la recherche (étape classique d'un RAG).
+let equipementsConnus = null;
+async function listeEquipements() {
+  equipementsConnus ??= [...new Set((await db.listeManuels()).map((m) => rag.equipement(m.nom)))].join(", ");
+  return equipementsConnus;
+}
+export function oublierEquipements() { equipementsConnus = null; }
+const CONSIGNES_REQUETE = `Tu prépares une recherche dans les manuels techniques d'un technicien (manuels surtout en anglais).
+Équipements des manuels : {EQUIPEMENTS}.
+Lis son dernier message (et la conversation) et réponds EXACTEMENT sur deux lignes, sans rien d'autre :
+TYPE: MANUEL (équipement, panne, alarme, réglage, procédure, câblage, mesure) ou GENERAL (tout le reste)
+RECHERCHE: le message réécrit en anglais technique, court, avec le nom de l'équipement s'il est connu par la conversation
+
+Exemples :
+Message : le voyant rouge clignote sur le réchauffeur
+TYPE: MANUEL
+RECHERCHE: switch heater red fault LED flashing
+Message : et pour la réinitialiser ? (conversation sur le Hellfire 400)
+TYPE: MANUEL
+RECHERCHE: Thermon Hellfire 400 reset fault alarm
+Message : donne-moi une recette de crêpes
+TYPE: GENERAL
+RECHERCHE: -`;
+
+async function reformuler(question) {
+  const recents = conversation.slice(-4).map((m) => `${m.role === "user" ? "Technicien" : "Agent"} : ${essentiel(m.content, 160)}`).join("\n");
+  const contexteCourt = (sujets.length ? `Sujets de la conversation : ${sujets.slice(0, 3).join(" ; ")}\n` : "") +
+    (recents ? `Conversation récente :\n${recents}\n` : "");
+  try {
+    const t = await generer([
+      { role: "system", content: CONSIGNES_REQUETE.replace("{EQUIPEMENTS}", await listeEquipements()) },
+      { role: "user", content: `${contexteCourt}Message : ${question}` },
+    ], () => {}, 60);
+    const type = /TYPE\s*:\s*G[ÉE]N[ÉE]RAL/i.test(t) ? "general" : "manuel";
+    const requete = (t.match(/RECHERCHE\s*:\s*(.+)/i)?.[1] || "").trim().replace(/^[-–—]$/, "");
+    return { type, requete };
+  } catch (e) {
+    console.warn("Réécriture impossible, recherche avec la question telle quelle", e);
+    return { type: "manuel", requete: "" };
+  }
+}
+
 async function discuter(question, ecrire) {
   const texte = await generer([
     { role: "system", content: CONSIGNES_DISCUSSION },
@@ -321,44 +369,45 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
   const note = corrections.length ? `🔎 ${corrections.map(([a, b]) => `« ${b} » (tu as écrit « ${a} »)`).join(", ")}\n\n` : "";
   const ecrireAvecNote = (t) => { etape(null); ecrire(note + t); };
   let presentation = estPresentation(q);
-  const coeur = q.replace(PRESENTATION, " ");
-  let pages = await rechercher([q], 8);
-  let suite = false;
-  if (!pertinent(coeur, pages[0])) {
-    // Question de suite (« et comment on le réinitialise ? », « reviens à la caméra ») :
-    // on essaie avec chaque sujet déjà abordé, du plus récent au plus ancien.
-    for (const s of sujets) {
-      const avecSujet = await rechercher([q, s], NB_EXTRAITS);
-      if (pertinent(`${coeur} ${s}`, avecSujet[0])) { pages = avecSujet; suite = true; sujet = s; break; }
-    }
+  const coeur = q.replace(PRESENTATION, " ").trim() || q;
+  // 1) L'agent comprend la question : manuel ou discussion ? Et il la réécrit en anglais technique
+  //    (les manuels sont surtout en anglais), en tenant compte de la conversation (« et pour la réinitialiser ? »).
+  sens.arreter();
+  const { type, requete } = await reformuler(coeur);
+  if (type === "general" && !notes.length) {
+    // Sauf si la question cite mot pour mot une référence des manuels (« P3727 », un code d'alarme…).
+    const [page] = await rechercher([q], 1);
+    if (!rag.pertinentMots(q, page)) return discuter(question, (t) => { etape(null); ecrire(t); });
   }
-  if (!notes.length && !suite && !pertinent(coeur, pages[0])) {
-    // Rien de pertinent dans les manuels : question générale, l'agent répond librement
-    // (sans inventer de valeur technique d'équipement).
+  // 2) RAG : recherche par le sens (si activée) + par les mots, fusionnées.
+  const outils = { rechercherMots: rechercher, chercherSens: (await sens.actif()) ? (t, n) => sens.chercher(t, n) : null };
+  const r = await rag.chercher(coeur, requete, outils, 6);
+  sens.arreter(); // libère sa mémoire avant la rédaction : jamais les deux modèles en même temps
+  if (!r.passages.length || (!outils.chercherSens && !r.parMots && !notes.length)) {
     return discuter(question, (t) => { etape(null); ecrire(t); });
   }
-  // Trop vague ? On pose une question pour préciser au lieu de répondre au hasard.
-  const motsCles = [...new Set(decouper(coeur).filter((t) => t.length >= 3 && !MOTS_VIDES.has(t)))];
-  if (!suite && !notes.length) {
-    // 1) Aucun équipement nommé et plusieurs équipements possibles → « Lequel ? »
-    const proches = [...new Set(pages.filter((p) => p.score >= pages[0].score * 0.7).map((p) => p.manuel))];
-    const nomme = proches.some((m) => { const n = new Set(decouper(m)); return motsCles.some((t) => n.has(t)); });
-    if (proches.length >= 2 && !nomme) {
-      const texte = "Ça concerne plusieurs équipements. Lequel as-tu devant toi ?";
+  if (!notes.length) {
+    // 3) Plusieurs équipements possibles et aucun nommé (ni dans la question, ni par la conversation) → « Lequel ? »
+    const base = r.parSens.length ? r.parSens.slice(0, 4) : r.passages.slice(0, 4);
+    const choix = rag.ambigus(`${coeur} ${requete}`, base);
+    if (choix.length) {
+      const texte = "Ça peut concerner plusieurs équipements. Lequel as-tu devant toi ?";
       conv.precision = q;
       retenir(q, texte);
-      return { texte: note + texte, sources: [],
-        suggestions: proches.slice(0, 4).map((m) => ({ label: nomCourt(m), question: nomCourt(m) })) };
+      return { texte: note + texte, sources: [], suggestions: choix.map((e) => ({ label: e, question: e })) };
     }
-    // 2) Juste un nom d'équipement (« GCP 5000 ») → on le présente et on demande ce qu'il veut savoir.
-    const nomTrouve = new Set(decouper(pages[0]?.manuel || ""));
-    if (motsCles.length && motsCles.every((t) => nomTrouve.has(t))) presentation = true;
+    // Juste un nom d'équipement (« GCP 5000 ») → on le présente et on demande ce qu'il veut savoir.
+    const cles = rag.motsCles(coeur);
+    const nomTrouve = new Set(decouper(r.passages[0]?.manuel || ""));
+    if (cles.length && cles.every((t) => nomTrouve.has(t))) presentation = true;
   }
-  retenirSujet(suite ? sujet : coeur.replace(/[?!.]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60));
+  const suite = false;
+  const pages = r.passages;
+  retenirSujet(rag.equipement(pages[0].manuel));
   if (presentation) {
     // Une seule référence par manuel, pas une liste de pages, et des boutons pour continuer.
     const parManuel = [...new Map(pages.map((p) => [p.manuel, p])).values()].slice(0, NB_EXTRAITS);
-    const sources = parManuel.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: extrait(p.texte, [q], 400) }));
+    const sources = parManuel.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: p.texte.slice(0, 400) }));
     const texte = await generer([
       { role: "system", content: CONSIGNES_PRESENTATION },
       ...contexte(),
@@ -369,9 +418,8 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
   }
   // Avec un historique, un extrait de moins pour garder de la place à la conversation.
   const nb = conversation.length ? NB_EXTRAITS - 1 : NB_EXTRAITS;
-  // Seulement les pages vraiment proches de la meilleure (pas celles d'autres équipements).
-  const sources = pages.filter((p) => p.score >= pages[0].score * 0.5).slice(0, nb).map((p, i) => ({
-    num: i + 1, manuel: p.manuel, page: p.page, extrait: extrait(p.texte, [q, suite ? sujet : ""], TAILLE_EXTRAIT),
+  const sources = pages.slice(0, nb).map((p, i) => ({
+    num: i + 1, manuel: p.manuel, page: p.page, extrait: p.texte.slice(0, TAILLE_EXTRAIT),
   }));
   const blocs = sources.map((s) => `[${s.num}] ${s.manuel}, page ${s.page} :\n${s.extrait}`);
   const blocNotes = notes.length
