@@ -33,7 +33,7 @@ iOS n'installe une web app qu'à partir d'une adresse `https://`. On utilise **G
 ## 3. Activer l'agent IA (gratuit, en ligne)
 
 L'agent tourne en ligne, gratuitement, chez Google (Gemini) : rapide, bien meilleur qu'un modèle dans le téléphone, et **aucun plantage**.
-1. Va sur [aistudio.google.com/apikey](https://aistudio.google.com/apikey) avec ton compte Google, accepte les conditions, puis **Create API key**. Copie la clé (elle commence par `AIza`).
+1. Va sur [aistudio.google.com/apikey](https://aistudio.google.com/apikey) avec ton compte Google, accepte les conditions, puis **Create API key**. Copie la clé (elle commence par `AIza` ou `AQ.`). Colle-la **seulement dans l'app**, nulle part ailleurs.
 2. Dans l'app : **Plus › Réglages › Agent IA**, colle la clé, **Enregistrer la clé**. Tu dois voir « ✓ Agent en ligne prêt · Google Gemini ».
 3. Ce qui part chez Google : ta question, les quelques passages de manuels trouvés, le fil de la conversation et tes interventions passées liées à la question. Les PDF, le reste du journal et les notes restent sur le téléphone. ⚠ Sur le palier gratuit, **Google peut utiliser ces échanges pour améliorer ses modèles** : n'écris pas de mot de passe ni d'info confidentielle dans tes questions.
 4. **Sans réseau**, l'app cherche dans tes manuels (hors ligne) ; l'agent répond dès que tu captes.

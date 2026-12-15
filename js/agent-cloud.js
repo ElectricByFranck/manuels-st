@@ -1,5 +1,5 @@
 // Agent EN LIGNE (gratuit), avec TA clé personnelle. Le service est reconnu tout seul d'après la clé :
-//  - Google Gemini (recommandé) : clé « AIza… » sur aistudio.google.com/apikey (un compte Google suffit) ;
+//  - Google Gemini (recommandé) : clé « AIza… » ou « AQ.… » sur aistudio.google.com/apikey (un compte Google suffit) ;
 //  - Mistral, OpenRouter, Groq : autres paliers gratuits.
 // Rien de lourd ne tourne sur le téléphone : plus de plantage par manque de mémoire.
 // Ce qui part chez le service : ta question, les quelques passages de manuels trouvés, le fil de la conversation
@@ -14,7 +14,8 @@ export const SERVICES = {
   gemini: {
     nom: "Google Gemini",
     api: "https://generativelanguage.googleapis.com/v1beta/openai",
-    reconnait: (cle) => /^AIza[0-9A-Za-z_-]{30,}$/.test(cle),
+    // Deux formats de clé Google : l'ancien « AIza… » et le nouveau « AQ.… ».
+    reconnait: (cle) => /^AIza[0-9A-Za-z_-]{30,}$/.test(cle) || /^AQ.[0-9A-Za-z_.-]{30,}$/.test(cle),
     // Le plus récent « flash » (rapide et gratuit) ; « flash-lite » pour la réécriture des questions.
     choisir: (ids) => ({
       modele: ids.filter((i) => /^gemini-\d+(\.\d+)?-flash$/.test(i)).sort(parVersion)[0] || ids.find((i) => i === "gemini-flash-latest"),
@@ -78,7 +79,7 @@ export async function disponible() {
 export async function enregistrerCle(cle) {
   cle = cle.trim();
   const service = serviceDe(cle);
-  if (!service) throw new Error("Clé non reconnue. Une clé Google Gemini commence par « AIza ».");
+  if (!service) throw new Error("Clé non reconnue. Une clé Google Gemini commence par « AIza » ou « AQ. ».");
   const s = SERVICES[service];
   let rep;
   try {
