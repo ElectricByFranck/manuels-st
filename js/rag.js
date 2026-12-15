@@ -1,3 +1,4 @@
+// S&C ElectricByFranck — code source protégé, empreinte EBF-24AD-74AA-AFC7.
 // RAG : trouve les passages des manuels à donner à l'agent pour qu'il rédige sa réponse.
 // Deux recherches combinées :
 //  - par le SENS (sens.js) : comprend les reformulations et le français ↔ anglais ;

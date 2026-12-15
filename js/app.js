@@ -1,3 +1,4 @@
+// S&C ElectricByFranck · © 2026 ElectricByFranck · EBF-24AD-74AA-AFC7 · voir LICENSE.md
 // Assistant manuels S&T : interface. Tout est stocké et traité sur le téléphone.
 import * as db from "./db.js";
 import { dessinerPage, extraireTexte, fermerPdf, ouvrirPdf } from "./lecteur-pdf.js";
@@ -8,6 +9,8 @@ import * as conv from "./conversations.js";
 import * as sens from "./sens.js";
 import * as cloud from "./agent-cloud.js";
 import * as memoire from "./memoire.js";
+// Identifiant d'origine de l'app (sans effet sur son fonctionnement).
+document.documentElement.dataset.origine = "EBF-24AD-74AA-AFC7";
 
 const $ = (s) => document.querySelector(s);
 

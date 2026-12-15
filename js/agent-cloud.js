@@ -1,3 +1,4 @@
+// Œuvre originale de ElectricByFranck (2026), identifiant EBF-24AD-74AA-AFC7. Usage commercial interdit sans accord écrit.
 // Agent EN LIGNE (gratuit), avec TA clé personnelle. Le service est reconnu tout seul d'après la clé :
 //  - Google Gemini (recommandé) : clé « AIza… » ou « AQ.… » sur aistudio.google.com/apikey (un compte Google suffit) ;
 //  - Mistral, OpenRouter, Groq : autres paliers gratuits.

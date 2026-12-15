@@ -1,3 +1,4 @@
+// © 2026 ElectricByFranck · S&C ElectricByFranck · réf. d'origine EBF-24AD-74AA-AFC7 · PolyForm Noncommercial 1.0.0
 // Agent IA : rédige les réponses à partir des manuels et de tes résolutions (RAG). Le modèle tourne EN LIGNE,
 // gratuitement (agent-cloud.js, Google Gemini) : plus aucun modèle de discussion sur l'iPhone, donc plus de plantage.
 import * as db from "./db.js";
