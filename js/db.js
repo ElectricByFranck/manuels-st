@@ -1,45 +1,45 @@
-// Stockage local sur le téléphone (IndexedDB) : les PDF et le texte de chaque page.
+// S&C ElectricByFranck · © 2026 ElectricByFranck · EBF-24AD-74AA-AFC7 · voir LICENSE.md
+// Stockage local sur le téléphone (IndexedDB). Rien ne sort du téléphone.
+//  - manuels : {nom, fichier (Blob), nbPages, pagesSansTexte, taille, ajoute, source?}
+//  - pages   : {id: "nom#page", manuel, page, texte}  → recherche par mots clés
+//  - carnet  : {id (auto), type, date "AAAA-MM-JJ", texte, cree, modifie}  → rubrique personnelle
+//  - reglages: valeurs diverses (clé → valeur)
+//  - passages / vecteurs : index de la recherche par le sens (agent IA, optionnel)
+//  - suivis  : ancienne Mémoire, migrée dans le carnet
 const NOM_BASE = "manuels-st";
+const VERSION_BASE = 7;
 let basePromise;
 
 function ouvrir() {
   basePromise ??= new Promise((ok, ko) => {
-    const req = indexedDB.open(NOM_BASE, 6);
+    const req = indexedDB.open(NOM_BASE, VERSION_BASE);
     req.onupgradeneeded = (e) => {
       const db = req.result;
       if (e.oldVersion < 1) {
-        db.createObjectStore("manuels", { keyPath: "nom" });       // {nom, fichier (Blob), nbPages, ajoute, pagesSansTexte}
-        const pages = db.createObjectStore("pages", { keyPath: "id" }); // {id: "nom#page", manuel, page, texte}
+        db.createObjectStore("manuels", { keyPath: "nom" });
+        const pages = db.createObjectStore("pages", { keyPath: "id" });
         pages.createIndex("manuel", "manuel");
-        db.createObjectStore("reglages");                          // clé API, etc.
-      }
-      if (e.oldVersion < 2) {
-        // Journal : {id, date, site, equipement, probleme, actions, statut, notes, modifie}
-        db.createObjectStore("interventions", { keyPath: "id" });
-      }
-      if (e.oldVersion < 3) {
-        // Agenda : {id, type: travail|ecole|rdv, titre, date, debut, fin, lieu, notes, repetition, jusquau, rappel}
-        db.createObjectStore("agenda", { keyPath: "id" });
-      }
-      if (e.oldVersion < 4) {
-        // Feuille de journée : {date, quart, coches: {idTache: true}, notes, modifie}
-        db.createObjectStore("journees", { keyPath: "date" });
+        db.createObjectStore("reglages");
       }
       if (e.oldVersion < 5) {
-        // Recherche par le sens (RAG) : passages des manuels {id (auto), manuel, page, texte}
         const passages = db.createObjectStore("passages", { keyPath: "id", autoIncrement: true });
         passages.createIndex("manuel", "manuel");
-        // et leurs vecteurs, un enregistrement par manuel : {manuel, ids: Int32Array, v: Int8Array}
         db.createObjectStore("vecteurs", { keyPath: "manuel" });
       }
-      if (e.oldVersion < 6) {
-        // Mémoire : problèmes traités avec l'agent et leur résolution
-        // {id (auto), date "AAAA-MM-JJ", cree, question, equipement, statut: "ouvert"|"resolu", solution, modifie}
-        db.createObjectStore("suivis", { keyPath: "id", autoIncrement: true });
+      if (e.oldVersion < 6) db.createObjectStore("suivis", { keyPath: "id", autoIncrement: true });
+      if (e.oldVersion < 7) {
+        // Rubrique personnelle (tâches du superviseur, rapports de fin de quart, notes de dépannage).
+        const carnet = db.createObjectStore("carnet", { keyPath: "id", autoIncrement: true });
+        carnet.createIndex("date", "date");
+        // Anciennes fonctions retirées (journal, agenda, feuilles de journée) : déjà vidées, on enlève leurs espaces.
+        for (const ancien of ["interventions", "agenda", "journees"]) {
+          if (db.objectStoreNames.contains(ancien)) db.deleteObjectStore(ancien);
+        }
       }
     };
     req.onsuccess = () => ok(req.result);
     req.onerror = () => ko(req.error);
+    req.onblocked = () => console.warn("Base bloquée par un autre onglet de l'app : ferme-le.");
   });
   return basePromise;
 }
@@ -51,6 +51,7 @@ function finTransaction(tx) {
   return new Promise((ok, ko) => { tx.oncomplete = ok; tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); });
 }
 
+// ---------- Manuels ----------
 export async function ajouterManuel(manuel, pages) {
   const db = await ouvrir();
   await supprimerManuel(manuel.nom); // remplace une ancienne version du même nom
@@ -65,16 +66,27 @@ export async function supprimerManuel(nom) {
   const tx = db.transaction(["manuels", "pages"], "readwrite");
   tx.objectStore("manuels").delete(nom);
   const index = tx.objectStore("pages").index("manuel");
-  const cles = await attendre(index.getAllKeys(nom));
-  for (const k of cles) tx.objectStore("pages").delete(k);
+  const req = index.openKeyCursor(IDBKeyRange.only(nom));
+  req.onsuccess = () => {
+    const c = req.result;
+    if (c) { tx.objectStore("pages").delete(c.primaryKey); c.continue(); }
+  };
   await finTransaction(tx);
 }
 
+/** Met à jour la fiche d'un manuel (ex. son lien d'origine) sans toucher à ses pages. */
+export async function majManuel(manuel) {
+  const db = await ouvrir();
+  const tx = db.transaction("manuels", "readwrite");
+  tx.objectStore("manuels").put(manuel);
+  await finTransaction(tx);
+}
+
+/** Liste des manuels (sans le fichier PDF, pour rester léger). */
 export async function listeManuels() {
   const db = await ouvrir();
   const tous = await attendre(db.transaction("manuels").objectStore("manuels").getAll());
-  return tous.map(({ fichier, ...infos }) => ({ ...infos, taille: fichier.size }))
-    .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  return tous.map(({ fichier, ...m }) => ({ ...m, taille: m.taille ?? fichier?.size ?? 0 }));
 }
 
 export async function fichierManuel(nom) {
@@ -82,6 +94,7 @@ export async function fichierManuel(nom) {
   return (await attendre(db.transaction("manuels").objectStore("manuels").get(nom)))?.fichier;
 }
 
+/** Parcourt toutes les pages de tous les manuels (recherche par mots clés). */
 export async function toutesLesPages(chaquePage) {
   const db = await ouvrir();
   const req = db.transaction("pages").objectStore("pages").openCursor();
@@ -101,6 +114,7 @@ export async function lirePage(id) {
   return attendre(db.transaction("pages").objectStore("pages").get(id));
 }
 
+// ---------- Réglages ----------
 export async function lireReglage(cle) {
   const db = await ouvrir();
   return attendre(db.transaction("reglages").objectStore("reglages").get(cle));
@@ -109,71 +123,40 @@ export async function lireReglage(cle) {
 export async function ecrireReglage(cle, valeur) {
   const db = await ouvrir();
   const tx = db.transaction("reglages", "readwrite");
-  tx.objectStore("reglages").put(valeur, cle);
+  if (valeur == null) tx.objectStore("reglages").delete(cle);
+  else tx.objectStore("reglages").put(valeur, cle);
   await finTransaction(tx);
 }
 
-// ---------- Journal des interventions ----------
-export async function sauverIntervention(fiche) {
+// ---------- Carnet ----------
+export async function sauverEntree(entree) {
   const db = await ouvrir();
-  const tx = db.transaction("interventions", "readwrite");
-  tx.objectStore("interventions").put({ ...fiche, modifie: Date.now() });
+  const tx = db.transaction("carnet", "readwrite");
+  const id = await attendre(tx.objectStore("carnet").put({ ...entree, modifie: Date.now() }));
+  await finTransaction(tx);
+  return id;
+}
+
+export async function lireEntree(id) {
+  const db = await ouvrir();
+  return attendre(db.transaction("carnet").objectStore("carnet").get(id));
+}
+
+/** Toutes les entrées, de la plus récente à la plus ancienne. */
+export async function listeEntrees() {
+  const db = await ouvrir();
+  const toutes = await attendre(db.transaction("carnet").objectStore("carnet").getAll());
+  return toutes.sort((a, b) => (b.date || "").localeCompare(a.date || "") || b.cree - a.cree);
+}
+
+export async function supprimerEntrees(ids) {
+  const db = await ouvrir();
+  const tx = db.transaction("carnet", "readwrite");
+  for (const id of ids) tx.objectStore("carnet").delete(id);
   await finTransaction(tx);
 }
 
-export async function listeInterventions() {
-  const db = await ouvrir();
-  const toutes = await attendre(db.transaction("interventions").objectStore("interventions").getAll());
-  return toutes.sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
-}
-
-export async function supprimerIntervention(id) {
-  const db = await ouvrir();
-  const tx = db.transaction("interventions", "readwrite");
-  tx.objectStore("interventions").delete(id);
-  await finTransaction(tx);
-}
-
-// ---------- Agenda ----------
-export async function sauverEvenement(ev) {
-  const db = await ouvrir();
-  const tx = db.transaction("agenda", "readwrite");
-  tx.objectStore("agenda").put(ev);
-  await finTransaction(tx);
-}
-
-export async function listeEvenements() {
-  const db = await ouvrir();
-  return attendre(db.transaction("agenda").objectStore("agenda").getAll());
-}
-
-export async function supprimerEvenement(id) {
-  const db = await ouvrir();
-  const tx = db.transaction("agenda", "readwrite");
-  tx.objectStore("agenda").delete(id);
-  await finTransaction(tx);
-}
-
-// ---------- Feuilles de journée ----------
-export async function lireJournee(date) {
-  const db = await ouvrir();
-  return attendre(db.transaction("journees").objectStore("journees").get(date));
-}
-
-export async function sauverJournee(j) {
-  const db = await ouvrir();
-  const tx = db.transaction("journees", "readwrite");
-  tx.objectStore("journees").put({ ...j, modifie: Date.now() });
-  await finTransaction(tx);
-}
-
-export async function listeJournees() {
-  const db = await ouvrir();
-  return attendre(db.transaction("journees").objectStore("journees").getAll());
-}
-
-// ---------- Recherche par le sens : passages et vecteurs ----------
-/** Remplace les passages d'un manuel. liste : [{page, texte, v: Int8Array}] */
+// ---------- Index de la recherche par le sens (agent IA, optionnel) ----------
 export async function remplacerPassages(manuel, liste, dimensions) {
   const db = await ouvrir();
   const tx = db.transaction(["passages", "vecteurs"], "readwrite");
@@ -194,7 +177,6 @@ export async function remplacerPassages(manuel, liste, dimensions) {
   };
   await finTransaction(tx);
 }
-
 export async function supprimerPassages(manuel) {
   const db = await ouvrir();
   const tx = db.transaction(["passages", "vecteurs"], "readwrite");
@@ -203,59 +185,18 @@ export async function supprimerPassages(manuel) {
   tx.objectStore("vecteurs").delete(manuel);
   await finTransaction(tx);
 }
-
 export async function tousLesVecteurs() {
   const db = await ouvrir();
   return attendre(db.transaction("vecteurs").objectStore("vecteurs").getAll());
 }
-
 export async function lirePassage(id) {
   const db = await ouvrir();
   return attendre(db.transaction("passages").objectStore("passages").get(id));
 }
 
-// ---------- Effacement des données personnelles (fonctions retirées) ----------
-/** Vide le journal, l'agenda, les feuilles de journée, la routine, les notes et les notes protégées. */
-export async function effacerDonneesPersonnelles() {
-  const db = await ouvrir();
-  const tx = db.transaction(["interventions", "agenda", "journees", "reglages"], "readwrite");
-  tx.objectStore("interventions").clear();
-  tx.objectStore("agenda").clear();
-  tx.objectStore("journees").clear();
-  for (const cle of ["routine", "notes", "coffre"]) tx.objectStore("reglages").delete(cle);
-  await finTransaction(tx);
-}
-
-// ---------- Mémoire : problèmes traités et résolutions ----------
-export async function sauverSuivi(suivi) {
-  const db = await ouvrir();
-  const tx = db.transaction("suivis", "readwrite");
-  const req = tx.objectStore("suivis").put({ ...suivi, modifie: Date.now() });
-  const id = await attendre(req);
-  await finTransaction(tx);
-  return id;
-}
-export async function lireSuivi(id) {
-  const db = await ouvrir();
-  return attendre(db.transaction("suivis").objectStore("suivis").get(id));
-}
+// ---------- Ancienne Mémoire (migrée dans le carnet) ----------
 export async function listeSuivis() {
   const db = await ouvrir();
   const tous = await attendre(db.transaction("suivis").objectStore("suivis").getAll());
   return tous.sort((a, b) => b.cree - a.cree);
-}
-export async function supprimerSuivi(id) {
-  const db = await ouvrir();
-  const tx = db.transaction("suivis", "readwrite");
-  tx.objectStore("suivis").delete(id);
-  await finTransaction(tx);
-}
-/** Remplace toutes les « pages » d'un pseudo-manuel (ex. « Mes résolutions ») dans la recherche par mots. */
-export async function remplacerPages(manuel, pages) {
-  const db = await ouvrir();
-  const tx = db.transaction("pages", "readwrite");
-  const st = tx.objectStore("pages");
-  for (const k of await attendre(st.index("manuel").getAllKeys(manuel))) st.delete(k);
-  for (const p of pages) st.put({ id: `${manuel}#${p.page}`, manuel, page: p.page, texte: p.texte });
-  await finTransaction(tx);
 }

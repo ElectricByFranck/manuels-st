@@ -2,6 +2,7 @@
 // que la question, même avec d'autres mots ou dans l'autre langue (« ça clignote rouge » ≈ « red LED flashing »).
 // Le modèle de sens (≈ 130 Mo) tourne dans un thread à part ; tout reste sur le téléphone.
 import * as db from "./db.js";
+import { t } from "./i18n.js";
 import { compresser, decouperPage, DIMENSIONS, MODELE_SENS, pourPassage, pourQuestion } from "./passages.js";
 
 export const CACHE_MOTEUR = "sens-1";           // fichiers du moteur (gardés entre les mises à jour de l'app)
@@ -32,7 +33,7 @@ export function verifierPlantage() {
   localStorage.removeItem(TEMOIN);
   localStorage.removeItem("generation-en-cours");
   localStorage.setItem("sens-coupe", "1");
-  return "⚠ La recherche par le sens a manqué de mémoire : coupée. L'agent utilise la recherche par mots.";
+  return t("sens.plantage");
 }
 
 // ---------- Thread du modèle ----------
@@ -50,7 +51,7 @@ function thread() {
     if (data.erreur) a.ko(new Error(data.erreur)); else a.ok(data);
   };
   travailleur.onerror = (e) => {
-    for (const a of attentes.values()) a.ko(new Error(e.message || "Erreur du modèle de sens"));
+    for (const a of attentes.values()) a.ko(new Error(e.message || t("sens.erreurModele")));
     attentes.clear();
     arreter();
   };
@@ -83,15 +84,15 @@ export async function installer(progression = () => {}) {
   for (const url of FICHIERS_MOTEUR) {
     if (await cache.match(url)) continue;
     const rep = await fetch(url, { cache: "reload" });
-    if (!rep.ok) throw new Error(`Fichier manquant : ${url.split("/").pop()}`);
+    if (!rep.ok) throw new Error(t("sens.fichierManquant", { nom: url.split("/").pop() }));
     await cache.put(url, rep);
   }
   const totaux = new Map();
   await demander({ type: "charger" }, ({ fichier, charge, total }) => {
     totaux.set(fichier, [charge, total]);
-    let c = 0, t = 0;
-    for (const [a, b] of totaux.values()) { c += a; t += b; }
-    progression(`Modèle de sens… ${Math.round(c / 1e6)} / ${Math.round(t / 1e6)} Mo`, t ? c / t : 0);
+    let fait = 0, attendu = 0;
+    for (const [a, b] of totaux.values()) { fait += a; attendu += b; }
+    progression(t("sens.telechargement", { fait: Math.round(fait / 1e6), total: Math.round(attendu / 1e6) }), attendu ? fait / attendu : 0);
   });
   await db.ecrireReglage("sensActif", true);
   localStorage.removeItem("sens-coupe");
@@ -183,10 +184,10 @@ export async function chercher(question, k = 12) {
 // ---------- Import ----------
 /** Importe le fichier index-sens.json préparé sur le PC. progression(texte, 0..1) */
 export async function importerIndex(fichier, progression = () => {}) {
-  progression("Lecture du fichier…", 0);
+  progression(t("sens.lecture"), 0);
   const donnees = JSON.parse(await fichier.text());
-  if (donnees.format !== "index-sens") throw new Error("Ce n'est pas un index de recherche (index-sens.json).");
-  if (donnees.modele !== MODELE_SENS || donnees.dimensions !== DIMENSIONS) throw new Error("Index préparé avec un autre modèle : relance l'outil du PC.");
+  if (donnees.format !== "index-sens") throw new Error(t("sens.pasUnIndex"));
+  if (donnees.modele !== MODELE_SENS || donnees.dimensions !== DIMENSIONS) throw new Error(t("sens.autreModele"));
   const brut = Uint8Array.from(atob(donnees.vecteurs), (c) => c.charCodeAt(0));
   const tous = new Int8Array(brut.buffer);
   const parManuel = new Map();

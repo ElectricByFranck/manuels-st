@@ -1,0 +1,181 @@
+// S&C ElectricByFranck — code source protégé, empreinte EBF-24AD-74AA-AFC7.
+// Réglages (comme l'app Claude) : une liste groupée ; chaque rubrique s'ouvre sur sa page avec ‹ Retour.
+import * as cloud from "./agent-cloud.js";
+import * as sens from "./sens.js";
+import { t, langue, LANGUES, changerLangue } from "./i18n.js";
+import { $, echapper, toast } from "./interface.js";
+import * as carnet from "./carnet.js";
+import { exporterSources } from "./manuels.js";
+
+let quandIaChange = () => {};
+let quandConversationsEffacees = () => {};
+
+/** L'agent IA est optionnel : désactivé par défaut. */
+export const iaActive = () => localStorage.getItem("ia-active") === "1";
+
+// ---------- Navigation entre les pages des Réglages ----------
+export function ouvrirPage(nom) {
+  for (const page of document.querySelectorAll(".reglages-page")) page.hidden = page.dataset.page !== nom;
+  $("#defile").scrollTo(0, 0);
+  if (nom === "accueil") majValeurs();
+  if (nom === "agent") majAgent();
+  const titre = document.querySelector(`.reglages-page[data-page="${nom}"] h2`);
+  if (titre && nom !== "accueil") { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
+}
+document.querySelectorAll("[data-ouvrir]").forEach((b) => (b.onclick = () => ouvrirPage(b.dataset.ouvrir)));
+document.querySelectorAll("[data-retour]").forEach((b) => (b.onclick = () => ouvrirPage("accueil")));
+
+/** Valeurs affichées à droite des lignes. */
+async function majValeurs() {
+  $("#valeur-langue").textContent = LANGUES[langue()].nom;
+  $("#valeur-apparence").textContent = $("#ap-theme")?.selectedOptions?.[0]?.textContent || "";
+  const conf = await cloud.configuration().catch(() => null);
+  $("#valeur-agent").textContent = !iaActive() ? t("reglages.inactive") : conf?.cle ? cloud.SERVICES[conf.service].nom : t("reglages.agentNonConfigure");
+  $("#ligne-effacer-conv").hidden = !iaActive();
+}
+fetch("sw.js").then((r) => r.text()).then((code) => {
+  $("#valeur-version").textContent = code.match(/VERSION = "([^"]+)"/)?.[1] || "—";
+}).catch(() => {});
+
+// ---------- Langue ----------
+function rendreLangues() {
+  $("#liste-langues").replaceChildren(...Object.entries(LANGUES).map(([code, { nom }]) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "reglages-ligne";
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(code === langue()));
+    b.lang = code;
+    b.innerHTML = `<span class="ligne-nom">${echapper(nom)}</span><span class="ligne-coche" aria-hidden="true">${code === langue() ? "✓" : ""}</span>`;
+    b.onclick = () => { changerLangue(code); rendreLangues(); };
+    li.append(b);
+    return li;
+  }));
+}
+
+// ---------- Agent IA (optionnel) ----------
+$("#ia-active").onchange = (e) => {
+  localStorage.setItem("ia-active", e.target.checked ? "1" : "0");
+  majAgent();
+  quandIaChange(e.target.checked);
+};
+async function majAgent() {
+  const actif = iaActive();
+  $("#ia-active").checked = actif;
+  $("#agent-reglages").hidden = !actif;
+  if (!actif) return;
+  const conf = await cloud.configuration();
+  $("#groq-oublier").hidden = !conf?.cle;
+  $("#groq-enregistrer").textContent = t(conf?.cle ? "agent.changer" : "agent.enregistrer");
+  if (!$("#etat-ligne").classList.contains("ko")) {
+    $("#etat-ligne").className = conf?.cle ? "reglages-note ok" : "reglages-note";
+    $("#etat-ligne").textContent = conf?.cle ? t("agent.pret", { service: cloud.SERVICES[conf.service].nom, modele: conf.modele.split("/").pop() }) : t("agent.pasDeCle");
+  }
+  $("#note-ligne").hidden = !conf?.cle;
+  if (conf?.cle) $("#note-ligne").textContent = t(cloud.SERVICES[conf.service].note);
+  // Choix du modèle (ex. plus puissant avec une licence payante).
+  const choix = $("#agent-modele");
+  $("#bloc-modele").hidden = !conf?.modeles?.length;
+  if (conf?.modeles?.length) {
+    choix.replaceChildren(...conf.modeles.map((m) => new Option(m, m)));
+    choix.value = conf.modele;
+  }
+  await majSens();
+}
+$("#agent-modele").onchange = async (e) => { await cloud.choisirModele(e.target.value); $("#etat-ligne").classList.remove("ko"); majAgent(); };
+$("#groq-enregistrer").onclick = async () => {
+  const champ = $("#groq-cle"), etat = $("#etat-ligne");
+  if (!champ.value.trim()) { champ.focus(); return; }
+  $("#groq-enregistrer").disabled = true;
+  etat.className = "reglages-note";
+  etat.textContent = t("agent.verification");
+  try {
+    await cloud.enregistrerCle(champ.value);
+    champ.value = "";
+  } catch (err) {
+    etat.className = "reglages-note ko";
+    etat.textContent = `✗ ${err.message}`;
+  }
+  $("#groq-enregistrer").disabled = false;
+  majAgent();
+};
+$("#groq-oublier").onclick = async () => {
+  if (!confirm(t("agent.retirerConfirm"))) return;
+  await cloud.oublierCle();
+  $("#etat-ligne").classList.remove("ko");
+  majAgent();
+};
+
+// Recherche par le sens (aide l'agent à trouver les bons passages ; ≈ 140 Mo).
+async function majSens() {
+  const actif = await sens.actif();
+  const { passages } = await sens.stats().catch(() => ({ passages: 0 }));
+  $("#sens-activer").hidden = actif;
+  $("#sens-supprimer").hidden = !actif;
+  $("#bloc-index").hidden = !actif;
+  $("#sens-etat").className = actif ? "reglages-note ok" : "reglages-note";
+  $("#sens-etat").textContent = actif
+    ? (passages ? t("sens.activeAvec", { n: passages }) : t("sens.activeSans"))
+    : t(localStorage.getItem("sens-coupe") === "1" ? "sens.coupe" : "sens.nonActive");
+}
+$("#sens-activer").onclick = async () => {
+  const barre = $("#sens-progression"), etat = $("#sens-etat");
+  barre.hidden = false;
+  $("#sens-activer").disabled = true;
+  try {
+    await sens.installer((texte, p) => { etat.textContent = texte; barre.value = p; });
+  } catch (err) {
+    console.error(err);
+    etat.className = "reglages-note ko";
+    etat.textContent = t("sens.erreur", { erreur: String(err?.message || err).slice(0, 100) });
+  }
+  barre.hidden = true;
+  $("#sens-activer").disabled = false;
+  if (!etat.classList.contains("ko")) majSens();
+};
+$("#sens-supprimer").onclick = async () => {
+  if (!confirm(t("sens.supprimerConfirm"))) return;
+  await sens.desinstaller();
+  majSens();
+};
+$("#fichier-index").addEventListener("change", async (e) => {
+  const fichier = e.target.files[0];
+  e.target.value = "";
+  if (!fichier) return;
+  const etat = $("#sens-etat");
+  try {
+    const r = await sens.importerIndex(fichier, (_texte, p) => { etat.textContent = `${t("import.index")} ${p != null ? Math.round(p * 100) + " %" : ""}`; });
+    etat.className = "reglages-note ok";
+    etat.textContent = t("import.indexOk", { passages: r.passages, manuels: r.manuels });
+  } catch (err) {
+    etat.className = "reglages-note ko";
+    etat.textContent = t("import.indexErreur", { erreur: String(err?.message || err).slice(0, 120) });
+  }
+});
+
+// ---------- Données ----------
+$("#carnet-exporter").onclick = () => carnet.exporter();
+$("#carnet-importer").addEventListener("change", async (e) => {
+  const fichier = e.target.files[0];
+  e.target.value = "";
+  if (!fichier) return;
+  try { toast(t("carnet.importes", { n: String(await carnet.importer(fichier)) })); }
+  catch (err) { alert(err.message); }
+});
+$("#sources-exporter").onclick = () => exporterSources();
+$("#effacer-historique").onclick = () => {
+  if (!confirm(t("conv.effacerToutConfirm"))) return;
+  quandConversationsEffacees();
+  toast(t("reglages.conversationsEffacees"));
+};
+
+/** Démarrage. callbacks : { iaChange(actif), conversationsEffacees() } */
+export function initReglages({ iaChange, conversationsEffacees }) {
+  quandIaChange = iaChange;
+  quandConversationsEffacees = conversationsEffacees;
+  rendreLangues();
+  window.addEventListener("langue", () => { rendreLangues(); majValeurs(); majAgent(); });
+  const alerte = sens.verifierPlantage?.();
+  if (alerte) { $("#sens-etat").className = "reglages-note ko"; $("#sens-etat").textContent = alerte; }
+}

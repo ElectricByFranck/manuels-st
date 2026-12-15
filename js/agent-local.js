@@ -6,7 +6,8 @@ import { corriger, decouper, enrichir, MOTS_VIDES, rechercher } from "./recherch
 import * as rag from "./rag.js";
 import * as sens from "./sens.js";
 import * as cloud from "./agent-cloud.js";
-import { RESOLUTIONS } from "./memoire.js";
+// Ancien pseudo-manuel de la Mémoire : tes notes personnelles ne sont JAMAIS envoyées à l'IA (écartées ci-dessous).
+const RESOLUTIONS = "Mes résolutions";
 
 const NB_EXTRAITS = 4;
 
@@ -435,6 +436,9 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
   const outils = { rechercherMots: rechercher, chercherSens: (await sens.actif()) ? (t, n) => sens.chercher(t, n) : null };
   const enLigne = await cloud.disponible();
   const r = await rag.chercher(coeur, requete, outils, enLigne ? 8 : 6);
+  // Confidentialité : rien de personnel ne part vers l'IA, seulement des pages de manuels.
+  r.passages = r.passages.filter((p) => p.manuel !== RESOLUTIONS);
+  r.parSens = (r.parSens || []).filter((p) => p.manuel !== RESOLUTIONS);
 
   if (!r.passages.length || (!outils.chercherSens && !r.parMots && !notes.length)) {
     return discuter(question, (t) => { etape(null); ecrire(t); });

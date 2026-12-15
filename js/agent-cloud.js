@@ -6,6 +6,7 @@
 // Ce qui part chez le service : ta question, les quelques passages de manuels trouvés, le fil de la conversation
 // (et tes interventions passées liées à la question). Les PDF, le journal complet et les notes restent sur le téléphone.
 import * as db from "./db.js";
+import { t } from "./i18n.js";
 
 /** Version d'un nom de modèle (« gemini-2.5-flash » → 2.5) pour prendre la plus récente. */
 const version = (id) => Number(id.match(/(\d+(?:\.\d+)?)/)?.[1] || 0);
@@ -23,7 +24,7 @@ export const SERVICES = {
       rapide: ids.filter((i) => /^gemini-\d+(\.\d+)?-flash-lite$/.test(i)).sort(parVersion)[0] || ids.find((i) => i === "gemini-flash-lite-latest"),
     }),
     extra: (modele) => (/flash/.test(modele) && version(modele) >= 2.5 ? { reasoning_effort: "none" } : {}),
-    note: "Palier gratuit : Google peut utiliser les échanges pour améliorer ses modèles.",
+    note: "service.noteGemini", // clé de traduction
   },
   mistral: {
     nom: "Mistral",
@@ -34,7 +35,7 @@ export const SERVICES = {
       rapide: ["ministral-8b-latest", "mistral-small-latest", "open-mistral-nemo"].find((m) => ids.includes(m)),
     }),
     extra: () => ({}),
-    note: "Palier gratuit « Experiment » : Mistral peut utiliser les échanges (désactivable dans ton compte).",
+    note: "service.noteMistral",
   },
   openrouter: {
     nom: "OpenRouter",
@@ -48,7 +49,7 @@ export const SERVICES = {
       return { modele, rapide: modele };
     },
     extra: () => ({}),
-    note: "Modèles gratuits limités (≈ 50 questions par jour) ; certains fournisseurs gardent les échanges.",
+    note: "service.noteOpenrouter",
   },
   groq: {
     nom: "Groq",
@@ -60,9 +61,40 @@ export const SERVICES = {
       rapide: ["llama-3.1-8b-instant", "openai/gpt-oss-20b", "meta-llama/llama-4-scout-17b-16e-instruct"].find((m) => ids.includes(m)),
     }),
     extra: (modele) => (modele.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
-    note: "Groq n'entraîne pas ses modèles sur tes échanges.",
+    note: "service.noteGroq",
+  },
+  // Services PAYANTS (meilleurs résultats) : facturés à l'usage par le fournisseur, avec ta propre clé.
+  anthropic: {
+    nom: "Anthropic (Claude)",
+    api: "https://api.anthropic.com/v1", // point d'accès compatible OpenAI
+    reconnait: (cle) => /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(cle),
+    choisir: (ids) => ({
+      modele: ids.filter((i) => /^claude-.*sonnet/.test(i)).sort(parVersion)[0] || ids.filter((i) => /^claude-/.test(i)).sort(parVersion)[0],
+      rapide: ids.filter((i) => /^claude-.*haiku/.test(i)).sort(parVersion)[0],
+    }),
+    // Appel direct depuis le navigateur : Anthropic l'exige explicitement.
+    entetes: (cle) => ({ "x-api-key": cle, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }),
+    filtre: (id) => /^claude-/.test(id),
+    extra: () => ({}),
+    note: "service.noteAnthropic",
+  },
+  openai: {
+    nom: "OpenAI",
+    api: "https://api.openai.com/v1",
+    reconnait: (cle) => /^sk-(proj-|svcacct-)?[A-Za-z0-9_-]{20,}$/.test(cle) && !/^sk-(or|ant)-/.test(cle),
+    choisir: (ids) => ({
+      modele: ["gpt-4.1", "gpt-4o", "gpt-4.1-mini", "gpt-4o-mini"].find((m) => ids.includes(m)) || ids.filter((i) => /^gpt-/.test(i)).sort(parVersion)[0],
+      rapide: ["gpt-4.1-mini", "gpt-4o-mini", "gpt-4.1-nano"].find((m) => ids.includes(m)),
+    }),
+    filtre: (id) => /^(gpt-|o\d)/.test(id) && !/(audio|realtime|transcribe|tts|image|search|embedding)/.test(id),
+    extra: () => ({}),
+    note: "service.noteOpenai",
   },
 };
+/** En-têtes d'authentification propres à chaque service (par défaut : Bearer). */
+const entetes = (s, cle) => ({ Authorization: `Bearer ${cle}`, ...(s.entetes ? s.entetes(cle) : {}) });
+/** Modèles de discussion proposés au choix (les autres — images, audio… — sont écartés). */
+const filtreModeles = (s, ids) => ids.filter((id) => (s.filtre ? s.filtre(id) : !/(embed|whisper|tts|image|audio|moderation|guard)/i.test(id)));
 export const serviceDe = (cle) => Object.keys(SERVICES).find((s) => SERVICES[s].reconnait(cle.trim()));
 
 export async function configuration() {
@@ -80,23 +112,31 @@ export async function disponible() {
 export async function enregistrerCle(cle) {
   cle = cle.trim();
   const service = serviceDe(cle);
-  if (!service) throw new Error("Clé non reconnue. Une clé Google Gemini commence par « AIza » ou « AQ. ».");
+  if (!service) throw new Error(t("erreur.cleNonReconnue"));
   const s = SERVICES[service];
   let rep;
   try {
-    rep = await fetch(`${s.api}/models`, { headers: { Authorization: `Bearer ${cle}` } });
+    rep = await fetch(`${s.api}/models`, { headers: entetes(s, cle) });
   } catch {
-    throw new Error(`${s.nom} ne répond pas. Réessaie avec du réseau.`);
+    throw new Error(t("erreur.serviceMuet", { service: s.nom }));
   }
-  if (rep.status === 401 || rep.status === 403 || rep.status === 400) throw new Error(`Clé refusée par ${s.nom} : vérifie-la ou crée-en une nouvelle.`);
-  if (!rep.ok) throw new Error(`${s.nom} ne répond pas (${rep.status}). Réessaie.`);
+  if (rep.status === 401 || rep.status === 403 || rep.status === 400) throw new Error(t("erreur.cleRefusee", { service: s.nom }));
+  if (!rep.ok) throw new Error(t("erreur.serviceCode", { service: s.nom, code: rep.status }));
   const ids = ((await rep.json()).data || []).map((m) => String(m.id).replace(/^models\//, ""));
   const { modele, rapide } = s.choisir(ids);
-  if (!modele) throw new Error(`Aucun modèle gratuit disponible chez ${s.nom} avec cette clé.`);
-  const conf = { service, cle, modele, rapide: rapide || modele };
+  if (!modele) throw new Error(t("erreur.aucunModele", { service: s.nom }));
+  // La liste des modèles est gardée pour le choix dans Réglages (ex. un modèle plus puissant avec une licence payante).
+  const conf = { service, cle, modele, rapide: rapide || modele, modeles: filtreModeles(s, ids).sort() };
   await db.ecrireReglage("enLigne", conf);
   localStorage.removeItem("grand-modele-en-pause");
   return conf;
+}
+/** Choix du modèle principal (Réglages › Agent IA). */
+export async function choisirModele(modele) {
+  const conf = await configuration();
+  if (!conf?.cle || !modele) return;
+  await db.ecrireReglage("enLigne", { ...conf, modele });
+  localStorage.removeItem("grand-modele-en-pause");
 }
 export async function oublierCle() {
   await db.ecrireReglage("enLigne", null);
@@ -121,7 +161,7 @@ export function reprendre() { arretDemande = false; }
  */
 export async function generer(messages, ecrire = () => {}, maxTokens = 600, rapide = false) {
   const conf = await configuration();
-  if (!conf?.cle) throw erreur("Agent en ligne non configuré (onglet Réglages).");
+  if (!conf?.cle) throw erreur(t("erreur.nonConfigure"));
   // Limite gratuite du grand modèle atteinte récemment : on passe au modèle rapide (quota plus large) pendant 1 h.
   const grandEnPause = Number(localStorage.getItem("grand-modele-en-pause") || 0) > Date.now();
   const modele = rapide || grandEnPause ? conf.rapide : conf.modele;
@@ -163,7 +203,7 @@ export async function generer(messages, ecrire = () => {}, maxTokens = 600, rapi
     try {
       await une([...messages, { role: "assistant", content: avant },
         { role: "user", content: "Continue exactement là où tu t'es arrêté, sans rien répéter et sans introduction." }],
-      (t) => ecrire(nettoyer(avant + dernier.brutEnCours)));
+      () => ecrire(nettoyer(avant + dernier.brutEnCours)));
     } catch (e) {
       if (e.arret) throw erreurArret(nettoyer(avant + (dernier.brutEnCours || "")));
       break; // la suite n'a pas pu venir : on garde ce qu'on a
@@ -185,7 +225,7 @@ async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = tr
     rep = await fetch(`${s.api}/chat/completions`, {
       method: "POST",
       signal: controle.signal,
-      headers: { Authorization: `Bearer ${conf.cle}`, "Content-Type": "application/json" },
+      headers: { ...entetes(s, conf.cle), "Content-Type": "application/json" },
       body: JSON.stringify({
         model: modele, messages, stream: true, temperature: 0.2, max_tokens: maxTokens,
         ...(avecExtra ? s.extra(modele) : {}),
@@ -194,7 +234,7 @@ async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = tr
   } catch {
     clearTimeout(delai);
     if (arretDemande) throw erreurArret();
-    throw erreur(navigator.onLine ? "Pas de réponse du serveur. Réessaie." : "Pas de réseau.");
+    throw erreur(t(navigator.onLine ? "erreur.pasDeReponse" : "erreur.pasDeReseau"));
   }
   if (!rep.ok) {
     clearTimeout(delai);
@@ -203,14 +243,14 @@ async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = tr
       return appeler(conf, modele, messages, ecrire, maxTokens, false);
     }
     if (rep.status === 429) {
-      const e = erreur("Limite gratuite atteinte pour le moment. Réessaie dans quelques minutes (ou demain).");
+      const e = erreur(t("erreur.limite"));
       e.limite = true;
       throw e;
     }
-    if (rep.status === 401 || rep.status === 403) throw erreur(`Clé ${s.nom} refusée : enregistre-la à nouveau (onglet Réglages).`);
+    if (rep.status === 401 || rep.status === 403) throw erreur(t("erreur.cleARenregistrer", { service: s.nom }));
     // 500 / 502 / 503 / 504 : service surchargé ou en panne passagère (fréquent sur le palier gratuit).
     if (rep.status >= 500) {
-      const e = erreur(`${s.nom} est surchargé en ce moment (erreur ${rep.status}). Réessaie dans une minute.`);
+      const e = erreur(t("erreur.surcharge", { service: s.nom, code: rep.status }));
       e.surcharge = true;
       throw e;
     }
@@ -218,7 +258,7 @@ async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = tr
       // Modèle retiré par le service : on rechoisit pour la prochaine fois.
       await enregistrerCle(conf.cle).catch(() => {});
     }
-    throw erreur(`Le serveur a répondu ${rep.status}. Réessaie.`);
+    throw erreur(t("erreur.serveurCode", { code: rep.status }));
   }
   // Flux « server-sent events » : lignes « data: {json} », fin = « data: [DONE] ».
   dernier.fin = ""; dernier.brutEnCours = "";
@@ -248,7 +288,7 @@ async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = tr
   } catch (e) {
     // Lecture coupée : ■ Stop (on garde le début) ou coupure réseau.
     if (arretDemande) throw erreurArret(nettoyer(texte));
-    throw texte ? Object.assign(erreur("La réponse a été coupée. Réessaie."), { partiel: nettoyer(texte) }) : e;
+    throw texte ? Object.assign(erreur(t("erreur.coupee")), { partiel: nettoyer(texte) }) : e;
   } finally {
     clearTimeout(delai);
     if (controleActuel === controle) controleActuel = null;

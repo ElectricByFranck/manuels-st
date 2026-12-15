@@ -1,13 +1,15 @@
 # S&C ElectricByFranck
 
-**Assistant de terrain pour techniciens signalisation et télécommunications ferroviaires.**
-Une application web installable (PWA) qui répond à tes questions à partir de **tes propres manuels techniques**,
-comme un collègue expérimenté : en français ou en anglais, avec la page exacte du manuel comme source.
+**Outil de terrain pour techniciens signalisation et télécommunications ferroviaires.**
+Une application web installable (PWA), **100 % hors ligne**, pour retrouver en quelques secondes la bonne page de
+**tes propres manuels techniques**, et tenir ton **carnet de quart** (tâches du superviseur, rapports, notes de dépannage).
+Un **agent IA optionnel** peut rédiger des réponses à partir des manuels, avec ta propre clé (gratuite ou payante).
 
-> 🇬🇧 *English summary at the [end of this page](#english-summary).*
+> 🇬🇧 *English summary at the [end of this page](#english-summary).* · Interface : **français / English**.
 
 ![Plateforme](https://img.shields.io/badge/plateforme-iPhone%20%7C%20Android%20%7C%20PC-blue)
 ![Hors ligne](https://img.shields.io/badge/hors%20ligne-oui-green)
+![Langues](https://img.shields.io/badge/langues-FR%20%7C%20EN-informational)
 ![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-orange)
 
 ---
@@ -15,13 +17,12 @@ comme un collègue expérimenté : en français ou en anglais, avec la page exac
 ## Sommaire
 
 - [Fonctionnalités](#fonctionnalités)
-- [Comment ça marche](#comment-ça-marche)
 - [Installation](#installation)
-- [Configuration de l'agent IA](#configuration-de-lagent-ia)
-- [Ajouter tes manuels](#ajouter-tes-manuels)
+- [Ajouter des manuels depuis le téléphone](#ajouter-des-manuels-depuis-le-téléphone)
 - [Utilisation](#utilisation)
+- [Agent IA (optionnel)](#agent-ia-optionnel)
 - [Confidentialité](#confidentialité)
-- [Mises à jour](#mises-à-jour)
+- [Mises à jour et sauvegarde](#mises-à-jour-et-sauvegarde)
 - [Structure du projet](#structure-du-projet)
 - [Limites connues](#limites-connues)
 - [Licence](#licence)
@@ -30,59 +31,32 @@ comme un collègue expérimenté : en français ou en anglais, avec la page exac
 
 ## Fonctionnalités
 
-**Agent conversationnel sur tes manuels (RAG)**
-- Répond **avec ses propres mots** à partir de tes PDF : valeurs, voyants, alarmes, câblage, procédures (étapes numérotées).
-- **Cite ses sources** : un appui ouvre la page exacte du manuel.
-- **Réponses complètes** : pour « tous les voyants… », il ramène tout ce que les manuels contiennent, en tableau.
-- **Pose des questions** pour préciser (« Lequel as-tu devant toi ? ») au lieu de deviner.
-- **Garde-fou de modèle** : il ne répond jamais avec le manuel d'un autre modèle (ex. 400 au lieu de 900) sans le dire.
-- **Comprend le contexte** : suite d'une conversation, nouveau sujet, ou demande sur sa dernière réponse
-  (« traduis en anglais », « plus simplement »).
-- **Français ou anglais**, selon la langue de ta question.
+**📚 Manuels (écran d'accueil)**
+- **Un seul champ** : tape un **mot clé** (« FSR alarm », « défaut flamme ») ou un **nom de manuel**. Pendant la frappe, l'app
+  cherche le mot **dans le contenu de tous tes manuels** (accents et majuscules ignorés) : résultats par manuel et par page.
+- **Lecteur intégré** : mots trouvés **surlignés**, ▲ ▼ entre les résultats, aller directement à une page, glisser pour tourner,
+  zoom, **signets ⭐**, sommaire du PDF, reprise à la dernière page lue.
+- **Ajout depuis le téléphone** (sans ordinateur) : parcours guidé, **doublons refusés**, documents en **français ou anglais**
+  seulement, **lien d'origine** gardé (registre des sources exportable en CSV).
+- **Appui long** sur un manuel : ouvrir, favori ⭐, lien d'origine, partager, sélectionner, supprimer.
+  Sélection multiple : favoris, partage et suppression groupés.
 
-**Comme l'app Claude**
-- ■ **Stop** pendant une réponse.
-- **Appui long sur un message** : 🔤 Sélectionner le texte · 💾 Sauvegarder dans la Mémoire · 📤 Partager · ↻ Réessayer · ✎ Modifier ta question.
-- Réponses **mises en forme** (titres, listes, tableaux) qui s'affichent au fur et à mesure.
-- Menu ☰ latéral, conversations multiples, flèche ↓ pour revenir en bas du fil.
+**📓 Carnet personnel**
+- **📋 Tâches du superviseur**, **🌙 rapports de fin de quart** (modèle prêt à remplir), **🔧 notes de dépannage**.
+- **Recherche par mot clé** pendant la frappe, filtres par type, entrées groupées par jour.
+- Appui long : modifier, partager, dupliquer pour aujourd'hui, supprimer. Export / import (nouveau téléphone).
+- **Reste sur le téléphone** : jamais envoyé à l'IA ni ailleurs.
 
-**Rédaction**
-- Donne un texte mal formulé (notes de terrain, dictée) : il le **réécrit proprement**, sans rien inventer.
-- « Mets ça en commentaire de WO : … » → **commentaire de rapport de work order** (constat, diagnostic, intervention, résultat).
+**⚙️ Réglages** (présentés comme dans l'app Claude)
+- Langue (français / English), apparence (thèmes dont *Plein soleil* et *Vision de nuit*, couleur, police, taille, fond).
+- Données : exporter / importer le carnet, exporter la liste des sources.
 
-**Mémoire de terrain**
-- **Appui long sur une réponse › 💾 Sauvegarder dans la Mémoire** : la réponse est gardée avec sa question,
-  l'équipement, la **date et l'heure** ; tu complètes le n° de work order et la cause dans l'onglet Mémoire.
-- La fois suivante, **ton expérience passe en premier**.
-- **Rapport du jour**, export / import de la Mémoire.
-- **Tri** : sélectionner et supprimer plusieurs fiches, ou effacer d'un coup les problèmes jamais résolus.
-
-**Lecteur de manuels (sans l'agent)**
-- Recherche par **mots clés** dans un manuel (mots surlignés) ou dans **tous les manuels**, hors ligne.
-- Aller directement à une **page**, glisser pour tourner, **signets ⭐**, sommaire du PDF, reprise à la dernière page lue.
-- **Historique** de tes recherches.
-
-**Pensée pour le terrain**
-- **Fonctionne hors ligne** : l'app s'ouvre et cherche dans tes manuels sans réseau.
-- **Recherche hybride** : par les mots **et** par le sens (« ça clignote rouge » trouve « red LED flashing »).
-- Thèmes (dont *Plein soleil* et *Vision de nuit*), taille du texte, gestes de balayage.
-- **100 % gratuit** : hébergement GitHub Pages + palier gratuit de Google Gemini.
-
----
-
-## Comment ça marche
-
-```
- Ta question ──► Réécriture (contexte, anglais technique) ──► Recherche dans TES manuels
-                                                                   │  par les mots (BM25)
-                                                                   │  par le sens (multilingual-e5-small)
-                                                                   ▼
-            Réponse rédigée ◄── Agent IA (Gemini) ◄── pages trouvées + conversation + ta Mémoire
-```
-
-- Les **PDF, l'index de recherche, les conversations et la Mémoire restent sur le téléphone** (IndexedDB).
-- Seules les quelques pages trouvées pour ta question partent vers l'agent IA (voir [Confidentialité](#confidentialité)).
-- Rien de lourd ne tourne sur le téléphone : pas de plantage par manque de mémoire.
+**💬 Agent IA (optionnel, désactivé par défaut)**
+- Réponses rédigées à partir de tes manuels, avec les pages citées, en français ou en anglais.
+- Comme l'app Claude : ■ Stop, réponses mises en forme, appui long (sélectionner, 💾 copier dans le carnet, partager,
+  réessayer, modifier).
+- **Ta clé** : Google Gemini (gratuit) ou une clé **payante** OpenAI, Anthropic (Claude), Mistral, OpenRouter, Groq —
+  avec **choix du modèle** pour de meilleurs résultats.
 
 ---
 
@@ -90,113 +64,81 @@ comme un collègue expérimenté : en français ou en anglais, avec la page exac
 
 L'app est une **PWA** : elle s'installe depuis le navigateur, sans App Store.
 
-### iPhone / iPad (recommandé)
-1. Ouvre l'adresse de l'app dans **Safari** :
-   `https://<ton-nom-github>.github.io/manuels-st/`
-2. Touche **Partager** (carré avec flèche) → **Sur l'écran d'accueil** → **Ajouter**.
-3. Ouvre toujours l'app **depuis son icône** : c'est cet espace qui garde tes données.
+- **iPhone / iPad** : ouvre l'adresse de l'app dans **Safari** › **Partager** › **Sur l'écran d'accueil**.
+  Ouvre toujours l'app **depuis son icône** (c'est cet espace qui garde tes données).
+- **Android / ordinateur** : **Chrome** ou **Edge** › menu ⋮ › **Installer l'application**. *(Conçue d'abord pour iPhone.)*
+- **Héberger ta copie** (gratuit) : dépôt GitHub public › **Settings › Pages** (branche `main`, `/ (root)`).
 
-### Android / ordinateur
-Ouvre l'adresse dans **Chrome** ou **Edge**, puis menu ⋮ → **Installer l'application**.
-*(Conçue et testée d'abord pour iPhone.)*
+> ⚠ Ne change jamais le nom du dépôt ni ton nom d'utilisateur après l'installation : les données de l'app sont rattachées
+> à l'adresse. Une autre adresse = une app vide.
 
-### Héberger ta propre copie (gratuit)
-1. Crée un compte [GitHub](https://github.com) et **active la double authentification**.
-2. Crée un dépôt `manuels-st` (public) et envoie-y les fichiers de ce dépôt.
-3. **Settings › Pages** : branche `main`, dossier `/ (root)`, **Save**.
-4. Après une ou deux minutes, l'app est en ligne à `https://<ton-nom>.github.io/manuels-st/`.
-
-> ⚠ Ne change jamais le nom du dépôt ni ton nom d'utilisateur après l'installation : les données de l'app sont
-> rattachées à l'adresse. Une autre adresse = une app vide.
-
-Le pas-à-pas détaillé (y compris pour couper le site après l'installation) est dans [`GUIDE.md`](GUIDE.md).
+Pas-à-pas détaillé : [`GUIDE.md`](GUIDE.md).
 
 ---
 
-## Configuration de l'agent IA
+## Ajouter des manuels depuis le téléphone
 
-L'agent fonctionne avec **ta propre clé gratuite** Google Gemini.
+**📚 Manuels › ＋ Ajouter des manuels**, puis :
 
-1. Va sur [aistudio.google.com/apikey](https://aistudio.google.com/apikey) → **Create API key**
-   (elle commence par `AIza` ou `AQ.`).
-2. Dans l'app : **☰ › Réglages › Agent IA**, colle la clé → **Enregistrer la clé**.
-3. Tu dois voir « ✓ Agent en ligne prêt · Google Gemini ».
+1. **Trouver le PDF** : tape l'équipement (ex. « Hellfire 900 ») › **Chercher le PDF sur le web** (Safari s'ouvre).
+2. **L'enregistrer** : ouvre le PDF trouvé › **Partager** › **Enregistrer dans Fichiers**.
+3. **L'importer** : reviens dans l'app › colle le **lien d'origine** (facultatif) › **Choisir dans Fichiers**.
 
-- La clé reste **uniquement sur ton téléphone**. Ne la partage jamais et ne la mets jamais dans le dépôt.
-- Le modèle le plus récent est choisi automatiquement. Si la limite gratuite est atteinte, l'app passe d'elle-même
-  au modèle rapide pendant une heure.
-- Autres services acceptés (reconnus d'après la clé) : **Mistral**, **OpenRouter**, **Groq**.
-
----
-
-## Ajouter tes manuels
-
-**Dans l'app** : **☰ › Manuels › ＋ Importer des PDF** (plusieurs à la fois, depuis Fichiers, iCloud Drive ou OneDrive).
-
-- Un PDF du même nom remplace l'ancien.
-- Donne des noms clairs (`Fabricant_Modele_Type.pdf`) : ils apparaissent dans les sources.
-- « Pages sans texte » = PDF scanné : passe-le d'abord dans un OCR.
-- **Sélectionner** pour supprimer plusieurs manuels, ou **Tout supprimer**.
-
-**Recherche par le sens** (recommandée) : **Réglages › Recherche par le sens › Activer** (Wi-Fi, ≈ 140 Mo, une seule fois).
-Les manuels importés sont indexés sur le téléphone. Pour une grosse bibliothèque, l'index peut être préparé sur un PC
-puis importé (**Manuels › Importer l'index de recherche**, fichier `index-sens.json`) : c'est beaucoup plus rapide.
-
-> Les manuels ne sont **jamais** publiés dans ce dépôt (`.gitignore` bloque `*.pdf`).
+L'app lit le texte de chaque page (pour la recherche), **refuse les doublons** (même nom, ou même fichier renommé) et
+**écarte les documents qui ne sont ni en français ni en anglais**. « Pages sans texte » = PDF scanné (à passer dans un OCR).
 
 ---
 
 ## Utilisation
 
-| Action | Comment |
+| Je veux… | Comment |
 |---|---|
-| Poser une question | Tape ou dicte (🎤 du clavier) dans la zone en bas |
-| Arrêter une réponse | Bouton ■ pendant que l'agent écrit |
-| Voir la source | **Sources** sous la réponse → page exacte du manuel |
-| Sélectionner, partager, refaire une réponse | **Appui long** sur la réponse → Sélectionner le texte · Partager · Réessayer |
-| Corriger ta question | **Appui long** sur ta dernière question → Modifier |
-| Traduire / simplifier la réponse | « traduis en anglais », « explique plus simplement » |
-| Rédiger un commentaire de WO | « mets ça en commentaire de WO : *tes notes* » |
-| Garder une réponse utile | **Appui long** sur la réponse → 💾 Sauvegarder dans la Mémoire |
-| Rapport de la journée | **☰ › Mémoire › 📄 Rapport du jour** |
-| Nouvelle conversation | Crayon ✎ en haut à droite, ou menu ☰ |
+| Trouver une info dans mes manuels | **Manuels** › tape un mot clé (« flame rod ») › touche un résultat |
+| Aller à une page précise | Dans le lecteur, touche **« p. 12 / 56 »** et tape le numéro |
+| Marquer une page | ☆ dans le lecteur ; tous tes signets sont dans **Manuels** |
+| Noter les tâches du superviseur | **Carnet › ＋ Nouvelle entrée › 📋 Tâches** (› Insérer le modèle) |
+| Écrire mon rapport de fin de quart | **Carnet › ＋ › 🌙 Rapport** › Insérer le modèle |
+| Retrouver une ancienne note | **Carnet** › tape un mot clé |
+| Supprimer / partager un manuel | **Appui long** sur le manuel |
+| Changer la langue | **Réglages › Langue** |
 
-Toujours **vérifier la page citée** avant d'appliquer une valeur technique.
+Toujours **vérifier la page** avant d'appliquer une valeur technique.
+
+---
+
+## Agent IA (optionnel)
+
+**Réglages › Agent IA › Activer**, puis colle ta clé (le service est reconnu tout seul) et choisis le modèle.
+L'onglet **Agent IA** apparaît alors dans le menu ☰. Sans clé ou sans réseau, tout le reste de l'app fonctionne.
+
+- **Gratuit** : clé Google Gemini sur [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+  (palier gratuit : Google peut utiliser les échanges pour améliorer ses modèles).
+- **Payant** (meilleurs résultats) : clé OpenAI, Anthropic (Claude), Mistral, OpenRouter ou Groq, facturée par le fournisseur.
+- **Recherche par le sens** (≈ 140 Mo) : aide l'agent à trouver les bons passages.
 
 ---
 
 ## Confidentialité
 
-| Reste sur le téléphone | Part chez le service d'IA (avec ta clé) |
+| Reste sur le téléphone | Part vers ton service d'IA (seulement si tu actives l'agent) |
 |---|---|
-| Tes PDF complets | Ta question |
-| L'index de recherche | Les pages de manuels trouvées pour la question |
-| Tes conversations | Le fil récent de la conversation |
-| Ta Mémoire, les n° de work order | Une de tes résolutions si elle correspond (sans le n° de WO) |
-| Ta clé (stockée localement) | Le texte que tu demandes de réécrire |
+| Tes PDF et leur texte | Ta question |
+| **Ton carnet** (jamais envoyé) | Les pages de manuels trouvées pour la question |
+| Tes signets, favoris, historique de recherche | Le fil récent de la conversation |
+| Ta clé (stockée localement) | |
 
-- **Verrou intégré** (Content Security Policy) : l'app ne peut se connecter qu'à elle-même, au téléchargement du
-  modèle de recherche par le sens (Hugging Face) et aux services d'IA acceptés (Gemini, Mistral, OpenRouter, Groq).
-- ⚠ Sur le **palier gratuit**, Google peut utiliser les échanges pour améliorer ses modèles. Utilise l'app avec des
-  **manuels publics** ; n'y mets ni document interne, ni nom, ni mot de passe, ni information confidentielle.
+- **Verrou intégré** (Content Security Policy) : l'app ne peut se connecter qu'à elle-même et, si l'agent est activé,
+  aux services d'IA reconnus et au modèle de recherche par le sens.
 - Aucune publicité, aucun traceur, aucun compte à créer dans l'app.
 
 ---
 
-## Mises à jour
+## Mises à jour et sauvegarde
 
 L'app se met à jour toute seule à la prochaine ouverture avec du réseau (ferme-la et rouvre-la, au besoin deux fois),
-**sans toucher à tes données**.
+**sans toucher à tes données**. Pour publier : `git add -A`, `git commit -m "…"`, `git push`, et augmente `VERSION` dans `sw.js`.
 
-Pour publier une nouvelle version :
-```bash
-git add -A
-git commit -m "Description du changement"
-git push
-```
-Pense à augmenter `VERSION` dans `sw.js` pour que les téléphones rechargent les fichiers.
-
-**Sauvegarde** : exporte régulièrement ta Mémoire (**☰ › Mémoire › Exporter**) et garde une copie de tes PDF.
+**Sauvegarde** : **Réglages › Données › Exporter le carnet** de temps en temps, et garde une copie de tes PDF.
 Si l'icône de l'app est supprimée, iOS efface tout ce qu'elle contient.
 
 ---
@@ -204,35 +146,32 @@ Si l'icône de l'app est supprimée, iOS efface tout ce qu'elle contient.
 ## Structure du projet
 
 ```
-├── index.html              Interface (chat, menu, Mémoire, Manuels, Réglages)
-├── style.css               Styles et thèmes
-├── sw.js                   Service worker : fonctionnement hors ligne, mises à jour
-├── manifest.webmanifest    Installation (nom, icônes)
+├── index.html            Écrans : Manuels, Carnet, Agent IA (optionnel), Réglages, lecteur, feuilles
+├── style.css · sw.js · manifest.webmanifest
 ├── js/
-│   ├── app.js              Interface, conversations, Stop, appui long (Sélectionner / Réessayer / Modifier)
-│   ├── agent-local.js      Agent : contexte, réécriture, rédaction, consignes, garde-fou de modèle
-│   ├── agent-cloud.js      Connexion au service d'IA (Gemini, Mistral, OpenRouter, Groq), flux, suite auto
-│   ├── rag.js              Recherche hybride (mots + sens), fusion des résultats
-│   ├── recherche.js        Recherche par mots (BM25), correction des références mal tapées
-│   ├── sens.js / passages.js  Recherche par le sens (vecteurs, découpage en passages)
-│   ├── memoire.js          Mémoire de terrain : suivis, résolutions, rapport du jour
-│   ├── conversations.js    Conversations multiples
-│   ├── db.js               Stockage local (IndexedDB)
-│   └── lecteur-pdf.js …    Lecture des PDF, apparence, glossaire
-└── vendor/                 Bibliothèques tierces (PDF.js, Transformers.js, ONNX Runtime)
+│   ├── app.js            Démarrage et navigation (menu ☰, gestes)
+│   ├── manuels.js        Ajout guidé, doublons, langue, recherche dans tous les manuels, favoris, sélection
+│   ├── lecteur.js        Lecteur PDF : recherche surlignée, pages, signets, sommaire, reprise
+│   ├── carnet.js         Carnet personnel (tâches, rapports, notes), recherche, export / import
+│   ├── reglages.js       Réglages façon app Claude (langue, apparence, agent IA, données)
+│   ├── interface.js      Outils communs (appui long, messages, recherche insensible aux accents, historique)
+│   ├── i18n.js · langues/fr.js · langues/en.js   Traduction de l'interface (une clé par texte)
+│   ├── db.js             Stockage local (IndexedDB)
+│   ├── agent-ui.js · agent-local.js · agent-cloud.js · rag.js · recherche.js · sens.js   Agent IA (optionnel)
+│   └── lecteur-pdf.js · apparence.js · theme.js · conversations.js · passages.js · glossaire.js
+└── vendor/               Bibliothèques tierces (PDF.js, Transformers.js, ONNX Runtime)
 ```
 
-**Technologies** : JavaScript (modules ES, sans framework), IndexedDB, Service Worker, PDF.js,
-Transformers.js + ONNX Runtime Web (modèle `multilingual-e5-small`), API compatible OpenAI (Gemini).
+**Technologies** : JavaScript (modules ES, sans framework), IndexedDB, Service Worker, PDF.js, Intl ;
+agent optionnel : API compatible OpenAI, Transformers.js + ONNX Runtime Web (`multilingual-e5-small`).
 
 ---
 
 ## Limites connues
 
-- Les PDF scannés sans texte doivent passer par un OCR avant l'import.
-- L'agent a besoin de réseau ; sans réseau, l'app cherche dans les manuels mais ne rédige pas de réponse.
-- Le palier gratuit de l'IA a des limites par minute et par jour.
-- Les réponses dépendent de la qualité des manuels importés : **vérifie toujours la source** avant d'agir.
+- Les PDF scannés sans texte doivent passer par un OCR avant l'import (sinon : lisibles, mais pas cherchables).
+- L'agent IA a besoin de réseau et d'une clé ; la recherche dans les manuels, elle, fonctionne partout.
+- **Vérifie toujours la page** avant d'appliquer une valeur technique.
 
 ---
 
@@ -245,25 +184,20 @@ Ce projet est sous licence **[PolyForm Noncommercial 1.0.0](LICENSE.md)** :
 - ❌ **toute utilisation commerciale est interdite** sans l'accord écrit de l'auteur ;
 - toute copie doit conserver la mention de l'auteur (« Required Notice »).
 
-Pour un usage commercial, contacte l'auteur via son profil GitHub.
-
-Les bibliothèques tierces du dossier `vendor/` restent sous leur propre licence (Apache 2.0, MIT) :
-voir [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+Pour un usage commercial, contacte l'auteur via son profil GitHub. Les bibliothèques du dossier `vendor/` restent sous
+leur propre licence (Apache 2.0, MIT) : voir [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 
 ---
 
 ## English summary
 
-**S&C ElectricByFranck** is an installable, offline-capable web app (PWA) for railway signalling and telecom
-technicians. It answers questions **from your own technical manuals** (hybrid keyword + semantic search, RAG),
-in **French or English**, citing the exact manual page, with a Claude-app-like chat (stop, copy, retry, edit,
-formatted answers). It can also rewrite rough field notes into clean **work-order comments**, and keeps a
-**field memory** of what fixed past problems.
+**S&C ElectricByFranck** is an installable, **fully offline** web app (PWA) for railway signalling and telecom technicians.
+Type a **keyword** to search **all your technical manuals** at once and jump to the exact page, keyword highlighted.
+Add manuals **straight from the phone** (guided flow, duplicates refused, French/English documents only, source link kept).
+Keep a **personal notebook** (supervisor's tasks, end-of-shift reports, troubleshooting notes) — keyword-searchable and
+**never sent anywhere**. Interface in **French or English**. An **optional AI agent** can write answers from your manuals with
+your own key (free Gemini, or paid OpenAI, Anthropic, Mistral, OpenRouter, Groq — model selectable).
 
-- **Install**: open the app URL in Safari → Share → *Add to Home Screen* (or Chrome → *Install app*).
-- **AI agent**: paste your free Google Gemini API key in *Settings › AI Agent* (Mistral, OpenRouter and Groq also work).
-- **Privacy**: PDFs, index, conversations and memory stay on the device; only the pages found for a question are
-  sent to the AI service. Use public manuals only.
-- **License**: [PolyForm Noncommercial 1.0.0](LICENSE.md) — free for personal and non-commercial use;
-  **commercial use requires the author's written permission**. Third-party components: see
-  [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+- **Install**: Safari › Share › *Add to Home Screen* (or Chrome › *Install app*).
+- **Licence**: [PolyForm Noncommercial 1.0.0](LICENSE.md) — free for personal and non-commercial use;
+  **commercial use requires the author's written permission**. Third-party components: [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

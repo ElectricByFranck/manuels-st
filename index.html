@@ -2,10 +2,10 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <!-- Verrou de confidentialité : le navigateur bloque toute connexion sortante sauf vers l'app elle-même,
-       le téléchargement du modèle de recherche par le sens (Hugging Face) et, avec ta clé, l'agent en ligne
-       (Google Gemini, ou Mistral / OpenRouter / Groq) : question + passages trouvés seulement. Rien d'autre ne peut partir. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://generativelanguage.googleapis.com https://api.mistral.ai https://openrouter.ai https://api.groq.com">
+  <!-- Verrou de confidentialité : le navigateur bloque toute connexion sortante, sauf l'app elle-même et,
+       SEULEMENT si tu actives l'agent IA (optionnel) avec ta clé : ton service d'IA (pages de manuels trouvées)
+       et le modèle de recherche par le sens. Le carnet personnel ne part jamais. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://generativelanguage.googleapis.com https://api.mistral.ai https://openrouter.ai https://api.groq.com https://api.openai.com https://api.anthropic.com">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,231 +19,291 @@
   <title>S&amp;C ElectricByFranck</title>
 </head>
 <body>
+  <!-- Textes : clés data-i18n* traduites par js/i18n.js (js/langues/fr.js, en.js). -->
   <div id="fond-perso" aria-hidden="true"></div>
-  <!-- Seule cette zone défile : la page elle-même reste immobile, donc la barre du bas ne bouge jamais. -->
   <main id="defile">
-  <!-- En-tête : grand titre de la page (style iPhone) -->
   <header>
-    <button id="menu-ouvrir" class="icone" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-    <div class="titres">
-      <h1 id="titre-vue">Agent</h1>
-      <small id="conv-titre"></small>
-    </div>
-    <span id="reseau" class="hors-ligne" hidden>Hors ligne</span>
+    <button id="menu-ouvrir" class="icone" data-i18n-aria-label="menu.ouvrir" aria-label="Menu" aria-controls="tiroir" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <div class="titres"><h1 id="titre-vue"></h1></div>
+    <span id="reseau" class="hors-ligne" data-i18n="etat.horsLigne" hidden>Hors ligne</span>
     <div id="actions-questions" class="actions">
-      <button id="conv-nouvelle" class="icone" aria-label="Nouvelle conversation"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+      <button id="conv-nouvelle" class="icone" data-i18n-aria-label="conv.nouvelle" aria-label="Nouvelle conversation" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
     </div>
   </header>
 
-  <!-- Agent (questions) -->
-  <section id="vue-questions" class="vue">
-    <div id="fil">
-      <div class="bulle accueil">
-        <b>Bonjour 👋</b>
-        <span>Pose ta question sur un équipement.</span>
-        <div class="suggestions">
-          <button data-q="Dépannage GCP 5000">Dépannage GCP 5000</button>
-          <button data-q="Alarmes caméra Axis P3727">Alarmes caméra P3727</button>
-          <button data-q="Réglage réchauffeur d'aiguille Hellfire">Réchauffeur Hellfire</button>
-          <button data-q="Bonjour">Bonjour 👋</button>
-        </div>
-      </div>
-    </div>
-  </section>
-  <button id="vers-bas" type="button" aria-label="Aller à la dernière réponse" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
-  <form id="form-question">
-    <div id="bandeau-edition" hidden>✎ Modification de ta question <button type="button" id="annuler-edition">Annuler</button></div>
-    <textarea id="question" rows="1" placeholder="Écris à l'agent…" required></textarea>
-    <button type="submit" aria-label="Envoyer"><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-  </form>
-
-  <!-- Mémoire : historique des problèmes et tes résolutions -->
-  <section id="vue-memoire" class="vue" hidden>
-    <button id="ouvrir-rapport-jour" class="pleine">📄 Rapport du jour</button>
-    <div id="outils-memoire" class="outils-manuels" hidden>
-      <button id="memoire-selectionner" class="secondaire">Sélectionner</button>
-      <button id="memoire-supprimer-choix" class="secondaire danger" hidden>Supprimer (0)</button>
-      <button id="memoire-effacer-encours" class="secondaire danger" hidden>Effacer les « en cours »</button>
-    </div>
-    <h3 class="titre-section" id="titre-ouverts" hidden>En cours</h3>
-    <div id="liste-ouverts"></div>
-    <h3 class="titre-section">Mes résolutions</h3>
-    <p class="aide">L'agent s'en sert pour les prochains problèmes. Seulement du technique : pas de nom ni de mot de passe.</p>
-    <div id="liste-resolutions"></div>
-    <div class="deux sauvegarde-memoire">
-      <button id="exporter-memoire" class="secondaire">Exporter</button>
-      <label class="bouton secondaire">Importer
-        <input id="importer-memoire" type="file" accept="application/json,.json" hidden>
-      </label>
-    </div>
-  </section>
-
-  <!-- Manuels -->
-  <section id="vue-manuels" class="vue" hidden>
-    <label class="bouton">＋ Importer des PDF
-      <input id="fichiers" type="file" accept="application/pdf,.pdf" multiple hidden>
-    </label>
-    <label class="bouton secondaire">Importer l'index de recherche
-      <input id="fichier-index" type="file" accept="application/json,.json" hidden>
-    </label>
+  <!-- 📚 Manuels (écran d'accueil) -->
+  <section id="vue-manuels" class="vue">
+    <button id="manuels-ajouter" type="button" class="pleine" data-i18n="manuels.ajouter">＋ Ajouter des manuels</button>
     <div id="import-etat" hidden>
       <progress id="import-barre" max="1" value="0"></progress>
-      <p id="import-texte" class="aide"></p>
+      <p id="import-texte" class="aide" role="status"></p>
     </div>
-    <!-- Chercher un mot dans tous les manuels (hors ligne) + historique + signets -->
-    <input id="mots-tous" type="search" placeholder="🔎 Chercher un mot dans tous les manuels" enterkeyhint="search" autocomplete="off">
+    <!-- Un seul champ : en tapant, filtre les noms et cherche le mot DANS tous les manuels -->
+    <input id="filtre" type="search" data-i18n-placeholder="manuels.recherche" placeholder="🔎 Mot clé ou nom de manuel" data-i18n-aria-label="manuels.recherche" aria-label="Mot clé ou nom de manuel" enterkeyhint="search" autocomplete="off">
     <div id="historique-tous" class="historique" hidden></div>
-    <div id="resultats-tous" hidden></div>
+    <div id="resultats-tous" aria-live="polite" hidden></div>
     <div id="signets-tous" hidden></div>
-    <input id="filtre" type="search" placeholder="Rechercher un manuel">
-    <div id="outils-manuels" class="outils-manuels" hidden>
-      <button id="manuels-selectionner" class="secondaire">Sélectionner</button>
-      <button id="manuels-supprimer-choix" class="secondaire danger" hidden>Supprimer (0)</button>
-      <button id="manuels-tout-supprimer" class="secondaire danger">Tout supprimer</button>
+    <!-- Mode sélection (appui long sur un manuel › Sélectionner) -->
+    <div id="outils-manuels" class="barre-selection" hidden>
+      <div class="ligne-selection">
+        <b id="manuels-compte"></b>
+        <button id="manuels-tout-choisir" type="button" class="secondaire"></button>
+        <button id="manuels-annuler" type="button" class="secondaire" data-i18n="commun.annuler">Annuler</button>
+      </div>
+      <div id="manuels-actions" class="ligne-selection" hidden>
+        <button id="manuels-favoris-choix" type="button" class="secondaire"></button>
+        <button id="manuels-partager-choix" type="button" class="secondaire"></button>
+        <button id="manuels-supprimer-choix" type="button" class="secondaire danger"></button>
+      </div>
     </div>
     <ul id="liste-manuels"></ul>
     <p class="aide" id="stockage"></p>
   </section>
 
-  <!-- Réglages -->
-  <section id="vue-reglages" class="vue" hidden>
-    <h2>Agent IA</h2>
-    <div class="groupe pad" id="bloc-ligne">
-      <p class="aide">Gratuit, en ligne. Sans réseau, l'app cherche dans tes manuels.
-        Clé gratuite Google Gemini : <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
-      <input id="groq-cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Colle ta clé Gemini">
-      <button id="groq-enregistrer" class="pleine">Enregistrer la clé</button>
-      <p id="etat-ligne" class="aide"></p>
-      <p id="note-ligne" class="aide" hidden></p>
-      <button id="groq-oublier" class="secondaire pleine" hidden>Retirer la clé</button>
+  <!-- 📓 Carnet personnel (reste sur le téléphone) -->
+  <section id="vue-carnet" class="vue" hidden>
+    <button id="carnet-ajouter" type="button" class="pleine" data-i18n="carnet.ajouter">＋ Nouvelle entrée</button>
+    <input id="carnet-recherche" type="search" data-i18n-placeholder="carnet.recherche" placeholder="🔎 Chercher dans le carnet" data-i18n-aria-label="carnet.recherche" aria-label="Chercher dans le carnet" enterkeyhint="search" autocomplete="off">
+    <div id="carnet-historique" class="historique" hidden></div>
+    <div id="carnet-filtres" class="filtres" role="group" data-i18n-aria-label="carnet.filtrer" aria-label="Filtrer">
+      <button type="button" data-type="tout" aria-pressed="true" data-i18n="carnet.tout">Tout</button>
+      <button type="button" data-type="taches" aria-pressed="false" data-i18n="carnet.filtre.taches">📋 Tâches</button>
+      <button type="button" data-type="rapport" aria-pressed="false" data-i18n="carnet.filtre.rapport">🌙 Rapports</button>
+      <button type="button" data-type="note" aria-pressed="false" data-i18n="carnet.filtre.note">🔧 Notes</button>
     </div>
+    <div id="carnet-liste" aria-live="polite"></div>
+    <p class="aide" data-i18n="carnet.prive">🔒 Ton carnet reste sur ce téléphone. Il n'est jamais envoyé à l'IA.</p>
+  </section>
 
-    <h2>Recherche par le sens</h2>
-    <div class="groupe pad">
-      <p class="aide">L'agent comprend ce que tu veux dire, même avec d'autres mots ou en anglais. ≈ 140 Mo, Wi-Fi.</p>
-      <button id="sens-activer" class="pleine">Activer</button>
-      <progress id="sens-progression" max="1" value="0" hidden></progress>
-      <p id="sens-etat" class="aide"></p>
-      <button id="sens-supprimer" class="secondaire pleine" hidden>Désactiver et supprimer</button>
-    </div>
-
-    <h2>Apparence</h2>
-    <div class="groupe pad reglages-apparence">
-      <label>Thème<select id="ap-theme"></select></label>
-      <div>Couleur d'accent<div id="ap-accents"></div></div>
-      <label>Police<select id="ap-police"></select></label>
-      <label>Taille du texte<select id="ap-taille"></select></label>
-      <label>Fond<select id="ap-fond"></select></label>
-      <div id="photo-reglages" hidden>
-        <label class="bouton secondaire">🖼️ Choisir une photo
-          <input id="ap-photo" type="file" accept="image/*" hidden>
-        </label>
-        <label>Assombrir la photo (lisibilité)<input id="ap-voile" type="range" min="0.2" max="0.9" step="0.05"></label>
+  <!-- 💬 Agent IA (optionnel) -->
+  <section id="vue-questions" class="vue" hidden>
+    <div id="fil">
+      <div class="bulle accueil">
+        <b data-i18n="accueil.bonjour">Bonjour 👋</b>
+        <span data-i18n="accueil.invite">Pose ta question sur un équipement.</span>
+        <div class="suggestions">
+          <button type="button" data-q="Dépannage GCP 5000" data-i18n="accueil.ex1">Dépannage GCP 5000</button>
+          <button type="button" data-q="Alarmes caméra Axis P3727" data-i18n="accueil.ex2">Alarmes caméra P3727</button>
+          <button type="button" data-q="Réglage réchauffeur d'aiguille Hellfire" data-i18n="accueil.ex3">Réchauffeur Hellfire</button>
+        </div>
       </div>
-      <p id="ap-etat" class="aide"></p>
-      <button id="ap-reinitialiser" class="secondaire">Réinitialiser l'apparence</button>
-    </div>
-
-    <h2>Conversations</h2>
-    <div class="groupe pad">
-      <button id="effacer-historique" class="secondaire pleine danger">Effacer toutes les conversations</button>
     </div>
   </section>
 
+  <!-- ⚙️ Réglages : liste groupée ; chaque rubrique s'ouvre sur sa page (comme l'app Claude) -->
+  <section id="vue-reglages" class="vue" hidden>
+    <div class="reglages-page" data-page="accueil">
+      <h2 class="reglages-groupe" data-i18n="reglages.general">Général</h2>
+      <ul class="reglages-liste">
+        <li><button type="button" class="reglages-ligne" data-ouvrir="langue">
+          <span class="ligne-icone" aria-hidden="true">🌐</span><span class="ligne-nom" data-i18n="reglages.langue">Langue</span>
+          <span class="ligne-valeur" id="valeur-langue"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+        <li><button type="button" class="reglages-ligne" data-ouvrir="apparence">
+          <span class="ligne-icone" aria-hidden="true">🎨</span><span class="ligne-nom" data-i18n="reglages.apparence">Apparence</span>
+          <span class="ligne-valeur" id="valeur-apparence"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+      </ul>
+
+      <h2 class="reglages-groupe" data-i18n="reglages.assistant">Assistant</h2>
+      <ul class="reglages-liste">
+        <li><button type="button" class="reglages-ligne" data-ouvrir="agent">
+          <span class="ligne-icone" aria-hidden="true">🤖</span><span class="ligne-nom" data-i18n="reglages.agent">Agent IA</span>
+          <span class="ligne-valeur" id="valeur-agent"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+      </ul>
+
+      <h2 class="reglages-groupe" data-i18n="reglages.donnees">Données</h2>
+      <ul class="reglages-liste">
+        <li><button type="button" class="reglages-ligne" id="carnet-exporter">
+          <span class="ligne-icone" aria-hidden="true">📤</span><span class="ligne-nom" data-i18n="reglages.carnetExporter">Exporter le carnet</span></button></li>
+        <li><label class="reglages-ligne">
+          <span class="ligne-icone" aria-hidden="true">📥</span><span class="ligne-nom" data-i18n="reglages.carnetImporter">Importer un carnet</span>
+          <input id="carnet-importer" type="file" accept="application/json,.json" hidden></label></li>
+        <li><button type="button" class="reglages-ligne" id="sources-exporter">
+          <span class="ligne-icone" aria-hidden="true">📑</span><span class="ligne-nom" data-i18n="reglages.sourcesExporter">Exporter la liste des sources (CSV)</span></button></li>
+        <li id="ligne-effacer-conv" hidden><button type="button" class="reglages-ligne danger" id="effacer-historique">
+          <span class="ligne-icone" aria-hidden="true">🗑</span><span class="ligne-nom" data-i18n="reglages.effacerConversations">Effacer toutes les conversations</span></button></li>
+      </ul>
+
+      <h2 class="reglages-groupe" data-i18n="reglages.aPropos">À propos</h2>
+      <ul class="reglages-liste">
+        <li><div class="reglages-ligne statique">
+          <span class="ligne-icone" aria-hidden="true">ℹ️</span><span class="ligne-nom" data-i18n="reglages.version">Version</span>
+          <span class="ligne-valeur" id="valeur-version">—</span></div></li>
+        <li><a class="reglages-ligne" href="https://github.com/ElectricByFranck/manuels-st#readme" target="_blank" rel="noopener">
+          <span class="ligne-icone" aria-hidden="true">📘</span><span class="ligne-nom" data-i18n="reglages.guide">Guide d'utilisation</span><span class="ligne-chevron" aria-hidden="true">↗</span></a></li>
+        <li><a class="reglages-ligne" href="https://github.com/ElectricByFranck/manuels-st/blob/main/LICENSE.md" target="_blank" rel="noopener">
+          <span class="ligne-icone" aria-hidden="true">📄</span><span class="ligne-nom" data-i18n="reglages.licence">Licence</span>
+          <span class="ligne-valeur">PolyForm Noncommercial</span><span class="ligne-chevron" aria-hidden="true">↗</span></a></li>
+      </ul>
+      <p class="reglages-pied">S&amp;C ElectricByFranck · © 2026 ElectricByFranck</p>
+    </div>
+
+    <!-- Langue -->
+    <div class="reglages-page" data-page="langue" hidden>
+      <div class="reglages-entete"><button type="button" class="reglages-retour" data-retour><span aria-hidden="true">‹</span> <span data-i18n="reglages.titre">Réglages</span></button>
+        <h2 data-i18n="reglages.langue">Langue</h2></div>
+      <ul class="reglages-liste" id="liste-langues" role="radiogroup" data-i18n-aria-label="reglages.langue" aria-label="Langue"></ul>
+      <p class="reglages-note" data-i18n="langue.note">La langue de l'interface.</p>
+    </div>
+
+    <!-- Apparence -->
+    <div class="reglages-page" data-page="apparence" hidden>
+      <div class="reglages-entete"><button type="button" class="reglages-retour" data-retour><span aria-hidden="true">‹</span> <span data-i18n="reglages.titre">Réglages</span></button>
+        <h2 data-i18n="reglages.apparence">Apparence</h2></div>
+      <div class="reglages-carte reglages-apparence">
+        <label><span data-i18n="ap.theme">Thème</span><select id="ap-theme"></select></label>
+        <div><span data-i18n="ap.accent">Couleur d'accent</span><div id="ap-accents"></div></div>
+        <label><span data-i18n="ap.police">Police</span><select id="ap-police"></select></label>
+        <label><span data-i18n="ap.taille">Taille du texte</span><select id="ap-taille"></select></label>
+        <label><span data-i18n="ap.fond">Fond</span><select id="ap-fond"></select></label>
+        <div id="photo-reglages" hidden>
+          <label class="bouton secondaire"><span data-i18n="ap.photo">🖼️ Choisir une photo</span>
+            <input id="ap-photo" type="file" accept="image/*" hidden></label>
+          <label><span data-i18n="ap.voile">Assombrir la photo (lisibilité)</span><input id="ap-voile" type="range" min="0.2" max="0.9" step="0.05"></label>
+        </div>
+        <p id="ap-etat" class="reglages-note"></p>
+        <button id="ap-reinitialiser" type="button" class="secondaire" data-i18n="ap.reinitialiser">Réinitialiser l'apparence</button>
+      </div>
+    </div>
+
+    <!-- Agent IA (optionnel) -->
+    <div class="reglages-page" data-page="agent" hidden>
+      <div class="reglages-entete"><button type="button" class="reglages-retour" data-retour><span aria-hidden="true">‹</span> <span data-i18n="reglages.titre">Réglages</span></button>
+        <h2 data-i18n="reglages.agent">Agent IA</h2></div>
+      <ul class="reglages-liste">
+        <li><label class="reglages-ligne interrupteur">
+          <span class="ligne-icone" aria-hidden="true">🤖</span><span class="ligne-nom" data-i18n="agent.activer">Activer l'agent IA</span>
+          <input id="ia-active" type="checkbox" role="switch"><span class="bascule" aria-hidden="true"></span></label></li>
+      </ul>
+      <p class="reglages-note" data-i18n="agent.optionnel">Optionnel. L'agent rédige des réponses à partir de tes manuels, avec ta propre clé (gratuite ou payante). Seules les pages de manuels trouvées partent vers ton service d'IA ; ton carnet jamais.</p>
+      <div id="agent-reglages" hidden>
+        <div class="reglages-carte" id="bloc-ligne">
+          <p class="reglages-note" data-i18n="agent.cles">Clé Google Gemini (gratuite), ou une clé payante OpenAI, Anthropic (Claude), Mistral, OpenRouter, Groq : le service est reconnu tout seul.</p>
+          <input id="groq-cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="agent.cle" placeholder="Colle ta clé" data-i18n-aria-label="agent.cle" aria-label="Clé">
+          <button id="groq-enregistrer" type="button" class="pleine" data-i18n="agent.enregistrer">Enregistrer la clé</button>
+          <p id="etat-ligne" class="reglages-note" role="status"></p>
+          <p id="note-ligne" class="reglages-note" hidden></p>
+          <label id="bloc-modele" hidden><span data-i18n="agent.modele">Modèle</span><select id="agent-modele"></select></label>
+          <button id="groq-oublier" type="button" class="secondaire pleine danger" data-i18n="agent.retirer" hidden>Retirer la clé</button>
+        </div>
+        <h3 class="reglages-groupe" data-i18n="reglages.sens">Recherche par le sens</h3>
+        <div class="reglages-carte">
+          <p class="reglages-note" data-i18n="sens.aide">Aide l'agent à trouver les bons passages, même avec d'autres mots ou en anglais. ≈ 140 Mo, Wi-Fi.</p>
+          <button id="sens-activer" type="button" class="pleine" data-i18n="sens.activer">Activer</button>
+          <progress id="sens-progression" max="1" value="0" hidden></progress>
+          <p id="sens-etat" class="reglages-note" role="status"></p>
+          <label id="bloc-index" class="bouton secondaire" hidden><span data-i18n="manuels.importerIndex">Importer l'index de recherche</span>
+            <input id="fichier-index" type="file" accept="application/json,.json" hidden></label>
+          <button id="sens-supprimer" type="button" class="secondaire pleine danger" data-i18n="sens.supprimer" hidden>Désactiver et supprimer</button>
+        </div>
+      </div>
+    </div>
+  </section>
   </main>
 
-  <!-- Menu latéral (☰) : nouvelle conversation, sections, conversations récentes -->
+  <!-- Zone de saisie de l'agent (visible seulement sur l'écran Agent) -->
+  <button id="vers-bas" type="button" data-i18n-aria-label="fil.versBas" aria-label="Aller à la dernière réponse" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
+  <form id="form-question">
+    <div id="bandeau-edition" hidden><span data-i18n="edition.bandeau">✎ Modification de ta question</span> <button type="button" id="annuler-edition" data-i18n="commun.annuler">Annuler</button></div>
+    <textarea id="question" rows="1" data-i18n-placeholder="saisie.placeholder" placeholder="Écris à l'agent…" data-i18n-aria-label="saisie.placeholder" aria-label="Écris à l'agent" required></textarea>
+    <button type="submit" data-i18n-aria-label="saisie.envoyer" aria-label="Envoyer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </form>
+
+  <!-- Menu latéral (☰) -->
   <div id="voile-tiroir" hidden></div>
-  <aside id="tiroir" aria-label="Menu">
+  <aside id="tiroir" data-i18n-aria-label="menu.ouvrir" aria-label="Menu">
     <div class="tete-tiroir">
       <b>S&amp;C ElectricByFranck</b>
-      <button id="tiroir-fermer" class="icone" aria-label="Fermer le menu"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button id="tiroir-fermer" type="button" class="icone" data-i18n-aria-label="menu.fermer" aria-label="Fermer le menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <button id="tiroir-nouvelle" class="pleine"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Nouvelle conversation</button>
     <nav id="menu-principal">
-      <button data-vue="questions"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>Agent</button>
-      <button data-vue="memoire"><svg class="ic" viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><path d="M3.05 11a9 9 0 1 1 .5 4M3 4v5h5"/></svg>Mémoire</button>
-      <button data-vue="manuels"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg>Manuels</button>
-      <button data-vue="reglages"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Réglages</button>
+      <button type="button" data-vue="manuels"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg><span data-i18n="vue.manuels">Manuels</span></button>
+      <button type="button" data-vue="carnet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM6 3v18M10 8h5M10 12h5"/></svg><span data-i18n="vue.carnet">Carnet</span></button>
+      <button type="button" data-vue="questions" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg><span data-i18n="vue.questions">Agent IA</span></button>
+      <button type="button" data-vue="reglages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span data-i18n="vue.reglages">Réglages</span></button>
     </nav>
-    <h3 class="titre-section">Récents</h3>
-    <div id="tiroir-conversations"></div>
-    <div class="pied-tiroir"><span id="tiroir-etat"></span></div>
+    <div id="bloc-conversations" hidden>
+      <button id="tiroir-nouvelle" type="button" class="pleine"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> <span data-i18n="conv.nouvelle">Nouvelle conversation</span></button>
+      <h3 class="titre-section" data-i18n="menu.recents">Récents</h3>
+      <div id="tiroir-conversations"></div>
+    </div>
   </aside>
 
-  <!-- Fiche d'un problème / d'une résolution -->
-  <div id="resolution-feuille" class="feuille" hidden>
-    <form id="form-resolution">
+  <!-- Ajouter des manuels depuis le téléphone (parcours guidé) -->
+  <div id="feuille-ajout" class="feuille" role="dialog" aria-modal="true" aria-labelledby="ajout-titre" hidden>
+    <div class="barre">
+      <button type="button" id="ajout-fermer" class="secondaire" data-i18n="commun.fermer">Fermer</button>
+      <span id="ajout-titre" data-i18n="ajout.titre">Ajouter des manuels</span>
+    </div>
+    <div class="champs">
+      <ol class="etapes">
+        <li><b data-i18n="ajout.etape1">Trouver le PDF</b>
+          <input id="ajout-recherche" type="search" data-i18n-placeholder="ajout.placeholder" placeholder="Équipement ou modèle (ex. Hellfire 900)" data-i18n-aria-label="ajout.placeholder" aria-label="Équipement ou modèle" enterkeyhint="search" autocomplete="off">
+          <button id="ajout-web" type="button" class="secondaire" data-i18n="ajout.web">🔎 Chercher le PDF sur le web</button></li>
+        <li><b data-i18n="ajout.etape2">L'enregistrer dans Fichiers</b>
+          <p class="aide" data-i18n="ajout.etape2aide">Ouvre le PDF trouvé, touche Partager puis « Enregistrer dans Fichiers ». Reviens ensuite ici.</p></li>
+        <li><b data-i18n="ajout.etape3">L'importer</b>
+          <input id="ajout-source" type="url" inputmode="url" data-i18n-placeholder="ajout.source" placeholder="Lien d'origine du PDF (facultatif)" data-i18n-aria-label="ajout.source" aria-label="Lien d'origine du PDF" autocomplete="off">
+          <label class="bouton"><span data-i18n="ajout.choisir">📂 Choisir dans Fichiers</span>
+            <input id="fichiers" type="file" accept="application/pdf,.pdf" multiple hidden></label></li>
+      </ol>
+      <p class="aide" data-i18n="ajout.regles">Les doublons sont refusés. Seuls les documents en français ou en anglais sont gardés.</p>
+    </div>
+  </div>
+
+  <!-- Entrée du carnet -->
+  <div id="feuille-carnet" class="feuille" role="dialog" aria-modal="true" aria-labelledby="carnet-feuille-titre" hidden>
+    <form id="form-carnet">
       <div class="barre">
-        <button type="button" id="resolution-annuler" class="secondaire">Annuler</button>
-        <span id="resolution-titre"></span>
-        <button type="submit">Enregistrer</button>
+        <button type="button" id="carnet-annuler" class="secondaire" data-i18n="commun.annuler">Annuler</button>
+        <span id="carnet-feuille-titre"></span>
+        <button type="submit" data-i18n="commun.enregistrer">Enregistrer</button>
       </div>
       <div class="champs">
-        <p id="resolution-dates" class="aide"></p>
-        <label>N° work order<input name="wo" autocomplete="off" placeholder="Aucun"></label>
-        <label>Équipement<input name="equipement" autocomplete="off"></label>
-        <label>Problème<textarea name="question" rows="2"></textarea></label>
-        <label>Cause<textarea name="cause" rows="2"></textarea></label>
-        <label>Ce qui a réglé le problème<textarea name="solution" rows="4" placeholder="Vide = encore en cours"></textarea></label>
-        <details id="resolution-conversation" hidden>
-          <summary>Conversation</summary>
-          <div id="resolution-echanges"></div>
-        </details>
-        <button type="button" id="resolution-ouvrir-conv" class="secondaire" hidden>Ouvrir la conversation</button>
-        <button type="button" id="resolution-supprimer" class="secondaire danger">Supprimer</button>
+        <label><span data-i18n="carnet.typeEtiquette">Type</span>
+          <select id="carnet-type">
+            <option value="taches" data-i18n="carnet.type.taches">📋 Tâches du superviseur</option>
+            <option value="rapport" data-i18n="carnet.type.rapport">🌙 Rapport de fin de quart</option>
+            <option value="note" data-i18n="carnet.type.note">🔧 Note de dépannage</option>
+          </select></label>
+        <label><span data-i18n="carnet.date">Date</span><input id="carnet-date" type="date"></label>
+        <button id="carnet-modele" type="button" class="secondaire" data-i18n="carnet.insererModele" hidden>Insérer le modèle</button>
+        <label><span data-i18n="carnet.texte">Texte</span><textarea id="carnet-texte" rows="12"></textarea></label>
+        <button type="button" id="carnet-supprimer" class="secondaire danger" data-i18n="commun.supprimer" hidden>Supprimer</button>
       </div>
     </form>
   </div>
 
-  <!-- Rapport du jour -->
-  <div id="rapport-feuille" class="feuille" hidden>
+  <!-- Lecteur de manuel -->
+  <div id="visionneuse" role="dialog" aria-modal="true" aria-labelledby="v-titre" hidden>
     <div class="barre">
-      <button type="button" id="rapport-fermer" class="secondaire">Fermer</button>
-      <span>Rapport du jour</span>
-    </div>
-    <div class="champs">
-      <label>Jour<input id="rapport-date" type="date"></label>
-      <pre id="rapport-texte" class="apercu"></pre>
-      <div class="deux">
-        <button id="rapport-partager">Partager</button>
-        <button id="rapport-copier" class="secondaire">Copier</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Visionneuse de page -->
-  <div id="visionneuse" hidden>
-    <div class="barre">
-      <button id="v-fermer" class="secondaire">✕</button>
+      <button id="v-fermer" type="button" class="secondaire" data-i18n-aria-label="commun.fermer" aria-label="Fermer">✕</button>
       <span id="v-titre"></span>
-      <button id="v-sommaire-btn" class="secondaire icone" aria-label="Sommaire et signets">☰</button>
-      <button id="v-signet" class="secondaire icone" aria-label="Ajouter un signet sur cette page">☆</button>
-      <button id="v-chercher" class="secondaire icone" aria-label="Rechercher dans ce manuel">🔍</button>
+      <button id="v-sommaire-btn" type="button" class="secondaire icone" data-i18n-aria-label="lecteur.sommaire" aria-label="Sommaire et signets">☰</button>
+      <button id="v-signet" type="button" class="secondaire icone" data-i18n-aria-label="lecteur.signetAjouter" aria-label="Ajouter un signet" aria-pressed="false">☆</button>
+      <button id="v-chercher" type="button" class="secondaire icone" data-i18n-aria-label="lecteur.chercher" aria-label="Rechercher dans ce manuel">🔍</button>
     </div>
-    <!-- Recherche par mots clés dans le manuel ouvert -->
     <div id="v-recherche" class="barre" hidden>
-      <input id="v-mots" type="search" placeholder="Mots clés dans ce manuel…" enterkeyhint="search" autocomplete="off">
-      <button id="v-trouves" class="secondaire" hidden></button>
-      <button id="v-res-prec" class="secondaire" aria-label="Résultat précédent" hidden>▲</button>
-      <button id="v-res-suiv" class="secondaire" aria-label="Résultat suivant" hidden>▼</button>
+      <input id="v-mots" type="search" data-i18n-placeholder="lecteur.motsCles" placeholder="Mots clés dans ce manuel…" data-i18n-aria-label="lecteur.motsCles" aria-label="Mots clés dans ce manuel" enterkeyhint="search" autocomplete="off">
+      <button id="v-trouves" type="button" class="secondaire" hidden></button>
+      <button id="v-res-prec" type="button" class="secondaire" data-i18n-aria-label="lecteur.precedent" aria-label="Résultat précédent" hidden>▲</button>
+      <button id="v-res-suiv" type="button" class="secondaire" data-i18n-aria-label="lecteur.suivant" aria-label="Résultat suivant" hidden>▼</button>
     </div>
     <div id="v-historique" class="historique" hidden></div>
     <div id="v-resultats" hidden></div>
     <div id="v-sommaire" hidden></div>
-    <q id="v-extrait" hidden></q>
     <div id="v-zone"><canvas id="v-canvas"></canvas></div>
     <div class="barre bas">
-      <button id="v-prec" class="secondaire">◀</button>
-      <span id="v-num"></span>
-      <button id="v-suiv" class="secondaire">▶</button>
-      <button id="v-moins" class="secondaire">－</button>
-      <button id="v-plus" class="secondaire">＋</button>
+      <button id="v-prec" type="button" class="secondaire" data-i18n-aria-label="lecteur.pagePrecedente" aria-label="Page précédente">◀</button>
+      <span id="v-num" class="lien-page" role="button" tabindex="0" data-i18n-aria-label="lecteur.allerPage" aria-label="Aller à une page"></span>
+      <button id="v-suiv" type="button" class="secondaire" data-i18n-aria-label="lecteur.pageSuivante" aria-label="Page suivante">▶</button>
+      <button id="v-moins" type="button" class="secondaire" data-i18n-aria-label="lecteur.zoomMoins" aria-label="Zoom arrière">－</button>
+      <button id="v-plus" type="button" class="secondaire" data-i18n-aria-label="lecteur.zoomPlus" aria-label="Zoom avant">＋</button>
     </div>
   </div>
 
-  <script type="module" src="js/app.js"></script>
-  <!-- Appui long sur un message : actions (comme l'app Claude) -->
+  <!-- Menu d'appui long (manuels, carnet, messages, conversations) -->
   <div id="menu-bulle" role="menu" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

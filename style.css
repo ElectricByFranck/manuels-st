@@ -489,7 +489,7 @@ button.action.modifier { align-self:flex-end; margin-top:-6px; }
   font-size:calc(13px * var(--echelle)); }
 .historique .puce.effacer { background:none; color:var(--pale); text-decoration:underline; }
 #vue-manuels .historique { padding:6px 0; background:none; }
-#mots-tous { margin-top:10px; }
+#filtre { margin-top:10px; }
 #resultats-tous { margin:6px 0 10px; }
 #resultats-tous .groupe-resultats { background:var(--carte); border-radius:12px; margin:6px 0; padding:4px 8px; }
 #resultats-tous summary { display:flex; justify-content:space-between; gap:8px; padding:8px 4px; cursor:pointer; }
@@ -506,3 +506,84 @@ button.action.modifier { align-self:flex-end; margin-top:-6px; }
   padding:10px 14px; font-size:calc(14px * var(--echelle)); box-shadow:0 8px 24px rgba(0,0,0,.4); opacity:0; pointer-events:none;
   transition:opacity .2s, transform .2s; }
 #toast.visible { opacity:1; transform:translate(-50%, 0); }
+
+/* Appui long sur les manuels et les conversations (plus de corbeille) */
+#liste-manuels li, .ligne-conv { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; transition:transform .15s, filter .15s; }
+#liste-manuels li.appuyee, .ligne-conv.appuyee { transform:scale(.98); filter:brightness(1.2); }
+#menu-bulle button.danger { color:var(--ko); }
+
+/* Manuels : barre du mode sélection (appui long › Sélectionner) */
+.barre-selection { position:sticky; top:0; z-index:3; background:var(--fond); padding:8px 0; margin:6px 0 0; }
+.barre-selection[hidden], .barre-selection .ligne-selection[hidden] { display:none; }
+.ligne-selection { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+.ligne-selection:first-child { margin-top:0; }
+.ligne-selection b { flex:1; color:var(--accent); }
+.ligne-selection button { flex:1; padding:9px 8px; font-size:calc(14px * var(--echelle)); white-space:nowrap; }
+#manuels-compte { flex:1 0 100%; }
+
+/* ===================== v35 : Manuels en premier · Carnet · Réglages façon app Claude ===================== */
+/* Réglages : groupes de lignes arrondies (icône · nom · valeur · ›), comme l'app Claude */
+.reglages-groupe { margin:22px 4px 6px; font-size:calc(13px * var(--echelle)); font-weight:600; text-transform:uppercase;
+  letter-spacing:.04em; color:var(--pale); }
+.reglages-page > .reglages-groupe:first-child { margin-top:8px; }
+.reglages-liste { list-style:none; margin:0; padding:0; background:var(--carte); border-radius:14px; overflow:hidden; }
+.reglages-liste li + li .reglages-ligne { border-top:1px solid var(--ligne); }
+.reglages-ligne { display:flex; align-items:center; gap:12px; width:100%; min-height:50px; padding:10px 14px; margin:0;
+  background:none; color:var(--texte); font-weight:400; text-align:left; text-decoration:none; border-radius:0; cursor:pointer; }
+.reglages-ligne:active, .reglages-ligne:focus-visible { background:var(--carte2); outline:none; }
+.reglages-ligne.statique { cursor:default; }
+.reglages-ligne.danger, .reglages-ligne.danger .ligne-nom { color:var(--ko); }
+.ligne-icone { width:24px; text-align:center; flex:none; }
+.ligne-nom { flex:1; min-width:0; }
+.ligne-valeur { color:var(--pale); font-size:calc(15px * var(--echelle)); max-width:45%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ligne-chevron { color:var(--pale); font-size:calc(20px * var(--echelle)); line-height:1; }
+.ligne-coche { color:var(--accent); font-weight:700; }
+.reglages-entete { display:flex; flex-direction:column; align-items:flex-start; gap:2px; margin:4px 0 12px; }
+.reglages-entete h2 { margin:0; font-size:calc(24px * var(--echelle)); }
+.reglages-entete h2:focus { outline:none; }
+.reglages-retour { background:none; color:var(--accent); padding:6px 0; font-weight:500; }
+.reglages-note { color:var(--pale); font-size:calc(14px * var(--echelle)); margin:8px 4px; }
+.reglages-note.ok { color:var(--ok); }
+.reglages-note.ko { color:var(--ko); }
+.reglages-carte { background:var(--carte); border-radius:14px; padding:14px; display:grid; gap:10px; margin-top:10px; }
+.reglages-carte label { display:grid; gap:4px; color:var(--pale); font-size:calc(14px * var(--echelle)); }
+.reglages-pied { text-align:center; color:var(--pale); font-size:calc(12px * var(--echelle)); margin:26px 0 8px; }
+/* Interrupteur (style iOS) : une vraie case à cocher, accessible, dessinée en bascule */
+.interrupteur { position:relative; }
+.interrupteur input { position:absolute; opacity:0; width:1px; height:1px; }
+.bascule { width:51px; height:31px; border-radius:16px; background:var(--vide); position:relative; flex:none; transition:background .2s; }
+.bascule::after { content:""; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff;
+  box-shadow:0 2px 4px rgba(0,0,0,.3); transition:transform .2s; }
+.interrupteur input:checked + .bascule { background:var(--ok); }
+.interrupteur input:checked + .bascule::after { transform:translateX(20px); }
+.interrupteur input:focus-visible + .bascule { outline:2px solid var(--accent); outline-offset:2px; }
+
+/* Manuels */
+#manuels-ajouter { margin:4px 0 10px; }
+#liste-manuels .nom { display:flex; gap:10px; align-items:flex-start; }
+#liste-manuels .nom .corps { flex:1; min-width:0; }
+#liste-manuels .coche { width:24px; height:24px; flex:none; border-radius:12px; border:2px solid var(--bord); display:grid; place-items:center;
+  font-weight:700; margin-top:2px; }
+#liste-manuels .coche.cochee { background:var(--accent); border-color:var(--accent); color:var(--sur-accent); }
+
+/* Ajouter des manuels : étapes */
+.etapes { margin:0; padding-left:1.4em; display:grid; gap:18px; }
+.etapes li { display:grid; gap:8px; }
+.etapes li::marker { color:var(--accent); font-weight:700; }
+.etapes b { color:var(--texte); }
+
+/* Carnet */
+#carnet-ajouter { margin:4px 0 10px; }
+.filtres { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 4px; }
+.filtres button { background:var(--carte); color:var(--texte); font-weight:500; padding:7px 12px; border-radius:16px;
+  font-size:calc(14px * var(--echelle)); }
+.filtres button[aria-pressed="true"] { background:var(--accent); color:var(--sur-accent); }
+.entree-carnet .entete b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.apercu-carnet { color:var(--pale); font-size:calc(14px * var(--echelle)); margin-top:4px; display:-webkit-box; -webkit-line-clamp:3;
+  -webkit-box-orient:vertical; overflow:hidden; }
+.apercu-carnet b { background:rgba(255,214,0,.35); color:var(--fort); border-radius:3px; }
+#carnet-texte { min-height:40vh; font-family:inherit; line-height:1.45; }
+#carnet-liste .titre-section { text-transform:capitalize; }
+
+/* Agent IA optionnel : la zone de saisie et la flèche n'existent que sur son écran */
+body:not([data-vue="questions"]) #vers-bas { display:none; }

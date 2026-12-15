@@ -1,0 +1,171 @@
+// S&C ElectricByFranck · © 2026 ElectricByFranck · réf. d'origine EBF-24AD-74AA-AFC7 · PolyForm Noncommercial 1.0.0
+// Outils d'interface partagés : sélecteur, échappement, message temporaire, menu d'appui long,
+// recherche par mots clés (insensible aux accents), historique des recherches.
+import { t } from "./i18n.js";
+
+export const $ = (s) => document.querySelector(s);
+
+/** Texte sûr à insérer dans du HTML. */
+export function echapper(texte) {
+  return String(texte).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+/** Valeur gardée sur le téléphone (localStorage), avec repli si elle est absente ou abîmée. */
+export function lireLocal(cle, defaut) {
+  try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; }
+}
+export const ecrireLocal = (cle, valeur) => localStorage.setItem(cle, JSON.stringify(valeur));
+
+/** Petit message temporaire en bas de l'écran (annoncé aux lecteurs d'écran). */
+export function toast(texte) {
+  let boite = $("#toast");
+  if (!boite) {
+    boite = document.createElement("div");
+    boite.id = "toast";
+    boite.setAttribute("role", "status");
+    document.body.append(boite);
+  }
+  boite.textContent = texte;
+  boite.classList.add("visible");
+  clearTimeout(boite._minuteur);
+  boite._minuteur = setTimeout(() => boite.classList.remove("visible"), 3500);
+}
+
+// ---------- Menu d'appui long (comme l'app Claude) ----------
+export function fermerMenu() {
+  $("#menu-bulle").hidden = true;
+  document.querySelectorAll(".appuyee").forEach((el) => el.classList.remove("appuyee"));
+}
+
+/** actions = [[icône, nom, faire, danger?]] ; le menu s'ouvre près du doigt, sans sortir de l'écran. */
+export function menuContextuel(actions, x, y) {
+  const menu = $("#menu-bulle");
+  menu.replaceChildren(...actions.map(([icone, nom, faire, danger]) => {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.setAttribute("role", "menuitem");
+    if (danger) bouton.className = "danger";
+    bouton.innerHTML = `<span aria-hidden="true">${icone}</span>${echapper(nom)}`;
+    bouton.onclick = () => { fermerMenu(); faire(); };
+    return bouton;
+  }));
+  menu.hidden = false;
+  const largeur = menu.offsetWidth, hauteur = menu.offsetHeight;
+  menu.style.left = `${Math.max(8, Math.min(x - largeur / 2, innerWidth - largeur - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(y + 12, innerHeight - hauteur - 8))}px`;
+  navigator.vibrate?.(10);
+  menu.querySelector("button")?.focus({ preventScroll: true });
+}
+
+/** Appui long (ou clic droit) sur les éléments « selecteur » d'un conteneur → ouvrir(élément, x, y). */
+export function appuiLongSur(conteneur, selecteur, ouvrir) {
+  let minuteur = null, depart = null, declenche = false;
+  const annuler = () => { clearTimeout(minuteur); minuteur = null; };
+  conteneur.addEventListener("pointerdown", (e) => {
+    const el = e.target.closest(selecteur);
+    declenche = false;
+    if (!el) return;
+    depart = { x: e.clientX, y: e.clientY };
+    annuler();
+    minuteur = setTimeout(() => {
+      minuteur = null;
+      declenche = true;
+      el.classList.add("appuyee");
+      ouvrir(el, depart.x, depart.y);
+    }, 450);
+  });
+  conteneur.addEventListener("pointermove", (e) => {
+    if (minuteur && depart && Math.hypot(e.clientX - depart.x, e.clientY - depart.y) > 10) annuler();
+  });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) conteneur.addEventListener(ev, annuler);
+  // L'appui long ne doit pas aussi « ouvrir » l'élément au relâcher.
+  conteneur.addEventListener("click", (e) => {
+    if (declenche) { e.stopPropagation(); e.preventDefault(); declenche = false; }
+  }, true);
+  conteneur.addEventListener("contextmenu", (e) => {
+    const el = e.target.closest(selecteur);
+    if (!el) return;
+    e.preventDefault();
+    annuler();
+    el.classList.add("appuyee");
+    ouvrir(el, e.clientX, e.clientY);
+  });
+}
+// Toucher ailleurs, défiler ou Échap : le menu se ferme.
+document.addEventListener("pointerdown", (e) => { if (!$("#menu-bulle").hidden && !e.target.closest("#menu-bulle")) fermerMenu(); }, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#menu-bulle").hidden) fermerMenu(); });
+addEventListener("scroll", () => { if (!$("#menu-bulle").hidden) fermerMenu(); }, { passive: true, capture: true });
+
+// ---------- Recherche par mots clés ----------
+/** Minuscules sans accents (« Défaut » = « defaut »). */
+export const sansAccents = (texte) => texte.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** Mots d'une recherche, sans accents ni doublons. */
+export const motsDe = (saisie) => [...new Set(sansAccents(saisie).split(/\s+/).filter(Boolean))];
+
+/** Une expression par mot, insensible aux accents et aux majuscules (rapide : le texte n'est pas transformé). */
+export function motifsDe(mots) {
+  const accents = { a: "aàâä", e: "eéèêë", i: "iîï", o: "oôö", u: "uùûü", c: "cç", y: "yÿ" };
+  return mots.map((m) => new RegExp([...m].map((ch) => (accents[ch] ? `[${accents[ch]}]` : ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join(""), "i"));
+}
+
+/** Extrait autour du premier mot trouvé, mots en gras (HTML sûr). */
+export function extraitAutour(texte, mots, avant = 60, apres = 120) {
+  const plat = sansAccents(texte);
+  const pos = Math.max(0, plat.indexOf(mots[0]));
+  const debut = Math.max(0, pos - avant);
+  let bout = (debut ? "…" : "") + texte.slice(debut, pos + apres).replace(/\s+/g, " ") + (pos + apres < texte.length ? "…" : "");
+  bout = echapper(bout);
+  for (const m of mots) {
+    const s = sansAccents(bout);
+    let k = s.indexOf(m), sortie = "", dernier = 0;
+    while (k >= 0) {
+      sortie += bout.slice(dernier, k) + "<b>" + bout.slice(k, k + m.length) + "</b>";
+      dernier = k + m.length;
+      k = s.indexOf(m, dernier);
+    }
+    bout = sortie + bout.slice(dernier);
+  }
+  return bout;
+}
+
+// ---------- Historique des recherches (15 dernières, sur le téléphone) ----------
+export const historique = {
+  liste: () => lireLocal("historique-recherches", []),
+  ajouter(q, ou) {
+    const l = historique.liste().filter((h) => !(h.q.toLowerCase() === q.toLowerCase() && h.ou === ou));
+    l.unshift({ q, ou, quand: Date.now() });
+    ecrireLocal("historique-recherches", l.slice(0, 15));
+  },
+  effacer: () => localStorage.removeItem("historique-recherches"),
+};
+
+/** Puces « recherches récentes » sous un champ vide ; un toucher relance la recherche. */
+export function brancherHistorique(champ, zone, lancer, filtre = () => true) {
+  const afficher = () => {
+    const l = historique.liste().filter(filtre);
+    if (!l.length || champ.value.trim()) { zone.hidden = true; return; }
+    const titre = document.createElement("small");
+    titre.textContent = t("recherche.recentes");
+    const puces = l.map((h) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "puce";
+      b.textContent = h.q;
+      b.onmousedown = (e) => e.preventDefault(); // garde le clavier ouvert
+      b.onclick = () => { champ.value = h.q; zone.hidden = true; lancer(); };
+      return b;
+    });
+    const effacer = document.createElement("button");
+    effacer.type = "button";
+    effacer.className = "puce effacer";
+    effacer.textContent = t("recherche.effacerHistorique");
+    effacer.onmousedown = (e) => e.preventDefault();
+    effacer.onclick = () => { historique.effacer(); zone.hidden = true; };
+    zone.replaceChildren(titre, ...puces, effacer);
+    zone.hidden = false;
+  };
+  champ.addEventListener("focus", afficher);
+  champ.addEventListener("input", afficher);
+  champ.addEventListener("blur", () => setTimeout(() => { zone.hidden = true; }, 200));
+}

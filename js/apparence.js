@@ -1,10 +1,13 @@
 // Réglages d'apparence : l'écran 🎨 dans ⚙️ Réglages. Le moteur est dans theme.js.
 // La photo de fond est réduite puis gardée dans la base du téléphone (jamais envoyée).
 import * as db from "./db.js";
+import { t } from "./i18n.js";
 
 const $ = (s) => document.querySelector(s);
 const A = window.APPARENCE;
 let urlPhoto = null;
+// Noms affichés : traduits (clés theme.*, police.*, taille.*, fond.*, accent.*) ; theme.js garde les valeurs.
+const NOM_ACCENT = { "": "theme", "#f5a623": "orange", "#ffd400": "jaune", "#2ecc71": "vert", "#3d9bff": "bleu", "#ff4d4d": "rouge", "#a77bff": "violet", "#ff5fa2": "rose" };
 
 async function poserPhoto(a) {
   if (urlPhoto) { URL.revokeObjectURL(urlPhoto); urlPhoto = null; }
@@ -28,16 +31,17 @@ async function reduire(fichier) {
   return new Promise((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
 }
 
-function remplir(select, options, valeur) {
-  if (!select.options.length) for (const [cle, nom] of Object.entries(options)) select.add(new Option(nom, cle));
+/** Remplit (ou retraduit) une liste déroulante ; prefixe = famille de clés de traduction. */
+function remplir(select, cles, prefixe, valeur) {
+  select.replaceChildren(...cles.map((cle) => new Option(t(`${prefixe}.${cle}`), cle)));
   select.value = valeur;
 }
 
 function majFormulaire(a) {
-  remplir($("#ap-theme"), Object.fromEntries(Object.entries(A.THEMES).map(([k, t]) => [k, t.nom])), a.theme);
-  remplir($("#ap-police"), Object.fromEntries(Object.entries(A.POLICES).map(([k, p]) => [k, p.nom])), a.police);
-  remplir($("#ap-taille"), Object.fromEntries(Object.entries(A.TAILLES).map(([k, t]) => [k, t.nom])), a.taille);
-  remplir($("#ap-fond"), A.FONDS, a.fond);
+  remplir($("#ap-theme"), Object.keys(A.THEMES), "theme", a.theme);
+  remplir($("#ap-police"), Object.keys(A.POLICES), "police", a.police);
+  remplir($("#ap-taille"), Object.keys(A.TAILLES), "taille", a.taille);
+  remplir($("#ap-fond"), Object.keys(A.FONDS), "fond", a.fond);
   $("#ap-voile").value = a.voile;
   for (const b of document.querySelectorAll("#ap-accents button")) b.classList.toggle("actif", b.dataset.accent === a.accent);
   for (const [k, p] of Object.entries(A.POLICES)) {
@@ -56,13 +60,11 @@ function changer(modif) {
 export function initApparence() {
   // Pastilles de couleur d'accent
   const zone = $("#ap-accents");
-  for (const [couleur, nom] of Object.entries(A.ACCENTS)) {
+  for (const couleur of Object.keys(A.ACCENTS)) {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.accent = couleur;
-    b.title = nom;
-    b.setAttribute("aria-label", `Accent ${nom}`);
-    if (couleur) b.style.background = couleur; else { b.textContent = "Thème"; b.className = "du-theme"; }
+    if (couleur) b.style.background = couleur; else b.className = "du-theme";
     b.onclick = () => changer({ accent: couleur });
     zone.append(b);
   }
@@ -84,7 +86,7 @@ export function initApparence() {
       await poserPhoto(changer({ fond: "photo" }));
       $("#ap-etat").textContent = "";
     } catch (err) {
-      $("#ap-etat").textContent = `✗ Photo illisible (${err?.message || err}).`;
+      $("#ap-etat").textContent = t("ap.photoIllisible", { erreur: err?.message || err });
     }
   });
   $("#ap-reinitialiser").onclick = async () => {
@@ -94,5 +96,17 @@ export function initApparence() {
   };
   const a = A.lire();
   majFormulaire(a);
+  traduireAccents();
   poserPhoto(a).catch(console.error);
+  // Langue changée : listes et pastilles retraduites.
+  window.addEventListener("langue", () => { majFormulaire(A.lire()); traduireAccents(); });
+}
+/** Noms des pastilles de couleur (bulle d'aide et lecteur d'écran). */
+function traduireAccents() {
+  for (const b of document.querySelectorAll("#ap-accents button")) {
+    const nom = t(`accent.${NOM_ACCENT[b.dataset.accent] || "theme"}`);
+    b.title = nom;
+    b.setAttribute("aria-label", t("accent.etiquette", { nom }));
+    if (!b.dataset.accent) b.textContent = t("accent.boutonTheme");
+  }
 }
