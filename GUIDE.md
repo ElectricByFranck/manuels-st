@@ -32,13 +32,14 @@ iOS n'installe une web app qu'à partir d'une adresse `https://`. On utilise **G
 
 ## 3. Activer l'agent IA (gratuit, en ligne)
 
-L'agent tourne chez Groq, gratuitement : un grand modèle, rapide, et **aucun plantage** (rien de lourd ne tourne sur l'iPhone).
-1. Va sur [console.groq.com/keys](https://console.groq.com/keys), crée un compte gratuit, puis **Create API Key**. Copie la clé (elle commence par `gsk_`).
-2. Dans l'app : **Plus › Réglages › Agent IA**, colle la clé, **Enregistrer la clé**. Tu dois voir « ✓ Agent en ligne prêt ».
-3. Ce qui part chez Groq : ta question, les quelques passages de manuels trouvés et le fil de la conversation. Les PDF, le journal et les notes restent sur le téléphone. Groq dit ne pas entraîner ses modèles sur ces données.
+L'agent tourne en ligne, gratuitement, chez Google (Gemini) : rapide, bien meilleur qu'un modèle dans le téléphone, et **aucun plantage**.
+1. Va sur [aistudio.google.com/apikey](https://aistudio.google.com/apikey) avec ton compte Google, accepte les conditions, puis **Create API key**. Copie la clé (elle commence par `AIza`).
+2. Dans l'app : **Plus › Réglages › Agent IA**, colle la clé, **Enregistrer la clé**. Tu dois voir « ✓ Agent en ligne prêt · Google Gemini ».
+3. Ce qui part chez Google : ta question, les quelques passages de manuels trouvés, le fil de la conversation et tes interventions passées liées à la question. Les PDF, le reste du journal et les notes restent sur le téléphone. ⚠ Sur le palier gratuit, **Google peut utiliser ces échanges pour améliorer ses modèles** : n'écris pas de mot de passe ni d'info confidentielle dans tes questions.
 4. **Sans réseau**, l'app cherche dans tes manuels (hors ligne) ; l'agent répond dès que tu captes.
-5. Gratuit avec des limites par minute et par jour. Si le grand modèle atteint sa limite, l'app passe d'elle-même au modèle rapide pendant une heure.
+5. Gratuit avec des limites par minute et par jour (de l'ordre de quelques centaines de questions par jour ; le compte exact est dans AI Studio). Si le grand modèle atteint sa limite, l'app passe d'elle-même au modèle rapide pendant une heure.
 6. ⚠ La clé est personnelle : ne la partage pas. Pour la retirer : **Retirer la clé**.
+7. Autres services acceptés si besoin (la clé est reconnue toute seule) : Mistral, OpenRouter, Groq.
 
 L'ancien agent qui tournait dans l'iPhone a été retiré (il faisait planter l'app) : son modèle (≈ 1 Go) est effacé automatiquement à la première ouverture de cette version.
 

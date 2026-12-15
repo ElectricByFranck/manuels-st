@@ -1,18 +1,72 @@
-// Agent EN LIGNE (gratuit) : Groq, avec TA clé personnelle (créée sur console.groq.com, gratuite).
-// Rien ne tourne sur le téléphone : plus de plantage par manque de mémoire.
-// Ce qui part chez Groq : ta question + les quelques passages de manuels trouvés + le fil de la conversation.
-// Les manuels, le journal, les notes restent sur le téléphone. Sans réseau, l'app cherche dans les manuels hors ligne.
+// Agent EN LIGNE (gratuit), avec TA clé personnelle. Le service est reconnu tout seul d'après la clé :
+//  - Google Gemini (recommandé) : clé « AIza… » sur aistudio.google.com/apikey (un compte Google suffit) ;
+//  - Mistral, OpenRouter, Groq : autres paliers gratuits.
+// Rien de lourd ne tourne sur le téléphone : plus de plantage par manque de mémoire.
+// Ce qui part chez le service : ta question, les quelques passages de manuels trouvés, le fil de la conversation
+// (et tes interventions passées liées à la question). Les PDF, le journal complet et les notes restent sur le téléphone.
 import * as db from "./db.js";
 
-const API = "https://api.groq.com/openai/v1";
-// Du meilleur au plus simple : on prend le premier que ta clé propose (la liste de Groq change avec le temps).
-const PREFERES = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "meta-llama/llama-4-maverick-17b-128e-instruct",
-  "meta-llama/llama-4-scout-17b-16e-instruct", "openai/gpt-oss-20b", "qwen/qwen3-32b", "llama-3.1-8b-instant"];
-// Pour la petite étape de réécriture de la question : un modèle rapide (quota quotidien bien plus large).
-const RAPIDES = ["llama-3.1-8b-instant", "openai/gpt-oss-20b", "meta-llama/llama-4-scout-17b-16e-instruct"];
+/** Version d'un nom de modèle (« gemini-2.5-flash » → 2.5) pour prendre la plus récente. */
+const version = (id) => Number(id.match(/(\d+(?:\.\d+)?)/)?.[1] || 0);
+const parVersion = (a, b) => version(b) - version(a);
+
+export const SERVICES = {
+  gemini: {
+    nom: "Google Gemini",
+    api: "https://generativelanguage.googleapis.com/v1beta/openai",
+    reconnait: (cle) => /^AIza[0-9A-Za-z_-]{30,}$/.test(cle),
+    // Le plus récent « flash » (rapide et gratuit) ; « flash-lite » pour la réécriture des questions.
+    choisir: (ids) => ({
+      modele: ids.filter((i) => /^gemini-\d+(\.\d+)?-flash$/.test(i)).sort(parVersion)[0] || ids.find((i) => i === "gemini-flash-latest"),
+      rapide: ids.filter((i) => /^gemini-\d+(\.\d+)?-flash-lite$/.test(i)).sort(parVersion)[0] || ids.find((i) => i === "gemini-flash-lite-latest"),
+    }),
+    extra: (modele) => (/flash/.test(modele) && version(modele) >= 2.5 ? { reasoning_effort: "none" } : {}),
+    note: "Palier gratuit : Google peut utiliser les échanges pour améliorer ses modèles.",
+  },
+  mistral: {
+    nom: "Mistral",
+    api: "https://api.mistral.ai/v1",
+    reconnait: (cle) => /^[A-Za-z0-9]{32}$/.test(cle),
+    choisir: (ids) => ({
+      modele: ["mistral-medium-latest", "mistral-small-latest", "open-mistral-nemo"].find((m) => ids.includes(m)),
+      rapide: ["ministral-8b-latest", "mistral-small-latest", "open-mistral-nemo"].find((m) => ids.includes(m)),
+    }),
+    extra: () => ({}),
+    note: "Palier gratuit « Experiment » : Mistral peut utiliser les échanges (désactivable dans ton compte).",
+  },
+  openrouter: {
+    nom: "OpenRouter",
+    api: "https://openrouter.ai/api/v1",
+    reconnait: (cle) => /^sk-or-/.test(cle),
+    choisir: (ids) => {
+      const gratuits = ids.filter((i) => i.endsWith(":free"));
+      const pref = ["meta-llama/llama-3.3-70b-instruct:free", "deepseek/deepseek-chat-v3-0324:free",
+        "mistralai/mistral-small-3.2-24b-instruct:free", "google/gemma-3-27b-it:free"];
+      const modele = pref.find((m) => gratuits.includes(m)) || gratuits[0];
+      return { modele, rapide: modele };
+    },
+    extra: () => ({}),
+    note: "Modèles gratuits limités (≈ 50 questions par jour) ; certains fournisseurs gardent les échanges.",
+  },
+  groq: {
+    nom: "Groq",
+    api: "https://api.groq.com/openai/v1",
+    reconnait: (cle) => /^gsk_[A-Za-z0-9]{20,}$/.test(cle),
+    choisir: (ids) => ({
+      modele: ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "meta-llama/llama-4-maverick-17b-128e-instruct",
+        "meta-llama/llama-4-scout-17b-16e-instruct", "openai/gpt-oss-20b", "qwen/qwen3-32b", "llama-3.1-8b-instant"].find((m) => ids.includes(m)),
+      rapide: ["llama-3.1-8b-instant", "openai/gpt-oss-20b", "meta-llama/llama-4-scout-17b-16e-instruct"].find((m) => ids.includes(m)),
+    }),
+    extra: (modele) => (modele.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+    note: "Groq n'entraîne pas ses modèles sur tes échanges.",
+  },
+};
+export const serviceDe = (cle) => Object.keys(SERVICES).find((s) => SERVICES[s].reconnait(cle.trim()));
 
 export async function configuration() {
-  return (await db.lireReglage("enLigne")) || null; // { cle, modele, rapide }
+  const conf = (await db.lireReglage("enLigne")) || null; // { service, cle, modele, rapide }
+  if (conf && !conf.service) conf.service = "groq"; // clé enregistrée avant l'ajout des autres services
+  return conf;
 }
 /** En ligne utilisable maintenant ? (clé enregistrée ET réseau) */
 export async function disponible() {
@@ -20,19 +74,27 @@ export async function disponible() {
   return !!(await configuration())?.cle;
 }
 
-/** Vérifie la clé auprès de Groq, choisit les modèles, enregistre. Renvoie { modele, rapide }. */
+/** Vérifie la clé auprès du service, choisit les modèles, enregistre. Renvoie { service, modele, rapide }. */
 export async function enregistrerCle(cle) {
   cle = cle.trim();
-  if (!/^gsk_[A-Za-z0-9]{20,}$/.test(cle)) throw new Error("Ce n'est pas une clé Groq (elle commence par « gsk_ »).");
-  const rep = await fetch(`${API}/models`, { headers: { Authorization: `Bearer ${cle}` } });
-  if (rep.status === 401) throw new Error("Clé refusée par Groq : vérifie-la ou crée-en une nouvelle.");
-  if (!rep.ok) throw new Error(`Groq ne répond pas (${rep.status}). Réessaie avec du réseau.`);
-  const ids = new Set(((await rep.json()).data || []).filter((m) => m.active !== false).map((m) => m.id));
-  const modele = PREFERES.find((m) => ids.has(m));
-  if (!modele) throw new Error("Aucun modèle de discussion disponible avec cette clé.");
-  const rapide = RAPIDES.find((m) => ids.has(m)) || modele;
-  await db.ecrireReglage("enLigne", { cle, modele, rapide });
-  return { modele, rapide };
+  const service = serviceDe(cle);
+  if (!service) throw new Error("Clé non reconnue. Une clé Google Gemini commence par « AIza ».");
+  const s = SERVICES[service];
+  let rep;
+  try {
+    rep = await fetch(`${s.api}/models`, { headers: { Authorization: `Bearer ${cle}` } });
+  } catch {
+    throw new Error(`${s.nom} ne répond pas. Réessaie avec du réseau.`);
+  }
+  if (rep.status === 401 || rep.status === 403 || rep.status === 400) throw new Error(`Clé refusée par ${s.nom} : vérifie-la ou crée-en une nouvelle.`);
+  if (!rep.ok) throw new Error(`${s.nom} ne répond pas (${rep.status}). Réessaie.`);
+  const ids = ((await rep.json()).data || []).map((m) => String(m.id).replace(/^models\//, ""));
+  const { modele, rapide } = s.choisir(ids);
+  if (!modele) throw new Error(`Aucun modèle gratuit disponible chez ${s.nom} avec cette clé.`);
+  const conf = { service, cle, modele, rapide: rapide || modele };
+  await db.ecrireReglage("enLigne", conf);
+  localStorage.removeItem("grand-modele-en-pause");
+  return conf;
 }
 export async function oublierCle() {
   await db.ecrireReglage("enLigne", null);
@@ -42,13 +104,13 @@ export async function oublierCle() {
 function erreur(texte) { const e = new Error(texte); e.lisible = true; return e; }
 
 /**
- * Génère une réponse en continu (même usage que la version sur le téléphone).
- * ecrire(texteSoFar) est appelé à chaque morceau. rapide = petit modèle (réécriture de la question).
+ * Génère une réponse en continu. ecrire(texteSoFar) est appelé à chaque morceau.
+ * rapide = petit modèle (réécriture de la question).
  */
 export async function generer(messages, ecrire = () => {}, maxTokens = 600, rapide = false) {
   const conf = await configuration();
   if (!conf?.cle) throw erreur("Agent en ligne non configuré (Plus › Réglages).");
-  // Limite gratuite du grand modèle atteinte récemment : on passe au modèle rapide (quota bien plus large) pendant 1 h.
+  // Limite gratuite du grand modèle atteinte récemment : on passe au modèle rapide (quota plus large) pendant 1 h.
   const grandEnPause = Number(localStorage.getItem("grand-modele-en-pause") || 0) > Date.now();
   const modele = rapide || grandEnPause ? conf.rapide : conf.modele;
   try {
@@ -62,34 +124,39 @@ export async function generer(messages, ecrire = () => {}, maxTokens = 600, rapi
   }
 }
 
-async function appeler(conf, modele, messages, ecrire, maxTokens) {
+async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = true) {
+  const s = SERVICES[conf.service];
   const controle = new AbortController();
-  const delai = setTimeout(() => controle.abort(), 45000);
+  const delai = setTimeout(() => controle.abort(), 60000);
   let rep;
   try {
-    rep = await fetch(`${API}/chat/completions`, {
+    rep = await fetch(`${s.api}/chat/completions`, {
       method: "POST",
       signal: controle.signal,
       headers: { Authorization: `Bearer ${conf.cle}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: modele, messages, stream: true, temperature: 0.2, max_tokens: maxTokens,
-        ...(modele.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+        ...(avecExtra ? s.extra(modele) : {}),
       }),
     });
-  } catch (e) {
+  } catch {
     clearTimeout(delai);
     throw erreur(navigator.onLine ? "Pas de réponse du serveur. Réessaie." : "Pas de réseau.");
   }
   if (!rep.ok) {
     clearTimeout(delai);
+    // Option non acceptée par ce modèle (réglage de réflexion) : on réessaie sans.
+    if (rep.status === 400 && avecExtra && Object.keys(s.extra(modele)).length) {
+      return appeler(conf, modele, messages, ecrire, maxTokens, false);
+    }
     if (rep.status === 429) {
       const e = erreur("Limite gratuite atteinte pour le moment. Réessaie dans quelques minutes (ou demain).");
       e.limite = true;
       throw e;
     }
-    if (rep.status === 401) throw erreur("Clé Groq refusée : enregistre-la à nouveau (Plus › Réglages).");
+    if (rep.status === 401 || rep.status === 403) throw erreur(`Clé ${s.nom} refusée : enregistre-la à nouveau (Plus › Réglages).`);
     if (rep.status === 404 || rep.status === 400) {
-      // Modèle retiré par Groq : on rechoisit au prochain coup.
+      // Modèle retiré par le service : on rechoisit pour la prochaine fois.
       await enregistrerCle(conf.cle).catch(() => {});
     }
     throw erreur(`Le serveur a répondu ${rep.status}. Réessaie.`);

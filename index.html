@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <!-- Verrou de confidentialité : le navigateur bloque toute connexion sortante sauf vers l'app elle-même,
-       le téléchargement du modèle de recherche par le sens (Hugging Face) et, avec ta clé,
-       l'agent en ligne Groq (question + passages trouvés seulement). Rien d'autre ne peut partir ailleurs. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://api.groq.com">
+       le téléchargement du modèle de recherche par le sens (Hugging Face) et, avec ta clé, l'agent en ligne
+       (Google Gemini, ou Mistral / OpenRouter / Groq) : question + passages trouvés seulement. Rien d'autre ne peut partir. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; connect-src 'self' blob: data: https://huggingface.co https://*.huggingface.co https://*.hf.co https://generativelanguage.googleapis.com https://api.mistral.ai https://openrouter.ai https://api.groq.com">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -201,11 +201,12 @@
   <section id="vue-reglages" class="vue" hidden>
     <h2>Agent IA</h2>
     <div class="groupe pad" id="bloc-ligne">
-      <p class="aide">Gratuit, en ligne (Groq). Sans réseau, l'app cherche dans tes manuels.
-        Clé gratuite : <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></p>
-      <input id="groq-cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Colle ta clé (gsk_…)">
+      <p class="aide">Gratuit, en ligne. Sans réseau, l'app cherche dans tes manuels.
+        Clé gratuite Google Gemini : <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
+      <input id="groq-cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Colle ta clé (AIza…)">
       <button id="groq-enregistrer" class="pleine">Enregistrer la clé</button>
       <p id="etat-ligne" class="aide"></p>
+      <p id="note-ligne" class="aide" hidden></p>
       <button id="groq-oublier" class="secondaire pleine" hidden>Retirer la clé</button>
     </div>
 

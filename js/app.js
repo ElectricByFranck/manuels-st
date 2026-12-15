@@ -553,8 +553,11 @@ async function majAgentReglages() {
   $("#groq-enregistrer").textContent = conf?.cle ? "Changer de clé" : "Enregistrer la clé";
   if (!$("#etat-ligne").classList.contains("ko")) {
     $("#etat-ligne").className = conf?.cle ? "ok" : "aide";
-    $("#etat-ligne").textContent = conf?.cle ? `✓ Agent en ligne prêt · ${conf.modele.split("/").pop()}` : "Pas encore de clé.";
+    $("#etat-ligne").textContent = conf?.cle
+      ? `✓ Agent en ligne prêt · ${cloud.SERVICES[conf.service].nom} · ${conf.modele.split("/").pop()}` : "Pas encore de clé.";
   }
+  $("#note-ligne").hidden = !conf?.cle;
+  if (conf?.cle) $("#note-ligne").textContent = cloud.SERVICES[conf.service].note;
   $("#rapport-agent").hidden = !(await agent.agentActif().catch(() => false));
 }
 
@@ -575,7 +578,7 @@ $("#groq-enregistrer").onclick = async () => {
   majAgentReglages();
 };
 $("#groq-oublier").onclick = async () => {
-  if (!confirm("Retirer la clé Groq de ce téléphone ?")) return;
+  if (!confirm("Retirer la clé de ce téléphone ?")) return;
   await cloud.oublierCle();
   $("#etat-ligne").classList.remove("ko");
   majAgentReglages();
