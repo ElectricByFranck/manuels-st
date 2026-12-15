@@ -25,19 +25,24 @@ iOS n'installe une web app qu'à partir d'une adresse `https://`. On utilise **G
 
 ## 2. Installer sur l'iPhone
 
-1. Mets l'iPhone à jour (**iOS 26** ou plus récent, nécessaire pour l'agent IA).
+1. Mets l'iPhone à jour (version d'iOS récente).
 2. Ouvre l'adresse dans **Safari**.
 3. Touche **Partager** (carré avec flèche), puis **Sur l'écran d'accueil**, puis **Ajouter**.
 4. Ouvre toujours l'app **depuis l'icône** « S&C ElectricByFranck ». C'est cet espace qui garde tes données.
 
-## 3. Activer l'agent IA local (une seule fois, en Wi-Fi)
+## 3. Activer l'agent IA (gratuit, en ligne)
 
-Onglet **Plus › Réglages**, section **Agent IA** :
-1. Laisse **« Léger (0,6B) »** (recommandé, environ 1,4 Go de mémoire). « Équilibré (1,7B) » écrit un peu mieux mais demande environ 2 Go : seulement sur un iPhone récent, et l’app revient d’elle-même à Léger s’il plante.
-2. Touche **Télécharger et activer**. Le téléchargement prend quelques minutes en Wi-Fi. Garde l'app ouverte : l'écran reste allumé tout seul. Si c'est interrompu, touche à nouveau le bouton pour reprendre.
-3. Si un modèle fait planter l’app, elle passe toute seule au modèle plus petit à la réouverture (message dans Plus › Réglages).
+L'agent tourne chez Groq, gratuitement : un grand modèle, rapide, et **aucun plantage** (rien de lourd ne tourne sur l'iPhone).
+1. Va sur [console.groq.com/keys](https://console.groq.com/keys), crée un compte gratuit, puis **Create API Key**. Copie la clé (elle commence par `gsk_`).
+2. Dans l'app : **Plus › Réglages › Agent IA**, colle la clé, **Enregistrer la clé**. Tu dois voir « ✓ Agent en ligne prêt ».
+3. Ce qui part chez Groq : ta question, les quelques passages de manuels trouvés et le fil de la conversation. Les PDF, le journal et les notes restent sur le téléphone. Groq dit ne pas entraîner ses modèles sur ces données.
+4. **Sans réseau**, l'app cherche dans tes manuels (hors ligne) ; l'agent répond dès que tu captes.
+5. Gratuit avec des limites par minute et par jour. Si le grand modèle atteint sa limite, l'app passe d'elle-même au modèle rapide pendant une heure.
+6. ⚠ La clé est personnelle : ne la partage pas. Pour la retirer : **Retirer la clé**.
 
-L'agent est moins fort qu'une IA en ligne. Il répond **uniquement** à partir des extraits de tes manuels, mais vérifie toujours la page citée avant d'appliquer une valeur.
+L'ancien agent qui tournait dans l'iPhone a été retiré (il faisait planter l'app) : son modèle (≈ 1 Go) est effacé automatiquement à la première ouverture de cette version.
+
+Pour les valeurs techniques, l'agent ne répond qu'à partir de tes manuels : vérifie toujours la page citée avant d'appliquer une valeur.
 
 ## 4. Importer tes manuels
 
@@ -78,7 +83,7 @@ Une fois l'app installée, elle n'a plus besoin du site : elle s'ouvre à partir
 **Procédure, dans cet ordre :**
 1. Vérifie que GitHub contient la dernière version de l'app (avec `sw.js` en `VERSION = "v10"` ou plus).
 2. Sur l'iPhone, avec du réseau : ouvre l'app **depuis l'icône**, ferme-la complètement (glisse-la vers le haut dans le sélecteur d'apps), puis rouvre-la. Ça garantit que la dernière version est bien installée.
-3. Vérifie que l'agent IA est activé (Plus › Réglages), puis fais une **sauvegarde journal + agenda**.
+3. Fais une **sauvegarde journal + agenda** (Plus › Réglages).
 4. **Test en mode avion** : active le mode avion, ouvre l'app, pose une question, ouvre une référence (page de manuel) et l'onglet Agenda. Si tout marche, la copie hors ligne est complète. Sinon, ne coupe pas : refais l'étape 2.
 5. Sur GitHub, **Settings > Pages > Unpublish site**.
 6. Puis **Settings > General**, tout en bas : **Change visibility > Private**.

@@ -1,9 +1,9 @@
 // Service worker : l'application entière reste disponible sans réseau.
 // Les manuels, eux, sont dans la base du téléphone (IndexedDB), pas ici.
-const VERSION = "v14";
+const VERSION = "v15";
 const FICHIERS = ["./", "index.html", "style.css", "manifest.webmanifest",
-  "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/journal.js", "js/agent-local.js", "js/agenda.js", "js/bilan.js", "js/theme.js", "js/apparence.js", "js/notes.js", "js/conversations.js", "js/sens.js", "js/passages.js",
-  "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs", "vendor/web-llm.js", "vendor/web-llm-worker.js",
+  "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/journal.js", "js/agent-local.js", "js/agenda.js", "js/bilan.js", "js/theme.js", "js/apparence.js", "js/notes.js", "js/conversations.js", "js/sens.js", "js/passages.js", "js/rag.js", "js/agent-cloud.js",
+  "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs",
   "icon-180.png", "icon-192.png", "icon-512.png"];
 
 // Réseau faible (tunnel, local technique) : au-delà de ce délai, on sert la copie du téléphone.
@@ -20,7 +20,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   // Ne supprime QUE les anciennes copies de l'app (v9, v10…). Surtout pas les caches
-  // « webllm/… », « sens-1 », « transformers-cache » : ils contiennent les modèles d'IA (2-3 Go) qu'il faudrait retélécharger.
+  // « sens-1 » et « transformers-cache » : ils contiennent le modèle de recherche par le sens (≈ 140 Mo).
   e.waitUntil(caches.keys().then((cles) => Promise.all(
     cles.filter((k) => /^v\d+$/.test(k) && k !== VERSION).map((k) => caches.delete(k)))));
   self.clients.claim();

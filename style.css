@@ -326,3 +326,4 @@ details.sources.repliees summary::-webkit-details-marker { display:none; }
 details.sources.repliees summary::after { content:" ›"; }
 details.sources.repliees[open] summary::after { content:" ⌄"; }
 .source.courte { padding:10px 12px; margin-top:6px; font-size:calc(14px * var(--echelle)); }
+.aide a, .groupe a { color:var(--accent); }

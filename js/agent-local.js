@@ -1,20 +1,12 @@
-// Agent IA local : un petit modèle open source qui tourne SUR l'iPhone (WebGPU),
-// gratuit et sans réseau une fois téléchargé. Moteur : WebLLM.
+// Agent IA : rédige les réponses à partir des manuels (RAG). Le modèle tourne EN LIGNE, gratuitement, chez Groq
+// (agent-cloud.js) : plus aucun modèle d'IA de discussion sur l'iPhone, donc plus de plantage par manque de mémoire.
 import * as db from "./db.js";
 import { corriger, decouper, enrichir, MOTS_VIDES, rechercher } from "./recherche.js";
 import * as rag from "./rag.js";
 import * as sens from "./sens.js";
+import * as cloud from "./agent-cloud.js";
 
-// Modèles proposés. Le 4B a été retiré : il dépasse la mémoire qu'iOS accorde à une web app
-// et fait planter l'app (écran blanc). S'il est encore sur le téléphone, il est effacé au démarrage.
-// Mémoire demandée (WebLLM) : Léger ≈ 1,4 Go, Équilibré ≈ 2 Go. iOS ne donne qu'environ 1,5 à 2 Go à une web app :
-// Léger est donc le choix par défaut ; Équilibré seulement sur un iPhone récent qui ne plante pas.
-export const MODELES = {
-  leger: { id: "Qwen3-0.6B-q4f16_1-MLC", nom: "Léger (0,6B) ⭐ recommandé" },
-  equilibre: { id: "Qwen3-1.7B-q4f16_1-MLC", nom: "Équilibré (1,7B) — iPhone récent" },
-};
-const ANCIENS_MODELES = ["Qwen3-4B-q4f16_1-MLC"];
-const NB_EXTRAITS = 4;      // le modèle a une mémoire de travail limitée (4 096 jetons)
+const NB_EXTRAITS = 4;
 const TAILLE_EXTRAIT = 700; // caractères par extrait
 
 const CONSIGNES = `Tu es l'assistant technique d'un technicien signalisation et télécommunications ferroviaires.
@@ -43,164 +35,31 @@ const PRESENTATION = /\b(tu connais|connais[- ]tu|vous connaissez|connaissez[- ]
 
 export function estPresentation(question) { return PRESENTATION.test(question); }
 
-let webllm, moteur, modeleCharge;
-
-async function bibliotheque() {
-  webllm ??= await import("../vendor/web-llm.js");
-  return webllm;
-}
-
-export function webgpuDisponible() { return "gpu" in navigator; }
-
-export async function modeleChoisi() {
-  const cle = await db.lireReglage("modeleLocal");
-  return MODELES[cle] ? cle : "leger";
-}
-
-const TEMOIN_CHARGEMENT = "chargement-modele-en-cours";
-const TEMOIN_GENERATION = "generation-en-cours";
-const CONTEXTE = 2048; // jetons : question + extraits + réponse
-const PLUS_PETIT = { equilibre: "leger" };
-
-/** Efface du téléphone les modèles retirés de l'app (libère 2-3 Go). Sans effet s'ils n'y sont pas. */
-async function nettoyerAnciensModeles() {
-  if (localStorage.getItem("anciens-modeles-effaces") === "1") return;
-  const { hasModelInCache, deleteModelAllInfoInCache, prebuiltAppConfig } = await bibliotheque();
-  for (const id of ANCIENS_MODELES) {
-    if (await hasModelInCache(id, prebuiltAppConfig).catch(() => false)) {
-      await deleteModelAllInfoInCache(id, prebuiltAppConfig).catch(() => {});
-    }
+/**
+ * Ancien agent sur le téléphone (WebLLM, retiré) : on efface son modèle (≈ 1 Go) et ses réglages, une seule fois.
+ * Ne touche ni à la recherche par le sens (« sens-1 », « transformers-cache ») ni aux données.
+ */
+export async function supprimerModelesTelephone() {
+  if (localStorage.getItem("modeles-telephone-effaces") === "1") return false;
+  let efface = false;
+  for (const cle of await caches.keys()) {
+    if (cle.startsWith("webllm")) { await caches.delete(cle); efface = true; }
   }
-  localStorage.setItem("anciens-modeles-effaces", "1");
+  for (const nom of ["webllm/model", "webllm/config", "webllm/wasm"]) indexedDB.deleteDatabase(nom);
+  await db.ecrireReglage("agentLocalActif", false).catch(() => {});
+  for (const t of ["chargement-modele-en-cours", "generation-en-cours", "plantages-redaction", "anciens-modeles-effaces"]) localStorage.removeItem(t);
+  localStorage.setItem("modeles-telephone-effaces", "1");
+  return efface;
 }
 
-/** Au démarrage : nettoie les anciens modèles, puis vérifie si le dernier chargement a fait planter
- *  l'app. Si oui, passe au modèle plus petit. Renvoie un message à afficher, ou "" si tout va bien. */
-export async function verifierPlantage() {
-  await nettoyerAnciensModeles().catch(() => {});
-  // Plantage pendant une rédaction : on passe tout de suite au modèle plus petit (pas de plantages répétés).
-  if (localStorage.getItem(TEMOIN_GENERATION)) {
-    localStorage.removeItem(TEMOIN_GENERATION);
-    const n = Number(localStorage.getItem("plantages-redaction") || 0) + 1;
-    localStorage.setItem("plantages-redaction", String(n));
-    const actuel = await modeleChoisi();
-    if (n >= 1 && PLUS_PETIT[actuel]) {
-      localStorage.removeItem("plantages-redaction");
-      localStorage.setItem(TEMOIN_CHARGEMENT, actuel); // traité juste en dessous comme un plantage de chargement
-    } else {
-      return "⚠ Mémoire insuffisante pendant la rédaction. Ferme les autres apps et réessaie.";
-    }
-  }
-  const plante = localStorage.getItem(TEMOIN_CHARGEMENT);
-  if (plante && !MODELES[plante]) { // ancien modèle (4B) qui avait planté : déjà effacé ci-dessus
-    localStorage.removeItem(TEMOIN_CHARGEMENT);
-    await db.ecrireReglage("agentLocalActif", false);
-    await db.ecrireReglage("modeleLocal", "leger");
-    return "⚠ Ancien modèle trop lourd effacé. Touche « Télécharger et activer » (Léger).";
-  }
-  if (!plante) return "";
-  localStorage.removeItem(TEMOIN_CHARGEMENT);
-  await db.ecrireReglage("agentLocalActif", false);
-  await supprimer(plante).catch(() => {}); // libère l'espace du modèle trop gros
-  const suivant = PLUS_PETIT[plante];
-  if (!suivant) return `⚠ Mémoire insuffisante même pour « ${MODELES[plante].nom} ».`;
-  await db.ecrireReglage("modeleLocal", suivant);
-  return `⚠ « ${MODELES[plante].nom} » trop lourd pour l'iPhone. Passage à « ${MODELES[suivant].nom} » : touche « Télécharger et activer ».`;
+/** Agent prêt ? = clé Groq enregistrée ET réseau. */
+export function agentActif() {
+  return cloud.disponible();
 }
 
-export async function estTelecharge(cle) {
-  const { hasModelInCache, prebuiltAppConfig } = await bibliotheque();
-  return hasModelInCache(MODELES[cle].id, prebuiltAppConfig);
-}
-
-/** Agent prêt ? = activé dans les réglages ET modèle présent sur le téléphone. */
-export async function agentActif() {
-  if (!webgpuDisponible() || !(await db.lireReglage("agentLocalActif"))) return false;
-  return estTelecharge(await modeleChoisi());
-}
-
-/** Télécharge (la 1re fois) puis charge le modèle en mémoire. progression(texte, 0..1) */
-export async function charger(cle, progression = () => {}) {
-  if (!webgpuDisponible()) throw new Error("WebGPU indisponible : mets ton iPhone à jour (iOS 26 ou plus récent).");
-  const id = MODELES[cle].id;
-  if (moteur && modeleCharge === id) return moteur;
-  const { CreateWebWorkerMLCEngine } = await bibliotheque();
-  if (moteur) { await moteur.unload(); moteur = null; }
-  // Témoin : si iOS tue l'app pendant le chargement (mémoire), il reste en place
-  // et l'app passe d'elle-même à un modèle plus petit au prochain démarrage.
-  localStorage.setItem(TEMOIN_CHARGEMENT, cle);
-  try {
-    moteur = await CreateWebWorkerMLCEngine(
-      new Worker(new URL("../vendor/web-llm-worker.js", import.meta.url), { type: "module" }),
-      id,
-      { initProgressCallback: (p) => progression(p.text, p.progress) },
-      { context_window_size: CONTEXTE }, // moitié du défaut (4096) : ~230 Mo de mémoire en moins
-    );
-  } finally {
-    localStorage.removeItem(TEMOIN_CHARGEMENT);
-  }
-  modeleCharge = id;
-  return moteur;
-}
-
-export async function supprimer(cle) {
-  const { deleteModelAllInfoInCache, prebuiltAppConfig } = await bibliotheque();
-  if (moteur && modeleCharge === MODELES[cle].id) { await moteur.unload(); moteur = null; modeleCharge = null; }
-  await deleteModelAllInfoInCache(MODELES[cle].id, prebuiltAppConfig);
-}
-
-function nettoyer(texte) {
-  // Qwen3 peut écrire un bloc de réflexion <think>…</think> : on ne le montre pas.
-  return texte.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
-}
-
-/** Raccourcit le dernier message pour que question + réponse tiennent dans la mémoire du modèle.
- *  Estimation prudente : ~3 caractères par jeton. */
-function ajuster(messages, maxTokens) {
-  const budget = (CONTEXTE - maxTokens - 100) * 3;
-  const fixe = messages.slice(0, -1).reduce((n, m) => n + m.content.length, 0);
-  const dernier = messages[messages.length - 1];
-  const place = Math.max(500, budget - fixe);
-  if (dernier.content.length <= place) return messages;
-  // La question (à la fin) est toujours gardée entière : on raccourcit les extraits avant elle.
-  const i = dernier.content.lastIndexOf("\n\nQUESTION");
-  const fin = i >= 0 ? dernier.content.slice(i) : "";
-  const debut = i >= 0 ? dernier.content.slice(0, i) : dernier.content;
-  const contenu = debut.slice(0, Math.max(200, place - fin.length)) + "\n[…extraits raccourcis]" + fin;
-  return [...messages.slice(0, -1), { ...dernier, content: contenu }];
-}
-
-/** Génère un texte en continu. ecrire(texteSoFar) est appelé à chaque morceau. */
-export async function generer(messages, ecrire = () => {}, maxTokens = 600, essai = 0) {
-  maxTokens = Math.min(maxTokens, 700);
-  // Premier chargement du gros modèle : on libère d'abord la mémoire du modèle de sens (il se rechargera seul).
-  if (!moteur) sens.arreter();
-  const m = await charger(await modeleChoisi());
-  // Témoin : si iOS tue l'app pendant la rédaction, on le saura au prochain démarrage.
-  localStorage.setItem(TEMOIN_GENERATION, "1");
-  try {
-    const flux = await m.chat.completions.create({
-      messages: ajuster(messages, maxTokens), stream: true, temperature: 0.2, max_tokens: maxTokens,
-      extra_body: { enable_thinking: false },
-    });
-    let texte = "";
-    for await (const morceau of flux) {
-      texte += morceau.choices[0]?.delta?.content || "";
-      ecrire(nettoyer(texte));
-    }
-    return nettoyer(texte);
-  } catch (err) {
-    // Moteur abîmé (« Object has already been disposed », GPU perdu après une mise en veille d'iOS…) :
-    // on le jette et on recharge le modèle UNE fois, puis on réessaie.
-    console.warn("Agent : redémarrage du moteur après erreur", err);
-    if (essai > 0) throw err;
-    try { await moteur?.unload(); } catch { /* déjà hors service */ }
-    moteur = null; modeleCharge = null;
-    ecrire("…");
-    return generer(messages, ecrire, maxTokens, essai + 1);
-  } finally {
-    localStorage.removeItem(TEMOIN_GENERATION);
-  }
+/** Génère un texte en continu (en ligne). ecrire(texteSoFar) est appelé à chaque morceau. rapide = petit modèle. */
+export function generer(messages, ecrire = () => {}, maxTokens = 600, rapide = false) {
+  return cloud.generer(messages, ecrire, Math.min(maxTokens, 2000), rapide);
 }
 
 // Questions hors manuels (politesse, culture générale, vie courante) : l'agent répond librement,
@@ -332,7 +191,7 @@ async function reformuler(question) {
     const t = await generer([
       { role: "system", content: CONSIGNES_REQUETE.replace("{EQUIPEMENTS}", await listeEquipements()) },
       { role: "user", content: `${contexteCourt}Message : ${question}` },
-    ], () => {}, 60);
+    ], () => {}, 60, true);
     const type = /TYPE\s*:\s*G[ÉE]N[ÉE]RAL/i.test(t) ? "general" : "manuel";
     const requete = (t.match(/RECHERCHE\s*:\s*(.+)/i)?.[1] || "").trim().replace(/^[-–—]$/, "");
     return { type, requete };
@@ -372,7 +231,6 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
   const coeur = q.replace(PRESENTATION, " ").trim() || q;
   // 1) L'agent comprend la question : manuel ou discussion ? Et il la réécrit en anglais technique
   //    (les manuels sont surtout en anglais), en tenant compte de la conversation (« et pour la réinitialiser ? »).
-  sens.arreter();
   const { type, requete } = await reformuler(coeur);
   if (type === "general" && !notes.length) {
     // Sauf si la question cite mot pour mot une référence des manuels (« P3727 », un code d'alarme…).
@@ -381,8 +239,9 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
   }
   // 2) RAG : recherche par le sens (si activée) + par les mots, fusionnées.
   const outils = { rechercherMots: rechercher, chercherSens: (await sens.actif()) ? (t, n) => sens.chercher(t, n) : null };
-  const r = await rag.chercher(coeur, requete, outils, 6);
-  sens.arreter(); // libère sa mémoire avant la rédaction : jamais les deux modèles en même temps
+  const enLigne = await cloud.disponible();
+  const r = await rag.chercher(coeur, requete, outils, enLigne ? 8 : 6);
+
   if (!r.passages.length || (!outils.chercherSens && !r.parMots && !notes.length)) {
     return discuter(question, (t) => { etape(null); ecrire(t); });
   }
@@ -417,7 +276,7 @@ export async function repondreLocal(question, notes = [], etape = () => {}, ecri
     return { texte: note + texte, sources, suggestions: SUITES.map((s) => ({ label: s, question: `${s} ${sujet}` })) };
   }
   // Avec un historique, un extrait de moins pour garder de la place à la conversation.
-  const nb = conversation.length ? NB_EXTRAITS - 1 : NB_EXTRAITS;
+  const nb = enLigne ? 6 : conversation.length ? NB_EXTRAITS - 1 : NB_EXTRAITS;
   const sources = pages.slice(0, nb).map((p, i) => ({
     num: i + 1, manuel: p.manuel, page: p.page, extrait: p.texte.slice(0, TAILLE_EXTRAIT),
   }));

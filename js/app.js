@@ -10,6 +10,7 @@ import { initNotes, rendreNotes, verrouiller } from "./notes.js";
 import { carte, initJournal, notesLiees, ouvrirFiche, rendreJournal } from "./journal.js";
 import * as conv from "./conversations.js";
 import * as sens from "./sens.js";
+import * as cloud from "./agent-cloud.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -289,7 +290,7 @@ function rendreReponse(rep) {
   }
   const d = document.createElement("div");
   d.className = "date";
-  d.textContent = (rep.agentLocal ? "🧠 Agent local · " : rep.horsLigne ? "Recherche dans le téléphone · " : "") +
+  d.textContent = (rep.enLigne ? "☁️ Agent en ligne · " : rep.agentLocal ? "🧠 Agent local · " : rep.horsLigne ? "Recherche dans le téléphone · " : "") +
     new Date(rep.date).toLocaleString("fr-CA");
   frag.append(d);
   return frag;
@@ -356,7 +357,9 @@ async function rechercheLocale(question) {
   const nbManuels = (await db.listeManuels()).length;
   return {
     texte: (pages.length ? "Pages trouvées :" : nbManuels ? "Rien trouvé dans tes manuels pour ça." : "Aucun manuel importé (onglet Manuels).") +
-      "\n🧠 Agent non activé (Plus › Réglages).",
+      ((await cloud.configuration())?.cle && !navigator.onLine
+        ? "\n📶 Pas de réseau : l'agent en ligne répondra dès que tu captes. En attendant, recherche dans tes manuels."
+        : "\n🧠 Agent non activé (Plus › Réglages)."),
     sources: pages.map((p, i) => ({ num: i + 1, manuel: p.manuel, page: p.page, extrait: recherche.extrait(p.texte, [question]) })),
     horsLigne: true,
     question,
@@ -413,6 +416,7 @@ async function poserMaintenant(question) {
         (msg) => { if (msg) attente.textContent = msg; },
         (texte) => { attente.className = "bulle"; attente.textContent = texte; });
       rep.agentLocal = true;
+      rep.enLigne = await cloud.disponible();
     } else {
       rep = await rechercheLocale(question);
     }
@@ -420,7 +424,8 @@ async function poserMaintenant(question) {
     console.error(err);
     // L'agent a déjà redémarré son moteur et réessayé une fois. C'est un chatbot : pas de liste de
     // résultats de recherche à la place d'une réponse, juste une phrase simple.
-    rep = { texte: "Désolé, je n'ai pas réussi à répondre cette fois. Repose ta question ; si ça recommence, ferme l'app et rouvre-la.",
+    rep = { texte: err?.lisible ? `⚠ ${err.message}`
+      : "Désolé, je n'ai pas réussi à répondre cette fois. Repose ta question ; si ça recommence, ferme l'app et rouvre-la.",
       sources: [] };
   }
   rep.date = Date.now();
@@ -543,74 +548,36 @@ $("#effacer-historique").onclick = () => {
 
 // ---------- Agent IA local ----------
 async function majAgentReglages() {
-  const select = $("#modele-local");
-  if (!select.options.length) {
-    for (const [cle, m] of Object.entries(agent.MODELES)) select.add(new Option(m.nom, cle));
+  const conf = await cloud.configuration();
+  $("#groq-oublier").hidden = !conf?.cle;
+  $("#groq-enregistrer").textContent = conf?.cle ? "Changer de clé" : "Enregistrer la clé";
+  if (!$("#etat-ligne").classList.contains("ko")) {
+    $("#etat-ligne").className = conf?.cle ? "ok" : "aide";
+    $("#etat-ligne").textContent = conf?.cle ? `✓ Agent en ligne prêt · ${conf.modele.split("/").pop()}` : "Pas encore de clé.";
   }
-  select.value = await agent.modeleChoisi();
-  const etat = $("#etat-agent");
-  if (!agent.webgpuDisponible()) {
-    etat.textContent = "⚠ Mets l'iPhone à jour (iOS 26+).";
-    $("#activer-agent").disabled = true;
-    return;
-  }
-  const actif = await agent.agentActif();
-  etat.className = actif ? "ok" : "aide";
-  if (actif) etat.textContent = "✓ Agent activé.";
-  else {
-    const present = await agent.estTelecharge(select.value).catch(() => false);
-    const voulu = await db.lireReglage("agentLocalActif");
-    etat.textContent = present ? "Modèle présent, pas encore chargé : touche « Télécharger et activer »."
-      : voulu ? "⚠ Modèle effacé du téléphone : retélécharge-le."
-      : "Non activé.";
-  }
-  $("#activer-agent").textContent = actif ? "Recharger le modèle" : "Télécharger et activer";
-  $("#supprimer-modele").hidden = !actif;
-  $("#rapport-agent").hidden = !actif;
+  $("#rapport-agent").hidden = !(await agent.agentActif().catch(() => false));
 }
 
-$("#modele-local").addEventListener("change", async (e) => {
-  await db.ecrireReglage("modeleLocal", e.target.value);
-  await db.ecrireReglage("agentLocalActif", false);
-  majAgentReglages();
-});
-
-$("#activer-agent").onclick = async () => {
-  const cle = $("#modele-local").value;
-  const barre = $("#agent-progression");
-  const etat = $("#etat-agent");
-  barre.hidden = false;
+$("#groq-enregistrer").onclick = async () => {
+  const champ = $("#groq-cle"), etat = $("#etat-ligne");
+  if (!champ.value.trim()) { champ.focus(); return; }
+  $("#groq-enregistrer").disabled = true;
   etat.className = "aide";
-  $("#activer-agent").disabled = true;
-  await debutTacheLongue();
+  etat.textContent = "Vérification de la clé…";
   try {
-    await navigator.storage?.persist?.();
-    await agent.charger(cle, (texte, p) => { barre.value = p; etat.textContent = texte; });
-    await db.ecrireReglage("modeleLocal", cle);
-    // Un seul modèle sur le téléphone : on efface les autres pour libérer la place.
-    for (const autre of Object.keys(agent.MODELES)) {
-      if (autre !== cle && await agent.estTelecharge(autre).catch(() => false)) await agent.supprimer(autre).catch(() => {});
-    }
-    await db.ecrireReglage("agentLocalActif", true);
+    await cloud.enregistrerCle(champ.value);
+    champ.value = "";
   } catch (err) {
-    console.error(err);
     etat.className = "ko";
-    etat.textContent = `✗ ${String(err?.message || err || "Interrompu").slice(0, 100)}. Touche à nouveau pour reprendre, ou choisis « Léger ».`;
-    barre.hidden = true;
-    $("#activer-agent").disabled = false;
-    await finTacheLongue();
-    return;
+    etat.textContent = `✗ ${err.message}`;
   }
-  await finTacheLongue();
-  barre.hidden = true;
-  $("#activer-agent").disabled = false;
+  $("#groq-enregistrer").disabled = false;
   majAgentReglages();
 };
-
-$("#supprimer-modele").onclick = async () => {
-  if (!confirm("Supprimer le modèle du téléphone ? (il faudra le retélécharger)")) return;
-  await agent.supprimer($("#modele-local").value);
-  await db.ecrireReglage("agentLocalActif", false);
+$("#groq-oublier").onclick = async () => {
+  if (!confirm("Retirer la clé Groq de ce téléphone ?")) return;
+  await cloud.oublierCle();
+  $("#etat-ligne").classList.remove("ko");
   majAgentReglages();
 };
 
@@ -655,19 +622,16 @@ initAgenda();
 initBilan();
 initApparence();
 initNotes();
-// Si le dernier chargement du modèle a fait planter l'app (mémoire iOS), on passe à un plus petit.
-// (D'abord le modèle de sens : s'il était chargé lors d'un plantage, c'est lui qu'on coupe, pas le gros modèle.)
+// Plantage du modèle de sens au dernier lancement ? (il est alors coupé, la recherche par mots prend le relais)
 const alerteSens = sens.verifierPlantage();
 majSens().catch(console.error);
-agent.verifierPlantage().catch(() => "").then(async (alerte) => {
-  alerte ||= alerteSens;
-  await majAgentReglages().catch(console.error);
-  if (alerte) {
-    $("#etat-agent").className = "ko";
-    $("#etat-agent").textContent = alerte;
-    afficher("reglages");
-  }
-});
+// L'ancien agent sur le téléphone est retiré : son modèle (≈ 1 Go) est effacé une fois, au premier lancement.
+agent.supprimerModelesTelephone().catch(console.error);
+majAgentReglages().catch(console.error);
+if (alerteSens) {
+  $("#sens-etat").className = "ko";
+  $("#sens-etat").textContent = alerteSens;
+}
 majReseau();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 // Demande à iOS de ne pas effacer les manuels quand le stockage est plein.
