@@ -372,9 +372,9 @@ function rendreReponse(rep) {
 }
 
 // ---------- Appui long sur un message (comme l'app Claude) ----------
-// Réponse : Copier · Sélectionner le texte · Partager · Réessayer (dernière). Question : Copier · Sélectionner · Modifier (dernière).
+// Réponse : Sélectionner le texte · Partager · Réessayer (dernière). Question : Sélectionner le texte · Modifier (dernière).
 // Sur ordinateur : clic droit.
-const reponseDe = new WeakMap(); // bulle → réponse affichée (texte brut pour Copier / Partager)
+const reponseDe = new WeakMap(); // bulle → réponse affichée (texte brut pour Partager)
 function majActions() { /* les actions passent par l'appui long : plus de boutons sous les messages */ }
 const textePropre = (t) => t.replace(/\s?\[\d+\]/g, "").replace(/\*\*(.+?)\*\*/g, "$1").trim();
 
@@ -392,8 +392,8 @@ function ouvrirMenuBulle(b, x, y) {
   // Réessayer / Modifier : seulement le dernier échange, et pas pendant le questionnaire Mémoire.
   const dernier = bulles.at(-1) === b && h && !h.reponse.systeme && !c.attente;
   const texte = estReponse ? textePropre(reponseDe.get(b)?.texte || b.querySelector(".md")?.innerText || "") : b.textContent;
+  // Pas de « Copier » : « Sélectionner le texte » ouvre la sélection iOS, qui propose déjà Copier.
   const actions = [
-    ["📋", en ? "Copy" : "Copier", async () => { try { await navigator.clipboard.writeText(texte); } catch { /* refusé */ } }],
     ["🔤", en ? "Select text" : "Sélectionner le texte", () => selectionnerTexte(b)],
   ];
   if (estReponse && navigator.share) actions.push(["📤", en ? "Share" : "Partager", () => navigator.share({ text: texte }).catch(() => {})]);
