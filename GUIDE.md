@@ -121,6 +121,7 @@ Tape ou dicte (🎤 du clavier). L'agent **rédige sa réponse avec ses propres 
 - **Historique** de tes problèmes, avec **date et heure** d'ouverture et de résolution, et la **conversation** complète. Référence : le n° de **work order**, sinon un identifiant automatique (`ID-20261214-205634`).
 - **En cours** : les problèmes pas encore réglés (14 derniers jours). **Mes résolutions** : ceux qui sont réglés.
 - Touche une fiche pour la relire, la **corriger** (WO, équipement, cause, solution), **rouvrir la conversation** ou la supprimer. Remplir « Ce qui a réglé le problème » la passe en résolue.
+- **Ne garder que l'important** : **Sélectionner**, coche les fiches inutiles, puis **Supprimer (n)**. **Effacer les « en cours »** enlève d'un coup tous les problèmes jamais résolus (même les anciens, masqués après 14 jours) ; tes résolutions ✅ sont gardées. ⚠ C'est définitif : exporte d'abord si tu as un doute.
 - **📄 Rapport du jour** : les problèmes d'un jour (au choix), avec heures, cause et solution. **Partager** (mail, Teams…) ou **Copier**.
 - **Exporter / Importer** : sauvegarde de toute la Mémoire (dates, heures, conversations) dans un fichier, pour un nouveau téléphone. Range-le dans Fichiers.
 

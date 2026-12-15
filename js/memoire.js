@@ -107,6 +107,11 @@ export async function supprimer(id) {
   await db.supprimerSuivi(id);
   await reindexer();
 }
+/** Supprime plusieurs fiches d'un coup (une seule remise à jour de la recherche). */
+export async function supprimerPlusieurs(ids) {
+  for (const id of ids) await db.supprimerSuivi(id);
+  await reindexer();
+}
 
 /** Remet « Mes résolutions » à jour dans la recherche par mots et par le sens. */
 export async function reindexer() {
@@ -137,18 +142,27 @@ function echapper(t) {
   return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 }
 let options = { ouvrirConversation: () => {}, conversation: () => null };
+// Mode « Sélectionner » : fiches cochées à supprimer (null = mode normal).
+let selection = null;
 
 export async function rendreMemoire() {
   const tous = await db.listeSuivis();
   const resolues = tous.filter((s) => s.statut === "resolu");
-  const ouverts = tous.filter((s) => s.statut === "ouvert" && Date.now() - s.cree < 14 * 864e5);
+  const ouvertsTous = tous.filter((s) => s.statut === "ouvert");
+  const ouverts = ouvertsTous.filter((s) => Date.now() - s.cree < 14 * 864e5);
   const carte = (s) => {
     const b = document.createElement("button");
-    b.className = "fiche";
-    b.innerHTML = `<span class="entete"><b>${echapper(reference(s))}</b><small>${echapper(dateHeure(s.statut === "resolu" ? s.resolu : s.cree))}</small></span>` +
+    const coche = selection?.has(s.id);
+    b.className = "fiche" + (selection ? " en-selection" : "") + (coche ? " choisi" : "");
+    b.innerHTML = (selection ? `<span class="coche${coche ? " cochee" : ""}">${coche ? "✓" : ""}</span>` : "") +
+      `<span class="corps"><span class="entete"><b>${echapper(reference(s))}</b><small>${echapper(dateHeure(s.statut === "resolu" ? s.resolu : s.cree))}</small></span>` +
       (s.equipement ? `<small>${echapper(s.equipement)}</small>` : "") + `<span>${echapper(s.question)}</span>` +
-      (s.solution ? `<small class="solution">✅ ${echapper(s.solution)}</small>` : "");
-    b.onclick = () => ouvrirFiche(s.id);
+      (s.solution ? `<small class="solution">✅ ${echapper(s.solution)}</small>` : "") + "</span>";
+    b.onclick = () => {
+      if (!selection) return ouvrirFiche(s.id);
+      if (selection.has(s.id)) selection.delete(s.id); else selection.add(s.id);
+      rendreMemoire();
+    };
     return b;
   };
   $("#liste-ouverts").replaceChildren(...ouverts.map(carte));
@@ -156,6 +170,14 @@ export async function rendreMemoire() {
   const zoneR = $("#liste-resolutions");
   zoneR.replaceChildren(...resolues.map(carte));
   if (!resolues.length) zoneR.innerHTML = '<p class="aide">Aucune résolution pour l\'instant. Après une réponse de l\'agent, touche « ✅ Oui » quand le problème est réglé.</p>';
+  // Outils de tri : Sélectionner / Supprimer (n) / Effacer les « en cours » (même les anciens, masqués après 14 jours).
+  $("#outils-memoire").hidden = !tous.length;
+  $("#memoire-selectionner").textContent = selection ? "Annuler" : "Sélectionner";
+  $("#memoire-supprimer-choix").hidden = !selection;
+  $("#memoire-supprimer-choix").disabled = !selection?.size;
+  $("#memoire-supprimer-choix").textContent = `Supprimer (${selection?.size || 0})`;
+  $("#memoire-effacer-encours").hidden = !!selection || !ouvertsTous.length;
+  $("#memoire-effacer-encours").textContent = `Effacer les « en cours » (${ouvertsTous.length})`;
 }
 
 async function ouvrirFiche(id) {
@@ -190,6 +212,23 @@ export function initMemoire(opts = {}) {
     rendreMemoire();
   };
   $("#resolution-annuler").onclick = () => ($("#resolution-feuille").hidden = true);
+
+  // Tri de la Mémoire : ne garder que l'important.
+  $("#memoire-selectionner").onclick = () => { selection = selection ? null : new Set(); rendreMemoire(); };
+  $("#memoire-supprimer-choix").onclick = async () => {
+    if (!selection?.size) return;
+    if (!confirm(`Supprimer ${selection.size} fiche(s) de la Mémoire (problème, solution et historique) ? C'est définitif.`)) return;
+    await supprimerPlusieurs([...selection]);
+    selection = null;
+    rendreMemoire();
+  };
+  $("#memoire-effacer-encours").onclick = async () => {
+    const ouverts = (await db.listeSuivis()).filter((s) => s.statut === "ouvert");
+    if (!ouverts.length) return;
+    if (!confirm(`Effacer les ${ouverts.length} problème(s) jamais résolus ? Tes résolutions (✅) sont gardées. C'est définitif.`)) return;
+    await supprimerPlusieurs(ouverts.map((s) => s.id));
+    rendreMemoire();
+  };
   $("#resolution-supprimer").onclick = async () => {
     if (!confirm("Supprimer ce problème, sa résolution et son historique ?")) return;
     await supprimer(Number(f.dataset.id));

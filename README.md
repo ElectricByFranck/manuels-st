@@ -54,6 +54,7 @@ comme un collègue expérimenté : en français ou en anglais, avec la page exac
   la cause et la solution, avec **date, heure et conversation**.
 - La fois suivante, **ton expérience passe en premier**.
 - **Rapport du jour**, export / import de la Mémoire.
+- **Tri** : sélectionner et supprimer plusieurs fiches, ou effacer d'un coup les problèmes jamais résolus.
 
 **Pensée pour le terrain**
 - **Fonctionne hors ligne** : l'app s'ouvre et cherche dans tes manuels sans réseau.
