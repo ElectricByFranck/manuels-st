@@ -43,7 +43,11 @@ RÈGLE N°1 : réponds EXACTEMENT à la question posée, et à rien d'autre.
 - Première phrase = la réponse directe à la question (la valeur, le réglage, l'étape, le oui/non demandé).
 - N'ajoute AUCUNE information que la question ne demande pas : pas de conseils annexes, pas d'autres réglages,
   pas d'avertissements génériques, pas de résumé de l'équipement.
-- Pour une procédure demandée : étapes numérotées courtes (1., 2., 3.…), dans l'ordre du manuel.
+- Pour une procédure demandée : étapes numérotées courtes (1., 2., 3.…), dans l'ordre du manuel, TOUTES les étapes.
+- Pour une liste demandée (« tous les… », « quels sont les… », « liste », « chaque… ») : donne la liste COMPLÈTE de tout
+  ce que les extraits contiennent sur la question (chaque élément, sans en omettre ni résumer), de préférence en tableau
+  (ex. Voyant | État | Signification), regroupée par module ou carte si les extraits en distinguent plusieurs.
+  Une liste incomplète est une erreur.
 - Sinon : 1 à 4 phrases, pas plus.
 Les extraits viennent d'une recherche automatique : certains peuvent ne PAS concerner la question. Ignore-les.
 Utilise UNIQUEMENT les informations des extraits qui répondent à la question. N'invente aucune valeur technique.
@@ -96,7 +100,7 @@ export function generer(messages, ecrire = () => {}, maxTokens = 600, rapide = f
   if (!rapide && messages[0]?.role === "system") {
     messages = [{ ...messages[0], content: `${messages[0].content}\n${consigneLangue()}` }, ...messages.slice(1)];
   }
-  return cloud.generer(messages, ecrire, Math.min(maxTokens, 2000), rapide);
+  return cloud.generer(messages, ecrire, Math.min(maxTokens, 4000), rapide);
 }
 
 // Questions hors manuels (politesse, culture générale, vie courante) : l'agent répond librement,
@@ -156,6 +160,23 @@ function retenir(question, reponse) {
   conversation.push({ role: "user", content: question }, { role: "assistant", content: reponse });
   enregistrerConversation();
 }
+/** Échange gardé par l'app elle-même (réponse arrêtée par ■ Stop) : l'agent s'en souvient aussi. */
+export function retenirEchange(question, reponse) {
+  const n = conversation.length;
+  if (n >= 2 && conversation[n - 2].content === question) return; // déjà retenu
+  retenir(question, reponse);
+}
+/** ↻ Réessayer / ✎ Modifier : l'agent oublie le dernier échange (s'il l'avait retenu). */
+export function oublierDernierEchange(question) {
+  const n = conversation.length;
+  // Seulement si c'est bien cette question (une erreur ou une réponse fixe n'est pas retenue par l'agent).
+  const meme = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  if (n >= 2 && conversation[n - 1].role === "assistant" && conversation[n - 2].role === "user" &&
+    (meme(conversation[n - 2].content, question) || conversation[n - 2].content.includes(question))) {
+    conversation.splice(n - 2, 2);
+    enregistrerConversation();
+  }
+}
 function retenirSujet(s) {
   if (!s) return;
   sujet = s;
@@ -214,6 +235,8 @@ Lis son dernier message et la conversation. Décide d'abord : ce message est-il 
 Réponds EXACTEMENT sur deux lignes, sans rien d'autre :
 TYPE: REPONSE si le message demande seulement de retravailler la DERNIÈRE RÉPONSE de l'agent, sans nouvelle information
 (la traduire, la reformuler, la résumer, la répéter, la dire plus simplement, expliquer ce qu'elle voulait dire) ;
+TYPE: REDACTION si le technicien donne SON PROPRE texte (notes, compte rendu, commentaire de work order, courriel…)
+et veut qu'on le réécrive, le corrige ou le mette au propre ;
 sinon MANUEL (équipement, panne, alarme, réglage, procédure, câblage, mesure) ou GENERAL (tout le reste)
 RECHERCHE: le message réécrit en anglais technique, court. Si c'est une SUITE, ajoute l'équipement et le sujet de la
 conversation. Si c'est un NOUVEAU sujet, n'ajoute rien de la conversation.
@@ -240,6 +263,12 @@ RECHERCHE: -
 Message : je n'ai pas compris, explique plus simplement (juste après une réponse de l'agent)
 TYPE: REPONSE
 RECHERCHE: -
+Message : mets ça en commentaire de WO : arrivé sur site chauffeur aiguille 3 en faute flamme, nettoyé allumeur, reset ok
+TYPE: REDACTION
+RECHERCHE: -
+Message : reformule mon texte : la camera du quai 2 marche pas depuis hier on a changer le switch poe
+TYPE: REDACTION
+RECHERCHE: -
 Message : et l'étape 3, je la fais comment exactement ? (conversation sur le reset du Hellfire 900)
 TYPE: MANUEL
 RECHERCHE: Thermon Hellfire 900 reset procedure step 3`;
@@ -255,10 +284,12 @@ async function reformuler(question) {
       { role: "system", content: CONSIGNES_REQUETE.replace("{EQUIPEMENTS}", await listeEquipements()) },
       { role: "user", content: `${contexteCourt}Message : ${question}` },
     ], () => {}, 60, true);
-    const type = /TYPE\s*:\s*R[ÉE]PONSE/i.test(t) ? "reponse" : /TYPE\s*:\s*G[ÉE]N[ÉE]RAL/i.test(t) ? "general" : "manuel";
+    const type = /TYPE\s*:\s*R[ÉE]DACTION/i.test(t) ? "redaction" : /TYPE\s*:\s*R[ÉE]PONSE/i.test(t) ? "reponse"
+      : /TYPE\s*:\s*G[ÉE]N[ÉE]RAL/i.test(t) ? "general" : "manuel";
     const requete = (t.match(/RECHERCHE\s*:\s*(.+)/i)?.[1] || "").trim().replace(/^[-–—]$/, "");
     return { type, requete };
   } catch (e) {
+    if (e.arret) throw e; // ■ Stop : on n'enchaîne pas sur la recherche
     console.warn("Réécriture impossible, recherche avec la question telle quelle", e);
     return { type: "manuel", requete: "" };
   }
@@ -292,6 +323,49 @@ async function surReponse(question, ecrire) {
   return { texte, sources: [] };
 }
 
+// Rédaction : le technicien donne SON texte mal formulé → réécrit proprement (comme le ferait Claude),
+// ou en commentaire de rapport de work order. Aucun fait ajouté.
+// Raccourci pour les demandes évidentes ; les autres sont reconnues par l'agent (TYPE: REDACTION).
+const VERBE_REDAC = "(reformule|r[ée]dige|r[ée][ée]cri[st]|corrige|rewrite|reword|clean up|proofread)";
+const REDACTION = new RegExp(
+  `${VERBE_REDAC}.{0,25}\\b(mon|ma|mes|my|ce|cette|this)\\s+(texte|text|notes?|commentaire|comment|message|rapport|report|courriel|e-?mail)` +
+  `|${VERBE_REDAC}[^:\\n?]{0,30}:` +                                   // « reformule : … »
+  `|mets?[- ].{0,20}(au propre|en commentaire)` +                         // « mets ça au propre »
+  `|(commentaire|comment)\\s+(de|du|pour|for)?\\s*(le |la |un |une |a |the )?(wo|work ?order|bon de travail)\\b` +
+  `|\\b(wo|work ?order)\\s+comment`, "i");
+const CONSIGNES_REDACTION = `Tu es un rédacteur technique pour un technicien signalisation et télécoms ferroviaires.
+Il te donne SON texte, souvent mal formulé (notes prises sur le terrain, dictée, fautes, abréviations).
+Réécris-le comme le ferait un excellent rédacteur : clair, correct, professionnel, facile à lire.
+Règles :
+- Garde TOUS les faits : équipements, emplacements, numéros, valeurs, heures, actions, résultats. N'invente RIEN :
+  aucune cause, action, valeur ou conclusion qui n'est pas dans son texte. Si une info importante manque, ne la devine pas.
+- Garde les termes techniques et les noms d'équipements tels quels (corrige seulement l'orthographe évidente).
+- S'il demande un commentaire de work order (WO, bon de travail, rapport) : style rapport de maintenance,
+  phrases courtes au passé composé, dans l'ordre : constat, diagnostic, intervention, résultat / état final,
+  suivi requis (seulement s'il en parle). Pas de titre ni de formule de politesse.
+- Sinon : même type de texte que le sien (note, courriel…), juste mieux écrit.
+- Réponds UNIQUEMENT avec le texte réécrit, sans introduction ni commentaire.`;
+export function estRedaction(question) {
+  return REDACTION.test(question);
+}
+async function rediger(question, ecrire) {
+  // Le texte à réécrire : dans le message (« reformule : … ») ou, pour une simple consigne
+  // (« reformule ce que je viens d'écrire »), le message précédent du technicien.
+  const renvoi = /(ce que je viens|mon (dernier )?message|ci-dessus|plus haut|what i (just )?wrote|my (last )?message|above)/i.test(question);
+  const precedent = [...conversation].reverse().find((m) => m.role === "user")?.content || "";
+  const apresDeuxPoints = question.includes(":") ? question.replace(/^[^:\n]{0,80}:\s*/, "").trim() : "";
+  const texte = renvoi && precedent ? precedent : apresDeuxPoints || question;
+  // Langue : celle demandée (« en anglais »), sinon celle de SON texte.
+  langue = /english|anglais/i.test(question) ? "en" : /french|fran[çc]ais/i.test(question) ? "fr" : langueDe(texte, langue);
+  conv.langue = langue;
+  const resultat = await generer([
+    { role: "system", content: CONSIGNES_REDACTION },
+    { role: "user", content: `DEMANDE : ${question.slice(0, 200)}\n\nTEXTE À RÉÉCRIRE :\n${texte}` },
+  ], ecrire, 1200);
+  retenir(question, resultat);
+  return { texte: resultat, sources: [], redaction: true };
+}
+
 async function discuter(question, ecrire) {
   const texte = await generer([
     { role: "system", content: CONSIGNES_DISCUSSION },
@@ -307,6 +381,10 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
   langue = langueDe(question, conv.langue || "fr");
   conv.langue = langue;
   const notes = []; // plus aucune note personnelle : seuls les passages des manuels sont envoyés à l'agent
+  if (estRedaction(question)) {
+    etape("…");
+    return rediger(question, (t) => { etape(null); ecrire(t); });
+  }
   if (estSurReponse(question)) {
     etape("…");
     return surReponse(question, (t) => { etape(null); ecrire(t); });
@@ -346,6 +424,7 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
   const { type, requete } = await reformuler(coeur);
   // Demande sur la dernière réponse, reconnue par l'agent d'après le contexte (sans mot-clé précis).
   if (type === "reponse" && derniereReponse()) return surReponse(question, (t) => { etape(null); ecrire(t); });
+  if (type === "redaction") return rediger(question, (t) => { etape(null); ecrire(t); });
   if (type === "general" && !notes.length) {
     // Sauf si la question cite mot pour mot une référence des manuels (« P3727 », un code d'alarme…).
     const [page] = await rechercher([q], 1);
@@ -415,15 +494,37 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
     retenir(q, texte);
     return { texte: note + texte, sources };
   }
-  // Avec un historique, un extrait de moins pour garder de la place à la conversation.
-  // Moins d'extraits = moins de hors-sujet : les 4 meilleurs suffisent.
-  const nb = conversation.length && !enLigne ? NB_EXTRAITS - 1 : NB_EXTRAITS;
-  const sources = pages.slice(0, nb).map((p, i) => ({
+  // Une source par page (plusieurs passages trouvés sur la même page = une seule source).
+  const parPage = [...new Map(pages.map((p) => [`${p.manuel}#${p.page}`, p])).values()];
+  // En ligne : jusqu'à 8 pages ENTIÈRES (la réponse doit ramener tout ce que les manuels disent sur la question,
+  // ex. « tous les voyants » réparti sur un tableau de plusieurs pages). Hors ligne : 4 extraits courts.
+  const nb = enLigne ? 8 : conversation.length ? NB_EXTRAITS - 1 : NB_EXTRAITS;
+  const sources = parPage.slice(0, nb).map((p, i) => ({
     num: i + 1, manuel: p.manuel, page: p.page, extrait: p.texte.slice(0, TAILLE_EXTRAIT),
   }));
-  const blocs = sources.map((s) => s.manuel === RESOLUTIONS
-    ? `[${s.num}] TON EXPÉRIENCE (résolution validée par le technicien) :\n${s.extrait}`
-    : `[${s.num}] ${s.manuel}, page ${s.page} :\n${s.extrait}`);
+  const blocs = [];
+  let budget = 45000; // caractères de manuels envoyés au maximum (~12 000 jetons)
+  for (const [i, s] of sources.entries()) {
+    if (s.manuel === RESOLUTIONS) {
+      blocs.push(`[${s.num}] TON EXPÉRIENCE (résolution validée par le technicien) :\n${s.extrait}`);
+      continue;
+    }
+    let contenu = s.extrait;
+    if (enLigne && budget > 0) {
+      const page = await db.lirePage(`${s.manuel}#${s.page}`).catch(() => null);
+      contenu = (page?.texte || s.extrait).slice(0, 7000);
+      // Pour les 3 meilleures pages, la page suivante aussi : un tableau ou une liste continue souvent dessus.
+      if (i < 3) {
+        const suite = await db.lirePage(`${s.manuel}#${Number(s.page) + 1}`).catch(() => null);
+        if (suite?.texte && !sources.some((x) => x.manuel === s.manuel && Number(x.page) === Number(s.page) + 1)) {
+          contenu += `\n(suite, page ${Number(s.page) + 1}) ${suite.texte.slice(0, 5000)}`;
+        }
+      }
+      contenu = contenu.slice(0, budget);
+      budget -= contenu.length;
+    }
+    blocs.push(`[${s.num}] ${s.manuel}, page ${s.page} :\n${contenu}`);
+  }
   etape("…");
   const texte = await generer([
     { role: "system", content: CONSIGNES },
@@ -432,7 +533,7 @@ export async function repondreLocal(question, _inutilise = [], etape = () => {},
     { role: "user", content: `QUESTION : ${q}\n\nEXTRAITS (certains peuvent être hors sujet) :\n${blocs.join("\n\n")}\n\n` +
       `Réponds uniquement à cette question : ${q}` +
       (modeleVoisin ? "\nATTENTION : ces extraits viennent d'un MODÈLE VOISIN (le technicien l'a accepté). Dis-le dans ta première phrase et rappelle que les valeurs peuvent différer." : "") },
-  ], ecrireAvecNote);
+  ], ecrireAvecNote, enLigne ? 3500 : 600);
   retenir(q, texte);
   // probleme : l'app demandera « Ça a réglé le problème ? » sous cette réponse.
   return { texte: note + texte, sources, probleme: true, equipement: equipementTrouve };

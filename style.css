@@ -403,3 +403,37 @@ body.clavier #defile { padding-bottom:20px; }
 #liste-manuels .coche.cochee { background:var(--accent); border-color:var(--accent); }
 #liste-manuels li.choisi { box-shadow:inset 0 0 0 2px var(--accent); }
 #liste-manuels.en-selection .nom { pointer-events:none; }
+
+/* ---------- Comme l'app Claude : mise en forme, actions, Stop, flèche ↓, modification ---------- */
+.bulle.reponse { white-space:normal; }
+.md > :first-child { margin-top:0; }
+.md > :last-child { margin-bottom:0; }
+.md p { margin:0 0 .7em; }
+.md .titre { font-weight:700; margin:.9em 0 .4em; }
+.md ul, .md ol { margin:0 0 .7em; padding-left:1.4em; }
+.md li { margin:.2em 0; }
+.md code { background:var(--carte2); border-radius:5px; padding:1px 5px; font-size:.92em; }
+.md hr { border:0; border-top:1px solid var(--bord); margin:.8em 0; }
+.md .tableau { overflow-x:auto; margin:0 0 .7em; }
+.md table { border-collapse:collapse; font-size:.92em; }
+.md th, .md td { border:1px solid var(--bord); padding:5px 8px; text-align:left; vertical-align:top; }
+.md th { background:var(--carte2); }
+.actions { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:8px; }
+.actions .date { margin:0 0 0 auto; }
+button.action { background:none; color:var(--pale); padding:4px 8px; border-radius:8px; font-weight:500;
+  font-size:calc(13px * var(--echelle)); }
+button.action:active { background:var(--carte2); color:var(--texte); }
+button.action.modifier { align-self:flex-end; margin-top:-6px; }
+#form-question { flex-wrap:wrap; }
+#form-question textarea { flex:1; width:auto; }
+#form-question button.stop { background:var(--texte); color:var(--fond); }
+.ic.plein { fill:currentColor; stroke:none; }
+#bandeau-edition { flex-basis:100%; display:flex; align-items:center; gap:8px; color:var(--accent);
+  font-size:calc(13px * var(--echelle)); padding:4px 0 0; }
+#bandeau-edition[hidden] { display:none; }
+#form-question #annuler-edition { width:auto; height:auto; padding:2px 10px; border-radius:10px; background:var(--bord);
+  color:var(--texte); font-size:inherit; font-weight:500; margin-left:auto; }
+#vers-bas { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(84px + env(safe-area-inset-bottom));
+  width:38px; height:38px; padding:0; border-radius:19px; display:grid; place-items:center; z-index:5;
+  background:var(--carte2); color:var(--texte); border:1px solid var(--bord); box-shadow:0 3px 12px rgba(0,0,0,.3); }
+#vers-bas[hidden], body:not([data-vue="questions"]) #vers-bas { display:none; }

@@ -193,11 +193,61 @@ $("#v-moins").onclick = () => { vue.zoom = Math.max(vue.zoom / 1.4, 1); dessiner
 function echapper(t) {
   return t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
-function markdownSimple(md) {
-  return echapper(md)
-    .replace(/^#{1,4}\s*(.+)$/gm, '<span class="titre">$1</span>')
+/** Mise en forme des réponses (comme l'app Claude) : titres, gras, italique, code, listes, tableaux, renvois [n]. */
+function enLigne(s) {
+  return s
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*\w])[*_]([^*_\s][^*_\n]*?)[*_](?![*\w])/g, "$1<em>$2</em>")
     .replace(/\s?\[(\d+)\]/g, '<sup class="ref">$1</sup>');
+}
+const cellules = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => enLigne(c.trim()));
+function markdown(md) {
+  const lignes = echapper(md || "").split("\n");
+  const html = [];
+  for (let i = 0; i < lignes.length;) {
+    const l = lignes[i];
+    if (!l.trim()) { i++; continue; }
+    let m;
+    if ((m = l.match(/^\s*#{1,4}\s+(.+)$/))) { html.push(`<p class="titre">${enLigne(m[1])}</p>`); i++; continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { html.push("<hr>"); i++; continue; }
+    // Tableau : ligne « | a | b | » suivie de « |---|---| ».
+    if (l.includes("|") && /^\s*\|?\s*:?-{2,}/.test(lignes[i + 1] || "")) {
+      const tete = cellules(l);
+      i += 2;
+      const corps = [];
+      while (i < lignes.length && lignes[i].includes("|") && lignes[i].trim()) corps.push(cellules(lignes[i++]));
+      html.push(`<div class="tableau"><table><thead><tr>${tete.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>` +
+        corps.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") + "</tbody></table></div>");
+      continue;
+    }
+    // Listes à puces / numérotées (lignes consécutives).
+    const puce = /^\s*[-*•]\s+(.*)$/, numero = /^\s*(\d+)[.)]\s+(.*)$/;
+    if (puce.test(l) || numero.test(l)) {
+      const ordonnee = numero.test(l);
+      const re = ordonnee ? numero : puce;
+      const debut = ordonnee ? Number(l.match(numero)[1]) : 1;
+      const items = [];
+      while (i < lignes.length && re.test(lignes[i])) {
+        const x = lignes[i].match(re);
+        items.push(enLigne(ordonnee ? x[2] : x[1]));
+        i++;
+        // Ligne de suite indentée sous un point de liste.
+        while (i < lignes.length && /^\s{2,}\S/.test(lignes[i]) && !puce.test(lignes[i]) && !numero.test(lignes[i])) items[items.length - 1] += "<br>" + enLigne(lignes[i++].trim());
+        if (i < lignes.length && !lignes[i].trim() && re.test(lignes[i + 1] || "")) i++; // liste « aérée »
+      }
+      html.push(ordonnee ? `<ol${debut !== 1 ? ` start="${debut}"` : ""}>${items.map((x) => `<li>${x}</li>`).join("")}</ol>`
+        : `<ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>`);
+      continue;
+    }
+    // Paragraphe : lignes consécutives ordinaires.
+    const para = [];
+    while (i < lignes.length && lignes[i].trim() && !/^\s*(#{1,4}\s|[-*•]\s|\d+[.)]\s)/.test(lignes[i]) &&
+      !(lignes[i].includes("|") && /^\s*\|?\s*:?-{2,}/.test(lignes[i + 1] || ""))) para.push(enLigne(lignes[i++]));
+    if (!para.length) { html.push(`<p>${enLigne(lignes[i++])}</p>`); continue; }
+    html.push(`<p>${para.join("<br>")}</p>`);
+  }
+  return html.join("");
 }
 
 function bulle(classe, contenu) {
@@ -237,9 +287,10 @@ function questionResolu(rep) {
         : "D'accord. Dis-moi ce que tu observes maintenant (voyant, code d'alarme, message à l'écran) et on continue.";
     }
     bulle("moi", moi);
-    const r = { texte, sources: [], date: Date.now() };
-    bulle("", rendreReponse(r));
+    const r = { texte, sources: [], date: Date.now(), systeme: true };
+    bulle("reponse", rendreReponse(r));
     conv.ajouterAffichage(moi, r);
+    majActions();
   };
   oui.onclick = () => repondre("oui");
   non.onclick = () => repondre("non");
@@ -258,7 +309,8 @@ function boutonSource(titre, manuel, page, citation) {
 function rendreReponse(rep) {
   const frag = document.createDocumentFragment();
   const texte = document.createElement("div");
-  texte.innerHTML = markdownSimple(rep.texte);
+  texte.className = "md";
+  texte.innerHTML = markdown(rep.texte);
   frag.append(texte);
   if (rep.sources?.length && rep.horsLigne) {
     // Sans agent, les pages trouvées SONT la réponse : on les montre.
@@ -308,20 +360,67 @@ function rendreReponse(rep) {
     }
     frag.append(zone);
   }
-  const d = document.createElement("div");
+  // Barre d'actions sous la réponse (comme l'app Claude) : 📋 Copier, et ↻ Réessayer sur la dernière (voir majActions).
+  const barre = document.createElement("div");
+  barre.className = "actions";
+  const copier = document.createElement("button");
+  copier.type = "button";
+  copier.className = "action";
+  copier.innerHTML = "📋 <span>Copier</span>";
+  copier.onclick = async () => {
+    // Texte propre : sans les renvois [1] ni les ** du gras.
+    const propre = rep.texte.replace(/\s?\[\d+\]/g, "").replace(/\*\*(.+?)\*\*/g, "$1").trim();
+    try { await navigator.clipboard.writeText(propre); } catch { /* presse-papiers refusé */ }
+    copier.innerHTML = "✓ <span>Copié</span>";
+    setTimeout(() => { copier.innerHTML = "📋 <span>Copier</span>"; }, 1500);
+  };
+  const d = document.createElement("span");
   d.className = "date";
   d.textContent = (rep.enLigne ? "☁️ Agent en ligne · " : rep.agentLocal ? "🧠 Agent local · " : rep.horsLigne ? "Recherche dans le téléphone · " : "") +
     new Date(rep.date).toLocaleString("fr-CA");
-  frag.append(d);
+  barre.append(copier, d);
+  frag.append(barre);
   return frag;
 }
 
+/** ↻ Réessayer sous la dernière réponse et ✎ Modifier sous la dernière question (comme l'app Claude). */
+function majActions() {
+  document.querySelectorAll("#fil .action-derniere").forEach((e) => e.remove());
+  const c = conv.actuelle();
+  const h = c.affichage.at(-1);
+  // Pas pour les échanges du questionnaire Mémoire (« ✅ Oui, c'est réglé », numéro de WO…).
+  if (!h || h.reponse.systeme || c.attente) return;
+  const reponses = document.querySelectorAll("#fil .bulle.reponse");
+  const moi = document.querySelectorAll("#fil .bulle.moi");
+  const derniere = reponses[reponses.length - 1], maQuestion = moi[moi.length - 1];
+  const en = (c.langue || "fr") === "en";
+  if (derniere?.querySelector(".actions")) {
+    const r = document.createElement("button");
+    r.type = "button";
+    r.className = "action action-derniere";
+    r.innerHTML = `↻ <span>${en ? "Retry" : "Réessayer"}</span>`;
+    r.onclick = () => reessayer(h.question);
+    derniere.querySelector(".actions .date").before(r);
+  }
+  if (maQuestion) {
+    const m = document.createElement("button");
+    m.type = "button";
+    m.className = "action action-derniere modifier";
+    m.innerHTML = `✎ <span>${en ? "Edit" : "Modifier"}</span>`;
+    m.onclick = () => modifierDerniereQuestion(h.question);
+    maQuestion.after(m);
+  }
+}
+
 // ---------- Questions : plusieurs conversations ----------
+let edition = false; // ✎ question en cours de modification (voir modifierDerniereQuestion)
 /** Affiche une conversation et y branche la mémoire de l'agent. */
 function afficherConversation(c) {
   agent.brancherConversation(c, conv.sauver);
-  document.querySelectorAll("#fil .bulle:not(.accueil)").forEach((b) => b.remove());
-  for (const h of c.affichage) { bulle("moi", h.question); bulle("", rendreReponse(h.reponse)); }
+  document.querySelectorAll("#fil .bulle:not(.accueil), #fil .action-derniere").forEach((b) => b.remove());
+  for (const h of c.affichage) { bulle("moi", h.question); bulle("reponse", rendreReponse(h.reponse)); }
+  if (edition) { edition = false; majEdition(); }
+  majActions();
   majTitre();
 }
 afficherConversation(conv.actuelle());
@@ -385,14 +484,80 @@ async function rechercheLocale(question) {
 
 $("#form-question").addEventListener("submit", (e) => {
   e.preventDefault();
+  // Comme l'app Claude : pendant une réponse, le bouton est « ■ Stop ». On peut écrire, mais on envoie
+  // après la fin de la réponse (ou après avoir arrêté).
+  if (enCours) { arreter(); return; }
   const question = $("#question").value.trim();
   if (!question) return;
   $("#question").value = "";
   $("#question").style.height = "auto";
+  // Question modifiée (✎) : on remplace le dernier échange.
+  if (edition) { retirerDernierEchange(); edition = false; majEdition(); }
   poser(question);
 });
 
 let enCours = false;
+const ICONE_ENVOYER = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+const ICONE_STOP = '<svg class="ic plein" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
+function majBoutonEnvoi() {
+  const b = $("#form-question button[type=submit]");
+  b.innerHTML = enCours ? ICONE_STOP : ICONE_ENVOYER;
+  b.setAttribute("aria-label", enCours ? "Arrêter la réponse" : "Envoyer");
+  b.classList.toggle("stop", enCours);
+  $("#question").required = !enCours;
+}
+// Flèche ↓ (comme l'app Claude) : visible quand on a remonté le fil ; touche = retour à la dernière réponse.
+const defile = $("#defile");
+function majVersBas() {
+  $("#vers-bas").hidden = defile.scrollHeight - defile.scrollTop - defile.clientHeight < 240;
+}
+defile.addEventListener("scroll", majVersBas, { passive: true });
+$("#vers-bas").onclick = () => defile.scrollTo({ top: defile.scrollHeight, behavior: "smooth" });
+
+let arretDemande = false;
+function arreter() {
+  arretDemande = true;
+  cloud.arreter();
+}
+// Entrée = envoyer (sans Maj), comme dans l'app Claude ; jamais pendant une réponse.
+$("#question").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches) {
+    e.preventDefault();
+    if (!enCours) $("#form-question").requestSubmit();
+  }
+});
+
+// ✎ Modifier sa dernière question (comme l'app Claude) : le texte revient dans la zone de saisie ;
+// à l'envoi, il remplace l'ancienne question et sa réponse. (« edition » est déclarée plus haut.)
+function majEdition() {
+  $("#bandeau-edition").hidden = !edition;
+}
+function modifierDerniereQuestion(question) {
+  if (enCours) return;
+  edition = true;
+  majEdition();
+  const zone = $("#question");
+  zone.value = question;
+  zone.style.height = "auto";
+  zone.style.height = zone.scrollHeight + "px";
+  zone.focus();
+}
+$("#annuler-edition").onclick = () => { edition = false; majEdition(); $("#question").value = ""; };
+/** Retire le dernier échange (question + réponse) de l'écran, de la conversation et de la mémoire de l'agent. */
+function retirerDernierEchange() {
+  // Le suivi Mémoire ouvert pour l'ancienne réponse (jamais confirmé) n'a plus lieu d'être.
+  const h = conv.actuelle().affichage.at(-1);
+  if (h?.reponse.suiviId && !h.reponse.suiviRepondu) memoire.supprimer(h.reponse.suiviId).catch(console.error);
+  conv.retirerDernier();
+  if (h) agent.oublierDernierEchange(h.question);
+  afficherConversation(conv.actuelle());
+}
+/** ↻ Réessayer : nouvelle réponse à la même question. */
+function reessayer(question) {
+  if (enCours) return;
+  retirerDernierEchange();
+  poser(question);
+}
 // Exemples de questions sur l'écran d'accueil.
 document.querySelector("#fil .accueil").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-q]");
@@ -400,14 +565,19 @@ document.querySelector("#fil .accueil").addEventListener("click", (e) => {
 });
 
 async function poser(question) {
-  if (enCours) return; // une question à la fois
+  if (enCours) return; // une réponse à la fois : le bouton est « ■ Stop » pendant ce temps
   enCours = true;
-  try { await poserMaintenant(question); } finally { enCours = false; }
+  arretDemande = false;
+  cloud.reprendre();
+  majBoutonEnvoi();
+  try { await poserMaintenant(question); } finally { enCours = false; majBoutonEnvoi(); }
 }
 
 async function poserMaintenant(question) {
   bulle("moi", question);
   const attente = bulle("attente", "…");
+  const c0 = conv.actuelle(); // la conversation où la question a été posée
+  let partiel = ""; // texte déjà écrit, gardé si on appuie sur Stop
   let rep;
   const identite = agent.estIdentite(question);
   const conversation = identite || agent.estConversation(question);
@@ -422,7 +592,7 @@ async function poserMaintenant(question) {
       if (suite.etape) c.attente = { id: enAttente.id, etape: suite.etape };
       else delete c.attente;
       conv.sauver();
-      rep = { texte: suite.texte, sources: [] };
+      rep = { texte: suite.texte, sources: [], systeme: true };
     } else if (identite) {
       rep = {
         texte: enAnglais ? "I'm the **S&C ElectricByFranck** agent, your assistant for technical manuals.\n\n" +
@@ -442,7 +612,8 @@ async function poserMaintenant(question) {
     } else if (await agent.agentActif()) {
       rep = await agent.repondreLocal(question, [],
         (msg) => { if (msg) attente.textContent = msg; },
-        (texte) => { attente.className = "bulle"; attente.textContent = texte; });
+        // Le texte s'affiche mis en forme au fur et à mesure (comme dans l'app Claude).
+        (texte) => { partiel = texte; attente.className = "bulle reponse"; attente.innerHTML = `<div class="md">${markdown(texte)}</div>`; });
       rep.agentLocal = true;
       rep.enLigne = await cloud.disponible();
       // Problème technique : suivi dans la mémoire (avec date, heure et conversation) + « Ça a réglé le problème ? »
@@ -453,17 +624,29 @@ async function poserMaintenant(question) {
       rep = await rechercheLocale(question);
     }
   } catch (err) {
-    console.error(err);
-    // L'agent a déjà redémarré son moteur et réessayé une fois. C'est un chatbot : pas de liste de
-    // résultats de recherche à la place d'une réponse, juste une phrase simple.
-    rep = { texte: err?.lisible ? `⚠ ${err.message}`
-      : "Désolé, je n'ai pas réussi à répondre cette fois. Repose ta question ; si ça recommence, ferme l'app et rouvre-la.",
-      sources: [] };
+    if (err?.arret || arretDemande) {
+      // ■ Stop : on garde ce qui était déjà écrit, comme l'app Claude.
+      const fin = (c0.langue || "fr") === "en" ? "_(Response stopped)_" : "_(Réponse arrêtée)_";
+      rep = { texte: partiel ? `${partiel}\n\n${fin}` : fin, sources: [], arretee: true };
+      agent.retenirEchange(question, rep.texte);
+    } else {
+      console.error(err);
+      // C'est un chatbot : pas de liste de résultats de recherche à la place d'une réponse, juste une phrase simple.
+      rep = { texte: err?.lisible ? `⚠ ${err.message}`
+        : "Désolé, je n'ai pas réussi à répondre cette fois. Repose ta question ; si ça recommence, ferme l'app et rouvre-la.",
+        sources: [] };
+    }
   }
   rep.date = Date.now();
-  attente.remove();
-  bulle("", rendreReponse(rep));
-  conv.ajouterAffichage(question, rep);
+  conv.ajouterAffichage(question, rep, c0);
+  // Conversation changée entre-temps : la réponse est gardée dans la bonne conversation, sans l'afficher ici.
+  if (conv.actuelle().id !== c0.id || !attente.isConnected) return;
+  const reponse = document.createElement("div");
+  reponse.className = "bulle reponse";
+  reponse.append(rendreReponse(rep));
+  attente.replaceWith(reponse);
+  reponse.scrollIntoView({ behavior: "smooth", block: "end" });
+  majActions();
   majTitre();
 }
 

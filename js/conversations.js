@@ -80,8 +80,15 @@ export function toutEffacer() {
   return c;
 }
 /** Ajoute un échange affiché dans la conversation en cours. */
-export function ajouterAffichage(question, reponse) {
+/** Retire le dernier échange affiché (↻ Réessayer, ✎ Modifier). */
+export function retirerDernier() {
   const c = actuelle();
+  c.affichage.pop();
+  c.modifie = Date.now();
+  sauver();
+}
+
+export function ajouterAffichage(question, reponse, c = actuelle()) {
   c.affichage.push({ question, reponse });
   if (!c.titre) c.titre = question.slice(0, 50);
   c.modifie = Date.now();

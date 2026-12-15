@@ -104,6 +104,16 @@ export async function oublierCle() {
 /** Erreur lisible pour le technicien (pas de message technique). */
 function erreur(texte) { const e = new Error(texte); e.lisible = true; return e; }
 
+// ■ Stop (comme l'app Claude) : coupe la réponse en cours et empêche les appels suivants de cette question.
+let controleActuel = null, arretDemande = false;
+function erreurArret(partiel = "") { const e = new Error("Réponse arrêtée"); e.arret = true; e.partiel = partiel; return e; }
+export function arreter() {
+  arretDemande = true;
+  controleActuel?.abort();
+}
+/** Nouvelle question : on peut de nouveau appeler le service. */
+export function reprendre() { arretDemande = false; }
+
 /**
  * Génère une réponse en continu. ecrire(texteSoFar) est appelé à chaque morceau.
  * rapide = petit modèle (réécriture de la question).
@@ -114,20 +124,46 @@ export async function generer(messages, ecrire = () => {}, maxTokens = 600, rapi
   // Limite gratuite du grand modèle atteinte récemment : on passe au modèle rapide (quota plus large) pendant 1 h.
   const grandEnPause = Number(localStorage.getItem("grand-modele-en-pause") || 0) > Date.now();
   const modele = rapide || grandEnPause ? conf.rapide : conf.modele;
-  try {
-    return await appeler(conf, modele, messages, ecrire, maxTokens);
-  } catch (e) {
-    if (e.limite && modele !== conf.rapide) {
-      localStorage.setItem("grand-modele-en-pause", String(Date.now() + 3600e3));
-      return appeler(conf, conf.rapide, messages, ecrire, maxTokens);
+  if (arretDemande) throw erreurArret();
+  let modeleUtilise = modele;
+  const une = async (msgs, ecr) => {
+    try {
+      return await appeler(conf, modeleUtilise, msgs, ecr, maxTokens);
+    } catch (e) {
+      if (arretDemande) throw erreurArret(e.partiel || "");
+      if (e.limite && modeleUtilise !== conf.rapide) {
+        localStorage.setItem("grand-modele-en-pause", String(Date.now() + 3600e3));
+        modeleUtilise = conf.rapide;
+        return appeler(conf, modeleUtilise, msgs, ecr, maxTokens);
+      }
+      throw e;
     }
-    throw e;
+  };
+  await une(messages, ecrire);
+  let brut = dernier.brut;
+  // Réponse coupée parce que trop longue : on charge la suite, une portion à la fois (3 fois au plus),
+  // pour que la réponse ramène TOUT ce qui a été trouvé.
+  for (let n = 0; !rapide && dernier.fin === "length" && n < 3; n++) {
+    const avant = brut;
+    try {
+      await une([...messages, { role: "assistant", content: avant },
+        { role: "user", content: "Continue exactement là où tu t'es arrêté, sans rien répéter et sans introduction." }],
+      (t) => ecrire(nettoyer(avant + dernier.brutEnCours)));
+    } catch (e) {
+      if (e.arret) throw erreurArret(nettoyer(avant + (dernier.brutEnCours || "")));
+      break; // la suite n'a pas pu venir : on garde ce qu'on a
+    }
+    brut = avant + dernier.brut;
   }
+  return nettoyer(brut);
 }
+// Dernier appel : texte brut (non nettoyé, pour recoller une suite) et raison de fin (« stop », « length »).
+const dernier = { brut: "", brutEnCours: "", fin: "" };
 
 async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = true) {
   const s = SERVICES[conf.service];
   const controle = new AbortController();
+  controleActuel = controle;
   const delai = setTimeout(() => controle.abort(), 60000);
   let rep;
   try {
@@ -142,6 +178,7 @@ async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = tr
     });
   } catch {
     clearTimeout(delai);
+    if (arretDemande) throw erreurArret();
     throw erreur(navigator.onLine ? "Pas de réponse du serveur. Réessaie." : "Pas de réseau.");
   }
   if (!rep.ok) {
@@ -163,6 +200,7 @@ async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = tr
     throw erreur(`Le serveur a répondu ${rep.status}. Réessaie.`);
   }
   // Flux « server-sent events » : lignes « data: {json} », fin = « data: [DONE] ».
+  dernier.fin = ""; dernier.brutEnCours = "";
   const lecteur = rep.body.getReader();
   const decodeur = new TextDecoder();
   let tampon = "", texte = "";
@@ -179,14 +217,22 @@ async function appeler(conf, modele, messages, ecrire, maxTokens, avecExtra = tr
         const donnee = l.slice(5).trim();
         if (donnee === "[DONE]") continue;
         try {
-          const morceau = JSON.parse(donnee).choices?.[0]?.delta?.content || "";
-          if (morceau) { texte += morceau; ecrire(nettoyer(texte)); }
+          const choix = JSON.parse(donnee).choices?.[0];
+          if (choix?.finish_reason) dernier.fin = choix.finish_reason;
+          const morceau = choix?.delta?.content || "";
+          if (morceau) { texte += morceau; dernier.brutEnCours = texte; ecrire(nettoyer(texte)); }
         } catch { /* ligne incomplète : ignorée */ }
       }
     }
+  } catch (e) {
+    // Lecture coupée : ■ Stop (on garde le début) ou coupure réseau.
+    if (arretDemande) throw erreurArret(nettoyer(texte));
+    throw texte ? Object.assign(erreur("La réponse a été coupée. Réessaie."), { partiel: nettoyer(texte) }) : e;
   } finally {
     clearTimeout(delai);
+    if (controleActuel === controle) controleActuel = null;
   }
+  dernier.brut = texte;
   return nettoyer(texte);
 }
 
