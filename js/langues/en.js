@@ -132,7 +132,7 @@ export default {
   "sens.activer": "Turn on",
   "sens.supprimer": "Turn off and delete",
   "sens.activeAvec": "✓ On · {n} passages indexed.",
-  "sens.activeSans": "✓ On. Import the index (Manuals › Import the search index).",
+  "sens.activeSans": "✓ Enabled. Import the search index below.",
   "sens.erreur": "✗ {erreur}. Tap again to resume.",
   "sens.supprimerConfirm": "Turn off meaning search and delete its model? (the manuals index is kept)",
   "ap.theme": "Theme",

@@ -133,7 +133,7 @@ export default {
   "sens.activer": "Activer",
   "sens.supprimer": "Désactiver et supprimer",
   "sens.activeAvec": "✓ Activée · {n} passages indexés.",
-  "sens.activeSans": "✓ Activée. Importe l'index (Manuels › Importer l'index de recherche).",
+  "sens.activeSans": "✓ Activée. Importe l'index de recherche ci-dessous.",
   "sens.erreur": "✗ {erreur}. Touche à nouveau pour reprendre.",
   "sens.supprimerConfirm": "Désactiver la recherche par le sens et supprimer son modèle ? (l'index des manuels est gardé)",
   "ap.theme": "Thème",

@@ -1,13 +1,16 @@
 # Guide « S&C ElectricByFranck » : installation et utilisation
 
+*Version de l'app décrite : **v54** (la version installée s'affiche dans Réglages › À propos).*
+
 ## Ce que fait l'app, et ce qui sort du téléphone
 
-L'app sert à **retrouver vite la bonne page de tes manuels** et à tenir ton **carnet de quart**.
+L'app sert à **gérer ton quart** (tâches, Work Orders, checklist, rapport), à **retrouver vite la bonne page de tes
+manuels**, et à garder tes **quarts passés** dans le Carnet.
 Elle fonctionne **entièrement hors ligne** ; rien ne quitte le téléphone.
 
-- **Sur le téléphone** : tes manuels PDF et leur texte, ton carnet, tes signets, favoris et réglages.
+- **Sur le téléphone** : tes quarts, tâches, photos, manuels PDF et leur texte, ton carnet, signets, favoris et réglages.
 - **Agent IA (optionnel, désactivé par défaut)** : si tu l'actives, ta question et les quelques pages de manuels trouvées
-  partent vers **ton** service d'IA (avec ta clé). **Ton carnet n'est jamais envoyé.**
+  partent vers **ton** service d'IA (avec ta clé). **Ton carnet, tes quarts, tâches et photos ne sont jamais envoyés.**
 - **Verrou intégré** : l'app ne peut se connecter à rien d'autre que ces services (Content Security Policy).
 
 ---
@@ -32,9 +35,16 @@ Elle fonctionne **entièrement hors ligne** ; rien ne quitte le téléphone.
 L'app :
 - **refuse les doublons** (même nom, ou même fichier sous un autre nom) ;
 - **écarte les documents qui ne sont ni en français ni en anglais** ;
-- signale les **pages sans texte** (PDF scanné : passe-le d'abord dans un OCR pour pouvoir y chercher).
+- un PDF **scanné** n'a pas de texte cherchable : passe-le d'abord dans un OCR si tu veux pouvoir y chercher.
 
 Donne des noms clairs (`Fabricant_Modele_Type.pdf`) : ils s'affichent dans la liste et les résultats.
+
+**Manuels préparés sur l'ordinateur** : chaque lot de nouveaux manuels est rangé dans un dossier daté
+(`manuels-pdf/AAAA-MM-JJ`) avec ses PDF, l'**index de recherche** à jour (`index-sens.json`) et le **registre des sources**
+(Excel + PDF). Copie ce dossier sur le téléphone (iCloud Drive, OneDrive…) et importe les PDF comme ci-dessus.
+L'index ne sert qu'à l'**agent IA** (recherche par le sens) : si tu l'utilises, va dans **Réglages › Agent IA ›
+Recherche par le sens › Importer l'index de recherche** et choisis `index-sens.json`. La recherche par mot clé dans les
+manuels n'en a pas besoin.
 
 ## 3. (Optionnel) Activer l'agent IA
 
@@ -43,7 +53,8 @@ Donne des noms clairs (`Fabricant_Modele_Type.pdf`) : ils s'affichent dans la li
   Google peut utiliser les échanges pour améliorer ses modèles).
 - **Payante** (meilleurs résultats) : OpenAI, Anthropic (Claude), Mistral, OpenRouter, Groq. Le service est reconnu tout seul ;
   choisis ensuite le **modèle**.
-- **Recherche par le sens** (≈ 140 Mo, Wi-Fi) : aide l'agent à trouver les bons passages.
+- **Recherche par le sens** (≈ 140 Mo, Wi-Fi) : aide l'agent à trouver les bons passages. Une fois activée,
+  **Importer l'index de recherche** (préparé sur l'ordinateur, voir plus haut) évite de tout recalculer sur le téléphone.
 
 L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. ⚠ La clé est personnelle : ne la partage pas.
 
@@ -53,8 +64,9 @@ L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. 
 
 ### Se déplacer
 - **Menu ☰** (en haut à gauche, ou glisse le doigt depuis le bord gauche) : Quart, Manuels, Carnet, Agent IA (si activé), Réglages.
-- Une fenêtre (lecteur, entrée du carnet…) se ferme en glissant vers la droite, sauf si tu y as modifié quelque chose.
-- **Appui long** sur un élément (manuel, entrée du carnet, message, conversation) : ses actions.
+- Une fenêtre (lecteur, tâche, entrée du carnet…) se ferme en glissant vers la droite, sauf si tu y as modifié quelque chose.
+- **Appui long** sur un élément (tâche, photo, manuel, quart passé, message…) : ses actions.
+- **＋** ajoute partout (tâche, note, WO, référence, photo, collègue…) ; **✕** retire un élément d'une liste.
 
 ### 📋 Quart (écran d'accueil)
 Un quart se déroule en trois temps : **▶ Commencer → la page du quart → 🏁 Terminer**.
@@ -67,14 +79,16 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
     **fréquence** est demandée (quotidienne → annuelle) —, statut, **provenance** (une fois choisie, le **nom** est obligatoire),
     notes. Dans la tâche, **🧾 Work Order**, **Collègues impliqués**, **Références** et **Photos** sont repliés aussi :
     touche le titre, puis **＋** (ou les éléments déjà là : ✎ modifier, ✕ retirer).
-    **WO** : n°, **priorité**, **échéance** (calculée depuis la priorité si tu n'en saisis pas), prolongation, commentaires,
-    « Retirer le WO ». Seules les tâches avec un WO ont une échéance et une alarme de retard.
+    **WO** : n°, **priorité** (format réponse/rectification, ex. **P0 · Immédiate/30 min**, **P1 · 2 h/8 h**),
+    **échéance** (calculée depuis la priorité si tu n'en saisis pas ; une échéance saisie à la main n'est jamais
+    remplacée), prolongation (date, nouveau n°, échéance révisée), commentaires, « Retirer le WO ».
+    Seules les tâches avec un WO ont une échéance et une alarme de retard.
   - **📝 Notes spéciales du quart** (type au choix : note, complication, sécurité, à l'attention du prochain quart…).
   - **👥 Personnes impliquées** : les personnes retenues avec **✕** ; **＋** propose tes collègues (gérés dans Réglages › Collègues).
     Même principe pour les **collègues d'une tâche**.
   - **☑ Checklist du quart** : seuls les éléments **applicables à ce quart** restent affichés ; **✕** enlève un élément,
-    **＋** montre les éléments enlevés pour les remettre (ton choix est gardé pour le quart suivant). Ils se cochent à la fin du quart. Les éléments eux-mêmes se gèrent dans
-    **Réglages › ☑ Checklist du quart** (toucher = modifier, appui long = déplacer ou supprimer, ＋ = ajouter).
+    **＋** montre les éléments enlevés pour les remettre (ton choix est gardé pour le quart suivant). Ils se cochent à la
+    fin du quart. Les éléments eux-mêmes se gèrent dans **Réglages › ☑ Checklist du quart**.
   - **⭐ Noter le quart** : 1 à 10, ce qui était bien / pas bien.
 - **WO en retard** : alarme sonore, notification (si activée dans Réglages) et **bandeau rouge**. **Acquitter** coupe le
   son, mais le WO reste en retard jusqu'à sa **fermeture**. Une prolongation ou un nouveau n° relance la surveillance.
@@ -85,7 +99,8 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
   1. s'il reste des **tâches en attente**, elles sont listées en rouge (et l'app te le redemande avant de terminer) ;
   2. tu **coches la checklist** ;
   3. **rapport optionnel** : coche « Rédiger un rapport », il est généré tout seul (tâches, notes spéciales, photos,
-     personnes, checklist, note du quart) ; tu le relis, le modifies, l'**approuves** et l'**envoies** (photos jointes si tu veux).
+     personnes, checklist, note du quart) ; tu le relis, le modifies, l'**approuves** et l'**envoies** (photos des tâches
+     jointes si tu veux).
   Le quart est alors rangé dans **Carnet › 🗂 Quarts passés**, avec son rapport et ses photos. Les tâches en attente
   restent visibles au quart suivant.
 
@@ -115,12 +130,13 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
   ici avec son rapport (ou, sans rapport, le résumé de ses tâches, observations et note). Touche-le pour le relire (avec ses photos) ;
   **📤 Partager** pour le renvoyer. Appui long : 📖 Ouvrir · ⭐ Favori · 📤 Partager.
 - **🔧 Notes** (seulement si l'**agent IA** est activé) : les réponses de l'agent IA que tu sauvegardes (💾 sur une
-  réponse). Sans IA, le Carnet montre seulement les quarts passés. On n'ajoute pas de note à la main. Appui long : ✎ Modifier · ⭐ Favori · 📤 Partager · 🗑 Supprimer.
+  réponse). Sans IA, le Carnet montre seulement les quarts passés. On n'ajoute pas de note à la main.
+  Appui long : ✎ Modifier · ⭐ Favori · 📤 Partager · 🗑 Supprimer.
 - **🔎 Chercher** (c'est ici que se fait la recherche, pas dans le Quart) : un mot clé ou un **n° de WO** retrouve le
-  quart passé où il apparaît (rapport, tâches, descriptions, notes, collègues) et tes notes.
+  quart passé où il apparaît (rapport, tâches, descriptions, notes, collègues) — et tes notes si l'agent IA est activé.
 - **⭐ Favoris** et **🕘 Historique** des recherches ; **⊞ / ☰** grille ou liste.
 - Tes anciennes entrées « Tâches » et « Rapport » (avant l'écran Quart) sont gardées dans **Quarts passés** (archive).
-- Tes anciennes résolutions de la Mémoire y sont devenues des **notes de dépannage**.
+- Tes anciennes résolutions de la Mémoire y sont devenues des **notes** (visibles quand l'agent IA est activé).
 
 ### 💬 Agent IA (si activé)
 - Écris ou dicte ta question ; l'agent répond à partir de tes manuels, avec les **Sources** (touche-les pour ouvrir la page).
@@ -130,12 +146,18 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 
 ### ⚙️ Réglages
 - **Langue** : français ou English (toute l'interface).
-- **Collègues** : la liste proposée dans chaque tâche. **Notifications des WO en retard** : touche pour les activer.
+- **⏱ Priorités des WO** : délais réponse/rectification (toucher = modifier, ＋ = ajouter, appui long = supprimer).
+- **☑ Checklist du quart** : les éléments proposés dans chaque quart (toucher = modifier, appui long = déplacer ou
+  supprimer, ＋ = ajouter).
+- **👥 Collègues** : la liste proposée dans les tâches et dans « Personnes impliquées » (toucher = renommer, appui long =
+  supprimer, ＋ = ajouter).
+- **🔔 Notifications des WO en retard** : touche pour les activer.
 - **Confidentialité** : ce qui reste sur le téléphone.
 - **Apparence** : thème (Nuit, Clair, Plein soleil, Vision de nuit…), couleur d'accent, police, taille du texte, fond.
 - **💡 Feedback de l'app** : note les améliorations que tu remarques en utilisant l'app (**＋**). Toucher = modifier ;
   appui long = marquer réglée ou supprimer ; **📤 Partager la liste** pour l'envoyer à qui tu veux. Tout reste sur le téléphone.
-- **Données** : exporter / importer le carnet (notes **et** quarts passés ; les photos restent sur le téléphone), **exporter la liste des sources** (CSV pour Excel).
+- **Données** : exporter / importer le carnet (quarts passés et notes ; les photos restent sur le téléphone),
+  **exporter la liste des sources** (CSV pour Excel).
 
 ---
 
