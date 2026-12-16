@@ -306,17 +306,11 @@ function rendreChecklistReglages() {
   $("#liste-checklist-reglages").replaceChildren(...elementsChecklist().map((el) => {
     const li = document.createElement("li");
     li.dataset.id = el.id;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "reglages-ligne";
-    b.innerHTML = `<span class="ligne-icone" aria-hidden="true">☑</span><span class="ligne-nom">${echapper(texteDe(el))}</span><span class="ligne-chevron" aria-hidden="true">›</span>`;
-    b.onclick = () => {
-      const texte = prompt(t("checklist.modifierPrompt"), texteDe(el))?.trim();
-      if (!texte) return;
-      sauverElements(elementsChecklist().map((x) => (x.id === el.id ? { ...x, texte } : x)));
-      rendreChecklistReglages();
-    };
-    li.append(b);
+    // Même présentation que les collègues : une ligne simple ; appui long = modifier, déplacer, supprimer.
+    const ligne = document.createElement("div");
+    ligne.className = "reglages-ligne statique";
+    ligne.innerHTML = `<span class="ligne-icone" aria-hidden="true">☑</span><span class="ligne-nom">${echapper(texteDe(el))}</span>`;
+    li.append(ligne);
     return li;
   }));
 }
@@ -331,7 +325,12 @@ appuiLongSur($("#liste-checklist-reglages"), "li[data-id]", (li, x, y) => {
   const i = liste.findIndex((el) => el.id === li.dataset.id);
   if (i < 0) return;
   const deplacer = (d) => () => { const l = [...liste]; [l[i], l[i + d]] = [l[i + d], l[i]]; sauverElements(l); rendreChecklistReglages(); };
-  const actions = [];
+  const actions = [["✎", t("appui.modifier"), () => {
+    const texte = prompt(t("checklist.modifierPrompt"), texteDe(liste[i]))?.trim();
+    if (!texte) return;
+    sauverElements(liste.map((x, j) => (j === i ? { ...x, texte } : x)));
+    rendreChecklistReglages();
+  }]];
   if (i > 0) actions.push(["⬆", t("checklist.monter"), deplacer(-1)]);
   if (i < liste.length - 1) actions.push(["⬇", t("checklist.descendre"), deplacer(1)]);
   actions.push(["🗑", t("commun.supprimer"), () => {

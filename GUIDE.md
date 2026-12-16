@@ -1,6 +1,6 @@
 # Guide « S&C ElectricByFranck » : installation et utilisation
 
-*Version de l'app décrite : **v58** (la version installée s'affiche dans Réglages › À propos).*
+*Version de l'app décrite : **v59** (la version installée s'affiche dans Réglages › À propos).*
 
 ## Ce que fait l'app, et ce qui sort du téléphone
 
@@ -171,8 +171,8 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 - **Langue** : français ou English (toute l'interface).
 - **🔒 My Place** : mot de passe maître, questions de sécurité, verrouillage automatique, mot de passe oublié, tout effacer.
 - **⏱ Priorités des WO** : délais réponse/rectification (toucher = modifier, ＋ = ajouter, appui long = supprimer).
-- **☑ Checklist du quart** : les éléments proposés dans chaque quart (toucher = modifier, appui long = déplacer ou
-  supprimer, ＋ = ajouter).
+- **☑ Checklist du quart** : les éléments proposés dans chaque quart, présentés comme les collègues (appui long =
+  modifier, déplacer ou supprimer ; ＋ = ajouter).
 - **👥 Collègues** : la liste proposée dans les tâches et dans « Personnes impliquées » (toucher = renommer, appui long =
   supprimer, ＋ = ajouter).
 - **🔔 Notifications des WO en retard** : touche pour les activer.

@@ -398,7 +398,6 @@ export default {
   "feedback.titreEnvoi": "Feedback — S&C ElectricByFranck {version}",
   "wo.titre": "🧾 Work Order",
   "reglages.checklist": "Shift checklist",
-  "checklist.aideReglages": "Tap an item to edit it; long press to move or delete it.",
   "checklist.applicables": "{n} / {total} applicable",
   "taches.champ.frequence": "Frequency",
   "frequence.requise": "Choose the frequency (weekly, monthly…).",

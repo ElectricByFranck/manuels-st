@@ -399,7 +399,6 @@ export default {
   "feedback.titreEnvoi": "Feedback — S&C ElectricByFranck {version}",
   "wo.titre": "🧾 Work Order",
   "reglages.checklist": "Checklist du quart",
-  "checklist.aideReglages": "Touche un élément pour le modifier ; appui long pour le déplacer ou le supprimer.",
   "checklist.applicables": "{n} / {total} applicable(s)",
   "taches.champ.frequence": "Fréquence",
   "frequence.requise": "Choisis la fréquence (hebdomadaire, mensuelle…).",
