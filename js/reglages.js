@@ -9,6 +9,7 @@ import { exporterSources } from "./manuels.js";
 import { collegues } from "./taches.js";
 import * as priorites from "./priorites.js";
 import * as myplace from "./myplace.js";
+import * as sauvegarde from "./sauvegarde.js";
 import { elements as elementsChecklist, texteDe, sauverElements } from "./quart.js";
 import { autoriserNotifications } from "./alarmes.js";
 import { menuContextuel, appuiLongSur, lireLocal, ecrireLocal } from "./interface.js";
@@ -47,6 +48,10 @@ async function majValeurs() {
   $("#valeur-priorites").textContent = String(priorites.liste().length);
   $("#valeur-checklist").textContent = String(elementsChecklist().length);
   myplace.etatReglages().then((e) => { $("#valeur-myplace").textContent = e; });
+  const der = sauvegarde.derniere();
+  $("#valeur-sauvegarde").textContent = der ? new Date(der).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : t("sauvegarde.jamais");
+  $("#rappel-sauvegarde").value = sauvegarde.frequence();
+  navigator.storage?.persisted?.().then((p) => { $("#valeur-protege").textContent = t(p ? "sauvegarde.oui" : "sauvegarde.non"); }).catch(() => {});
   const ouvertes = feedback.liste().filter((x) => !x.regle).length;
   $("#valeur-feedback").textContent = ouvertes ? String(ouvertes) : "";
   $("#valeur-notifications").textContent = !("Notification" in window) ? t("notifications.indisponibles")
@@ -406,14 +411,19 @@ $("#notifications-activer").onclick = async () => {
 };
 
 // ---------- Données ----------
-$("#carnet-exporter").onclick = () => carnet.exporter();
-$("#carnet-importer").addEventListener("change", async (e) => {
+// 💾 Sauvegarde complète / restauration (les anciens fichiers « carnet » sont encore acceptés).
+$("#sauvegarde-maintenant").onclick = async () => { await sauvegarde.sauvegarder(); majValeurs(); };
+$("#sauvegarde-restaurer").addEventListener("change", async (e) => {
   const fichier = e.target.files[0];
   e.target.value = "";
   if (!fichier) return;
-  try { toast(t("carnet.importes", { n: String(await carnet.importer(fichier)) })); }
-  catch (err) { alert(err.message); }
+  try {
+    const texte = await fichier.text();
+    if (JSON.parse(texte).format === "carnet-st") { toast(t("carnet.importes", { n: String(await carnet.importer(fichier)) })); return; }
+    if (await sauvegarde.restaurer(fichier)) { toast(t("sauvegarde.restauree")); setTimeout(() => location.reload(), 1200); }
+  } catch (err) { alert(err.message); }
 });
+$("#rappel-sauvegarde").onchange = (e) => { ecrireLocal("rappel-sauvegarde", e.target.value); sauvegarde.majRappel(); };
 $("#sources-exporter").onclick = () => exporterSources();
 $("#effacer-historique").onclick = () => {
   if (!confirm(t("conv.effacerToutConfirm"))) return;

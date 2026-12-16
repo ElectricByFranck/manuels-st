@@ -35,6 +35,12 @@
 
   <!-- 📋 Quart : tâches du superviseur et Work Orders · checklist personnelle · rapport du matin -->
   <section id="vue-quart" class="vue" hidden>
+    <!-- 💾 Rappel de sauvegarde (après un quart terminé, ou selon la fréquence choisie) -->
+    <div id="bandeau-sauvegarde" class="bandeau-sauvegarde" role="status" hidden>
+      <span id="bandeau-sauvegarde-texte"></span>
+      <button id="bandeau-sauvegarde-ok" type="button" data-i18n="sauvegarde.maintenant">💾 Sauvegarder</button>
+      <button id="bandeau-sauvegarde-plus-tard" type="button" class="secondaire" data-i18n="sauvegarde.plusTard">Plus tard</button>
+    </div>
     <!-- Aucun quart en cours : on le commence ici. -->
     <div id="quart-accueil" class="accueil-quart" hidden>
       <p class="grand-icone" aria-hidden="true">🌅</p>
@@ -245,12 +251,21 @@
       </ul>
 
       <h2 class="reglages-groupe" data-i18n="reglages.donnees">Données</h2>
+      <p class="reglages-note" data-i18n="sauvegarde.aide">Supprimer l’icône de l’app efface tout son contenu (règle d’iOS). La sauvegarde complète (quarts, tâches et photos, carnet, My Place chiffré, réglages) se range dans Fichiers, iCloud ou OneDrive ; les manuels se réimportent depuis tes PDF.</p>
       <ul class="reglages-liste">
-        <li><button type="button" class="reglages-ligne" id="carnet-exporter">
-          <span class="ligne-icone" aria-hidden="true">📤</span><span class="ligne-nom" data-i18n="reglages.carnetExporter">Exporter le carnet</span></button></li>
+        <li><button type="button" class="reglages-ligne" id="sauvegarde-maintenant">
+          <span class="ligne-icone" aria-hidden="true">💾</span><span class="ligne-nom" data-i18n="sauvegarde.tout">Sauvegarder tout</span>
+          <span class="ligne-valeur" id="valeur-sauvegarde"></span></button></li>
         <li><label class="reglages-ligne">
-          <span class="ligne-icone" aria-hidden="true">📥</span><span class="ligne-nom" data-i18n="reglages.carnetImporter">Importer un carnet</span>
-          <input id="carnet-importer" type="file" accept="application/json,.json" hidden></label></li>
+          <span class="ligne-icone" aria-hidden="true">📥</span><span class="ligne-nom" data-i18n="sauvegarde.restaurer">Restaurer une sauvegarde</span>
+          <input id="sauvegarde-restaurer" type="file" accept="application/json,.json" hidden></label></li>
+        <li><div class="reglages-ligne statique"><span class="ligne-icone" aria-hidden="true">🔔</span><span class="ligne-nom" data-i18n="sauvegarde.rappel">Rappel de sauvegarde</span>
+          <select id="rappel-sauvegarde" data-i18n-aria-label="sauvegarde.rappel" aria-label="Rappel de sauvegarde">
+            <option value="quart" data-i18n="sauvegarde.frequence.quart">Après chaque quart</option>
+            <option value="jour" data-i18n="sauvegarde.frequence.jour">Chaque jour</option>
+            <option value="semaine" data-i18n="sauvegarde.frequence.semaine">Chaque semaine</option></select></div></li>
+        <li><div class="reglages-ligne statique"><span class="ligne-icone" aria-hidden="true">🛡</span><span class="ligne-nom" data-i18n="sauvegarde.protege">Stockage protégé</span>
+          <span class="ligne-valeur" id="valeur-protege"></span></div></li>
         <li><button type="button" class="reglages-ligne" id="sources-exporter">
           <span class="ligne-icone" aria-hidden="true">📑</span><span class="ligne-nom" data-i18n="reglages.sourcesExporter">Exporter la liste des sources (CSV)</span></button></li>
         <li id="ligne-effacer-conv" hidden><button type="button" class="reglages-ligne danger" id="effacer-historique">

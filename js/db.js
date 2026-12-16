@@ -282,3 +282,14 @@ export async function pagesDe(nom) {
   const liste = await attendre(db.transaction("pages").objectStore("pages").index("manuel").getAll(IDBKeyRange.only(nom)));
   return liste.sort((a, b) => a.page - b.page);
 }
+
+// ---------- Sauvegarde complète ----------
+export const toutEspace = (nom) => tout(nom);
+/** Remplace tout le contenu d'un espace (restauration d'une sauvegarde). */
+export async function remplacerEspace(nom, liste) {
+  const db = await ouvrir();
+  const tx = db.transaction(nom, "readwrite");
+  tx.objectStore(nom).clear();
+  for (const x of liste) tx.objectStore(nom).put(x);
+  await finTransaction(tx);
+}

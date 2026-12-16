@@ -1,6 +1,6 @@
 # Guide « S&C ElectricByFranck » : installation et utilisation
 
-*Version de l'app décrite : **v55** (la version installée s'affiche dans Réglages › À propos).*
+*Version de l'app décrite : **v56** (la version installée s'affiche dans Réglages › À propos).*
 
 ## Ce que fait l'app, et ce qui sort du téléphone
 
@@ -178,15 +178,22 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 - **Apparence** : thème (Nuit, Clair, Plein soleil, Vision de nuit…), couleur d'accent, police, taille du texte, fond.
 - **💡 Feedback de l'app** : note les améliorations que tu remarques en utilisant l'app (**＋**). Toucher = modifier ;
   appui long = marquer réglée ou supprimer ; **📤 Partager la liste** pour l'envoyer à qui tu veux. Tout reste sur le téléphone.
-- **Données** : exporter / importer le carnet (quarts passés et notes ; les photos restent sur le téléphone),
+- **Données** : **💾 Sauvegarder tout**, **📥 Restaurer une sauvegarde**, **🔔 Rappel de sauvegarde** (après chaque quart,
+  chaque jour ou chaque semaine), **🛡 Stockage protégé** (Oui = iOS ne vide pas les données faute d'espace),
   **exporter la liste des sources** (CSV pour Excel).
 
 ---
 
 ## À savoir
 
-- **Sauvegarde** : exporte ton carnet de temps en temps (**Réglages › Données › Exporter le carnet**) et garde une copie de
-  tes PDF. Si tu supprimes l'icône de l'app, iOS efface tout ce qu'elle contient.
+- **Sauvegarde** : si tu supprimes l'icône de l'app, **iOS efface tout ce qu'elle contient** (une app web ne peut pas
+  l'empêcher). L'app prépare donc une **sauvegarde complète** : quarts, tâches et photos, carnet, **My Place (toujours
+  chiffré : il faut ton mot de passe maître pour le rouvrir)** et tes réglages (collègues, checklist, priorités, feedback).
+  Après chaque quart terminé (ou selon le rappel choisi), un bandeau **💾 Sauvegarder** apparaît sur la page du quart :
+  **un toucher** › **Enregistrer dans Fichiers** (iCloud Drive ou OneDrive ; iOS retient le dossier). iOS ne permet pas
+  d'écrire ce fichier sans ce toucher. Sur un nouveau téléphone ou après une réinstallation : **Réglages › Données ›
+  📥 Restaurer une sauvegarde**. Les clés de l'agent IA ne sont jamais dans la sauvegarde ; les **manuels** non plus
+  (garde tes PDF et réimporte-les).
 - **Mises à jour** : l'app se met à jour à la prochaine ouverture avec du réseau (ouvre-la deux fois), sans toucher à tes données.
 - **Ne mets jamais dans le dépôt GitHub** un manuel, une sauvegarde du carnet ou une clé : seuls les fichiers de l'app.
 - Vérifie toujours la page du manuel avant d'appliquer une valeur technique.

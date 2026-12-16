@@ -15,6 +15,7 @@ import * as quart from "./quart.js";
 import * as details from "./quart-details.js";
 import "./rapport.js"; // 🏁 fin du quart et rapport
 import * as myplace from "./myplace.js"; // 🔒 My Place (chiffré)
+import * as sauvegarde from "./sauvegarde.js"; // 💾 sauvegarde complète
 import { initAlarmes, verifier as verifierRetards } from "./alarmes.js";
 // Identifiant d'origine de l'app (sans effet sur son fonctionnement).
 document.documentElement.dataset.origine = "EBF-24AD-74AA-AFC7";
@@ -154,6 +155,8 @@ async function rendreQuart() {
   quart.rendreChecklistPrevue();
   quart.rendreNote();
 }
+// 💾 Le bandeau de sauvegarde suit l'état (quart terminé, fréquence choisie).
+window.addEventListener("quart", () => sauvegarde.majRappel());
 window.addEventListener("quart", async (e) => {
   if (e.detail?.onglet && vueCourante !== "quart") afficher("quart");
   if (vueCourante === "quart") await rendreQuart();
@@ -182,6 +185,10 @@ taches.initTaches({ changement: () => verifierRetards() });
 initAlarmes({ ouvrirTache: (id) => { afficher("quart"); taches.ouvrirFormulaire(id); } });
 afficher("quart");
 window.addEventListener("langue", majTitre);
+// 💾 Stockage protégé (iOS ne vide pas les données faute d'espace) + rappel de sauvegarde au démarrage.
+sauvegarde.proteger();
+sauvegarde.majRappel();
+window.addEventListener("langue", () => sauvegarde.majRappel());
 // My Place demande d'ouvrir ses réglages (mot de passe, questions de sécurité).
 window.addEventListener("ouvrir-reglages", (e) => { afficher("reglages"); ouvrirReglages(e.detail); });
 // Une seule fois : l'ancienne Mémoire devient des notes du carnet ; ses pages quittent la recherche (et l'IA).

@@ -793,3 +793,9 @@ body:not(.ia-active) #onglets-carnet [data-onglet="note"] { display:none; }
 .question-mp { display:grid; gap:6px; margin-bottom:10px; }
 .question-mp small { color:var(--pale); }
 #mp-form-effacer input { text-transform:uppercase; }
+
+/* v56 — Bandeau de sauvegarde */
+.bandeau-sauvegarde { display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:var(--carte); border:1px solid var(--accent);
+  border-radius:14px; padding:10px 12px; margin:0 0 12px; }
+.bandeau-sauvegarde span { flex:1 1 100%; color:var(--pale); font-size:calc(14px * var(--echelle)); }
+.bandeau-sauvegarde button { padding:8px 14px; }
