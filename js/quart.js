@@ -194,6 +194,8 @@ export async function rendreObservations() {
   if (!q) return;
   const zone = $("#observations-liste");
   const liste = q.observations || [];
+  // Section cachée tant qu'il n'y a aucune note (on ajoute avec le petit « ＋ Note » en haut).
+  $("#section-notes").hidden = !liste.length && $("#bloc-observation").hidden;
   if (!liste.length) { zone.replaceChildren(); return; }
   zone.replaceChildren(...liste.map((o) => {
     const b = document.createElement("button");
@@ -206,7 +208,9 @@ export async function rendreObservations() {
   }));
 }
 function modifierObservation(id) {
+  $("#section-notes").hidden = false;
   $("#bloc-observation").hidden = false;
+  $("#bloc-observation").scrollIntoView({ behavior: "smooth", block: "center" });
   $("#bloc-observation").dataset.id = id || "";
   const o = id ? cache?.observations?.find((x) => x.id === id) : null;
   $("#observation-type").value = o?.type || "general";
@@ -214,7 +218,7 @@ function modifierObservation(id) {
   $("#observation-texte").focus();
 }
 $("#observation-ajouter").onclick = () => modifierObservation(null);
-$("#observation-annuler").onclick = () => { $("#bloc-observation").hidden = true; };
+$("#observation-annuler").onclick = () => { $("#bloc-observation").hidden = true; rendreObservations(); };
 $("#observation-valider").onclick = async () => {
   const texte = $("#observation-texte").value.trim();
   if (!texte) { $("#observation-texte").focus(); return; }

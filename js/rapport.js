@@ -5,7 +5,7 @@
 import * as db from "./db.js";
 import { t, locale } from "./i18n.js";
 import { $, echapper, toast } from "./interface.js";
-import { CATEGORIES, estWo, echeanceDe, numeroWo, quand, enRetard, estEnAttente } from "./taches.js";
+import { CATEGORIES, estWo, echeanceDe, numeroWo, quand, enRetard, estEnAttente, origineDe } from "./taches.js";
 import { quartOuvert, terminerQuart, debutQuart, lignesChecklist, rendreChecklistFin, POSITIFS, NEGATIFS } from "./quart.js";
 import { clePhotos } from "./quart-details.js";
 
@@ -26,6 +26,7 @@ function ligne(x) {
   const morceaux = [`${heure(x.date)} ${CATEGORIES[x.categorie] || ""} ${x.titre}`];
   if (numeroWo(x)) morceaux.push(`WO ${x.wo?.numero || ""}${x.wo?.nouveauNumero ? ` → ${x.wo.nouveauNumero}` : ""}`);
   morceaux.push(t(`statut.${x.statut}`));
+  if (x.origineNom) morceaux.push(`${t(`origine.nom.${x.origine}`)} : ${x.origineNom}`);
   let texte = `- ${morceaux.join(" · ")}`;
   if (x.description) texte += `\n  ${x.description.replace(/\n/g, "\n  ")}`;
   if (x.action) texte += `\n  ${t("taches.champ.action")} : ${x.action}`;
@@ -47,13 +48,13 @@ export async function generer() {
   blocs.push(t("rapport.entete", { debut: debutQuart(q), fin: new Date(q.fin || Date.now()).toLocaleString(locale(), { hour: "2-digit", minute: "2-digit", day: "numeric", month: "long" }) }));
 
   // Résumé chiffré
-  const recus = duQuart.filter((x) => x.origine === "recue");
+  const recus = duQuart.filter((x) => origineDe(x) === "recue");
   const fermes = toutes.filter((x) => estWo(x) && x.statut === "ferme" && dansLeQuart(x.finieLe));
   const ouverts = toutes.filter((x) => estWo(x) && x.statut !== "ferme");
   blocs.push(t("rapport.resume", { taches: String(duQuart.length), recus: String(recus.length), fermes: String(fermes.length), ouverts: String(ouverts.length) }));
 
   // Tâches du superviseur (assignées ce quart), par catégorie
-  const assignees = duQuart.filter((x) => (x.origine || "assignee") === "assignee").sort(parDate);
+  const assignees = duQuart.filter((x) => origineDe(x) === "assignee").sort(parDate);
   if (assignees.length) {
     blocs.push(titre(t("rapport.tachesSuperviseur")));
     for (const c of ORDRE) {
@@ -62,8 +63,10 @@ export async function generer() {
     }
   }
   if (recus.length) blocs.push(`${titre(t("rapport.woRecus"))}\n${recus.sort(parDate).map(ligne).join("\n")}`);
-  const autres = duQuart.filter((x) => x.origine === "autreQuart").sort(parDate);
+  const autres = duQuart.filter((x) => origineDe(x) === "autreQuart").sort(parDate);
   if (autres.length) blocs.push(`${titre(t("rapport.woAutresQuarts"))}\n${autres.map(ligne).join("\n")}`);
+  const sansProvenance = duQuart.filter((x) => origineDe(x) === "aucune").sort(parDate);
+  if (sansProvenance.length) blocs.push(`${titre(t("origine.aucune"))}\n${sansProvenance.map(ligne).join("\n")}`);
   // WO fermés : une ligne courte (le détail est déjà plus haut dans le rapport).
   if (fermes.length) blocs.push(`${titre(t("rapport.woFermes"))}\n${fermes.sort((a, b) => a.finieLe - b.finieLe)
     .map((x) => `- ${heure(x.finieLe)} · WO ${numeroWo(x)} — ${x.titre}`).join("\n")}`);

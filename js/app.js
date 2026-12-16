@@ -151,8 +151,6 @@ async function rendreQuart() {
   quart.rendreChecklistPrevue();
   quart.rendreNote();
 }
-// ＋ flottant : ajouter une tâche à tout moment, où qu'on soit dans la page.
-$("#quart-fab").onclick = () => taches.ouvrirFormulaire();
 window.addEventListener("quart", async (e) => {
   if (e.detail?.onglet && vueCourante !== "quart") afficher("quart");
   if (vueCourante === "quart") await rendreQuart();

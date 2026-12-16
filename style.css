@@ -737,21 +737,20 @@ button:disabled { opacity:.45; }
 .section-quart .note-quart button { background:var(--fond); }
 .section-quart .note-quart button[aria-checked="true"] { background:var(--accent); color:var(--sur-accent); }
 #quart-terminer { margin-top:4px; }
-.bouton-flottant { position:fixed; right:18px; bottom:calc(var(--onglets) + 18px); z-index:5;
-  width:58px; height:58px; border-radius:29px; font-size:30px; line-height:1; padding:0; display:grid; place-items:center;
-  background:var(--accent); color:var(--sur-accent); box-shadow:0 6px 18px rgba(0,0,0,.35); }
-body.clavier .bouton-flottant { display:none; }
 #quart-passe-photos:empty { display:none; }
 
 /* v42 — Listes repliées : on touche le titre pour les ouvrir (résumé visible quand c'est fermé) */
-details.pliable > summary, .pli-filtres > summary, .pliable-champ > summary { list-style:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-details.pliable > summary::-webkit-details-marker, .pli-filtres > summary::-webkit-details-marker, .pliable-champ > summary::-webkit-details-marker { display:none; }
+details.pliable > summary, .pliable-champ > summary { list-style:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+details.pliable > summary::-webkit-details-marker, .pliable-champ > summary::-webkit-details-marker { display:none; }
 details.pliable > summary { min-height:32px; }
-details.pliable > summary::after, .pli-filtres > summary::after, .pliable-champ > summary::after { content:"›"; flex:none; color:var(--pale); font-size:22px; line-height:1; transition:transform .2s; margin-left:6px; }
-details[open].pliable > summary::after, .pli-filtres[open] > summary::after, .pliable-champ[open] > summary::after { transform:rotate(90deg); }
+details.pliable > summary::after, .pliable-champ > summary::after { content:"›"; flex:none; color:var(--pale); font-size:22px; line-height:1; transition:transform .2s; margin-left:6px; }
+details[open].pliable > summary::after, .pliable-champ[open] > summary::after { transform:rotate(90deg); }
 .resume-pli { margin-left:auto; color:var(--pale); font-size:calc(14px * var(--echelle)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:55%; text-align:right; }
 .contenu-pli { display:grid; gap:10px; margin-top:10px; }
-.pli-filtres > summary { display:flex; align-items:center; color:var(--pale); font-size:calc(14px * var(--echelle)); padding:2px 2px; }
-.pli-filtres .filtres { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .pliable-champ > summary { display:flex; align-items:center; gap:8px; }
 .pliable-champ[open] > summary { margin-bottom:8px; }
+
+/* v43 — Petits boutons « ＋ Tâche » et « ＋ Note » en haut de la page du quart */
+.entete-page-quart { display:flex; align-items:center; gap:6px; }
+.entete-page-quart .quart-debut { flex:1; margin:4px; min-width:0; }
+.petit-bouton { flex:none; padding:5px 10px; font-size:calc(14px * var(--echelle)); border-radius:999px; background:var(--carte); color:var(--texte); font-weight:600; }

@@ -61,12 +61,15 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 - **▶ Commencer un quart** : choisis les éléments de **checklist** à faire pendant ce quart (ton choix est reproposé la fois
   suivante). Rien n'est coché à ce moment-là. Appui long sur un élément : modifier, monter, descendre, supprimer.
 - **La page du quart** (une seule page, de haut en bas) :
-  - **📋 Tâches** : **＋ Tâche**, ou le **＋ orange** toujours visible en bas à droite pour ajouter une tâche **à tout
-    moment** (même au milieu de la nuit). Chaque tâche a ses détails : titre, description, date et heure (remplies toutes
-    seules), catégorie, provenance, statut, échéance, action requise, collègues, références, **photos**, notes.
-    **🧾 Work Order associé** : coche la case pour ajouter le n° de WO, son échéance, une prolongation… **Filtrer** (replié)
-    pour ne voir qu'une catégorie ou les tâches avec WO.
-  - **📝 Notes spéciales du quart** : **＋ Note** (type au choix : note, complication, sécurité, retard, à l'attention du
+  - En haut de la page, deux petits boutons : **＋ Tâche** et **＋ Note** (une tâche peut arriver à tout moment, même
+    au milieu de la nuit). Les sections Tâches et Notes n'apparaissent que lorsqu'elles contiennent quelque chose.
+  - **📋 Tâches** : chaque tâche a ses détails : titre, description, **date et heure** (remplies toutes seules),
+    **type** (préventive, corrective, inspection, projet, dépannage, autre — choisi dans la tâche), statut, collègues,
+    références, **photos**, notes. **Provenance** (assignée par le superviseur / reçue / suivie d'un quart précédent) :
+    une fois choisie, le **nom** est obligatoire (superviseur, qui l'a envoyée, technicien du quart précédent).
+    **🧾 Work Order associé** : coche la case pour le n° de WO et son **échéance** (date et heure), une prolongation,
+    l'échéance révisée, des commentaires. Seules les tâches avec un WO ont une échéance et une alarme de retard.
+  - **📝 Notes spéciales du quart** (type au choix : note, complication, sécurité, retard, à l'attention du
     prochain quart…).
   - **📷 Photos du quart** : appareil photo ou photothèque (en plus des photos dans chaque tâche).
   - **👥 Personnes impliquées**, **☑ Checklist du quart** et **⭐ Noter le quart** (1 à 10, ce qui était bien / pas bien) :
