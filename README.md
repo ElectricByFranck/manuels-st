@@ -31,7 +31,15 @@ Un **agent IA optionnel** peut rédiger des réponses à partir des manuels, ave
 
 ## Fonctionnalités
 
-**📚 Manuels (écran d'accueil)**
+**📋 Quart (écran d'accueil)**
+- **Tâches du superviseur et Work Orders** : catégorie (icône), provenance, statut, échéance, suivi du WO (prolongation,
+  nouveau n°, échéance révisée), collègues, références techniques, **photos** dans la tâche.
+- **Alarmes des WO en retard** : son, notification, bandeau ; acquitter ≠ fermer ; rappel **Calendrier (.ics)** quand l'app est fermée.
+- **Checklist personnelle** (remise à zéro à chaque quart), **observations**, **note du quart** (1 à 10 + suggestions).
+- **Rapport du matin** généré automatiquement, modifiable, à **approuver** avant l'envoi (texte + photos).
+
+**📚 Manuels**
+- Onglets **Tous · Manuels · Favoris · Signets · Notes surlignées · Historique**, affichage **grille ou liste**.
 - **Un seul champ** : tape un **mot clé** (« FSR alarm », « défaut flamme ») ou un **nom de manuel**. Pendant la frappe, l'app
   cherche le mot **dans le contenu de tous tes manuels** (accents et majuscules ignorés) : résultats par manuel et par page.
 - **Lecteur intégré** : mots trouvés **surlignés**, ▲ ▼ entre les résultats, aller directement à une page, glisser pour tourner,
@@ -43,7 +51,7 @@ Un **agent IA optionnel** peut rédiger des réponses à partir des manuels, ave
 
 **📓 Carnet personnel**
 - **📋 Tâches du superviseur**, **🌙 rapports de fin de quart** (modèle prêt à remplir), **🔧 notes de dépannage**.
-- **Recherche par mot clé** pendant la frappe, filtres par type, entrées groupées par jour.
+- **Recherche par mot clé** pendant la frappe, onglets par type, favoris, historique, grille ou liste.
 - Appui long : modifier, partager, dupliquer pour aujourd'hui, supprimer. Export / import (nouveau téléphone).
 - **Reste sur le téléphone** : jamais envoyé à l'IA ni ailleurs.
 
@@ -146,10 +154,14 @@ Si l'icône de l'app est supprimée, iOS efface tout ce qu'elle contient.
 ## Structure du projet
 
 ```
-├── index.html            Écrans : Manuels, Carnet, Agent IA (optionnel), Réglages, lecteur, feuilles
+├── index.html            Écrans : Quart, Manuels, Carnet, Agent IA (optionnel), Réglages, lecteur, feuilles
 ├── style.css · sw.js · manifest.webmanifest
 ├── js/
 │   ├── app.js            Démarrage et navigation (menu ☰, gestes)
+│   ├── taches.js         Tâches et Work Orders : formulaire, photos, références, collègues, rappel .ics
+│   ├── alarmes.js        Alarmes des WO en retard (son, notification, bandeau, acquittement)
+│   ├── quart.js          Quart en cours, checklist, observations, note du quart
+│   ├── rapport.js        Rapport du matin : génération, approbation, envoi
 │   ├── manuels.js        Ajout guidé, doublons, langue, recherche dans tous les manuels, favoris, sélection
 │   ├── lecteur.js        Lecteur PDF : recherche surlignée, pages, signets, sommaire, reprise
 │   ├── carnet.js         Carnet personnel (tâches, rapports, notes), recherche, export / import
@@ -170,6 +182,7 @@ agent optionnel : API compatible OpenAI, Transformers.js + ONNX Runtime Web (`mu
 ## Limites connues
 
 - Les PDF scannés sans texte doivent passer par un OCR avant l'import (sinon : lisibles, mais pas cherchables).
+- iOS ne permet pas à une app web de sonner quand elle est **fermée** : utilise le rappel Calendrier d'un WO.
 - L'agent IA a besoin de réseau et d'une clé ; la recherche dans les manuels, elle, fonctionne partout.
 - **Vérifie toujours la page** avant d'appliquer une valeur technique.
 

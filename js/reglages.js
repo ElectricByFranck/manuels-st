@@ -164,7 +164,8 @@ $("#fichier-index").addEventListener("change", async (e) => {
 // ---------- 👥 Collègues (liste réutilisable dans les tâches) ----------
 function rendreCollegues() {
   const liste = collegues.liste();
-  $("#liste-collegues").replaceChildren(...(liste.length ? liste : [null]).map((nom) => {
+  $("#liste-collegues").hidden = !liste.length;
+  $("#liste-collegues").replaceChildren(...liste.map((nom) => {
     const li = document.createElement("li");
     const ligne = document.createElement("div");
     ligne.className = "reglages-ligne statique";

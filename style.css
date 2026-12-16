@@ -675,3 +675,31 @@ body:not([data-vue="questions"]) #vers-bas { display:none; }
 button:disabled { opacity:.45; }
 .observation span + span { margin-top:4px; }
 .reglages-ligne.statique { cursor:default; }
+
+/* ===== v39 : onglets Manuels / Carnet, grille ou liste, notes surlignées ===== */
+.barre-outils { display:flex; gap:6px; align-items:center; margin-bottom:10px; }
+.barre-outils .champ-recherche, .barre-outils > input { flex:1; min-width:0; }
+.barre-outils button.icone { flex:none; background:var(--carte); color:var(--accent); font-size:20px; border-radius:12px; width:46px; height:46px; }
+.onglets-defile { display:flex; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.onglets-defile::-webkit-scrollbar { display:none; }
+.onglets-defile [role=tab] { flex:none; padding:9px 12px; white-space:nowrap; }
+#liste-manuels[hidden], #manuels-annexe[hidden], #v-panneau-note[hidden] { display:none; }
+/* Grille : cartes de 2 à 4 colonnes selon la largeur */
+#liste-manuels.grille, .liste-annexe.grille, #carnet-liste.grille { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; align-items:stretch; }
+#liste-manuels.grille li { margin:0; padding:12px 10px; align-items:flex-start; }
+#liste-manuels.grille .nom { flex-direction:column; gap:6px; }
+#liste-manuels.grille .vignette-manuel { font-size:30px; line-height:1; }
+#liste-manuels.grille .corps { font-size:calc(14px * var(--echelle)); display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+#liste-manuels.grille .coche { position:absolute; }
+#liste-manuels.grille li { position:relative; }
+.grille > .fiche, #carnet-liste.grille .fiche { margin:0; height:100%; }
+#carnet-liste.grille .titre-section { grid-column:1 / -1; }
+#carnet-liste.grille .entete { flex-direction:column; }
+#carnet-liste.grille .apercu-carnet { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+.ligne-annexe .entete b { overflow-wrap:anywhere; }
+.surligne { display:block; background:color-mix(in srgb, var(--accent) 28%, transparent); color:var(--texte); border-left:3px solid var(--accent);
+  padding:4px 8px; margin:6px 0 2px; border-radius:4px; font-style:italic; }
+#v-note.actif { color:var(--accent); box-shadow:inset 0 0 0 2px var(--accent); }
+#v-panneau-note { margin:0 8px 8px; max-height:60vh; overflow:auto; }
+.note-existante { margin:0; padding:6px 0; border-top:1px solid var(--ligne); }
+.note-existante span { display:block; }

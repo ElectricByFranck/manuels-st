@@ -52,34 +52,53 @@ L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. 
 ## Utilisation
 
 ### Se déplacer
-- **Menu ☰** (en haut à gauche, ou glisse le doigt depuis le bord gauche) : Manuels, Carnet, Agent IA (si activé), Réglages.
+- **Menu ☰** (en haut à gauche, ou glisse le doigt depuis le bord gauche) : Quart, Manuels, Carnet, Agent IA (si activé), Réglages.
 - Une fenêtre (lecteur, entrée du carnet…) se ferme en glissant vers la droite, sauf si tu y as modifié quelque chose.
 - **Appui long** sur un élément (manuel, entrée du carnet, message, conversation) : ses actions.
 
+### 📋 Quart (écran d'accueil)
+- **📋 Tâches** : **＋** crée une tâche du superviseur ou un **Work Order** (une à la fois) : titre, description, date et heure
+  (remplies toutes seules, modifiables), catégorie (🛠 préventive, 🔧 corrective, 🔍 inspection, 📐 projet, 🩺 dépannage,
+  🧾 WO, 📌 autre), provenance (assignée / WO reçu / WO d'un autre quart), statut, échéance, action requise, collègues,
+  références (manuel + page, plan, lien), **photos** (appareil ou photothèque) et notes.
+- **Suivi du WO** : échéance, prolongation demandée (date), nouveau n° de WO, échéance révisée, commentaires.
+- **WO en retard** : alarme sonore, notification (si activée dans Réglages) et **bandeau rouge**. **Acquitter** coupe le
+  son, mais le WO reste en retard jusqu'à sa **fermeture**. Une prolongation ou un nouveau n° relance la surveillance.
+  ⚠ iOS ne laisse pas une app web sonner **quand elle est fermée** : appui long sur la tâche › **📅 Rappel dans le Calendrier**.
+- **Appui long sur une tâche** : ✎ Modifier · ✅ Fermer le WO / Terminer · ▶ Commencer · ↺ Rouvrir · 📅 Calendrier ·
+  📤 Partager · 🗑 Supprimer. **Appui long sur une photo** : description, remplacer, supprimer.
+- **☑ Checklist** : ta liste personnelle, remise à zéro à chaque nouveau quart (appui long : modifier, monter, descendre,
+  supprimer ; **＋** pour ajouter).
+- **📄 Rapport** : observations du quart, **note de 1 à 10** et ce que tu as aimé / pas aimé, puis **⚙ Générer le rapport**
+  (titres, activités dans l'ordre, WO reçus / fermés / ouverts, collègues, références, observations). Tu le relis, le
+  modifies, l'**approuves**, puis l'**envoies** (avec les photos si tu veux). **🌅 Nouveau quart** garde l'ancien dans l'historique.
+
 ### 📚 Manuels
+- **Onglets** : Tous · 📚 Manuels · ⭐ Favoris · 🔖 Signets · 🖍 Notes surlignées · 🕘 Historique.
+  **⊞ / ☰** : grille ou liste (mémorisé). **＋** : ajouter des manuels. **✕** vide le champ de recherche.
 - **Un seul champ** : tape un **mot clé** ou un **nom de manuel**. Les noms se filtrent tout de suite ; après une petite
   pause (3 lettres et plus), le mot est cherché **dans le contenu de tous tes manuels** (accents et majuscules ignorés).
   Touche un résultat : la page s'ouvre, mots **surlignés**.
-- Touche le champ vide pour retrouver tes **recherches récentes**.
+- **🕘 Historique** : tes recherches ; touche pour relancer, appui long pour oublier.
 - **Appui long sur un manuel** : 📖 Ouvrir · ⭐ Favori (en haut de la liste) · 🔗 Lien d'origine · 📤 Partager ·
   ☑ Sélectionner · 🗑 Supprimer.
 - **☑ Sélectionner** : coche d'autres manuels ; dès 2 cochés : ⭐ Favoris, 📤 Partager, 🗑 Supprimer pour tous.
   **Tout sélectionner** puis **Supprimer** vide la liste.
-- **⭐ Tes signets** : toutes les pages marquées dans le lecteur.
+- **🔖 Signets** et **🖍 Notes surlignées** : toutes les pages marquées ou annotées dans le lecteur.
 
 ### 📖 Lecteur
 - **◀ ▶** ou **glisse le doigt** (sans zoom) pour tourner ; **－ ＋** pour zoomer.
 - Touche **« p. 12 / 56 »** pour taper un numéro de page.
 - **🔍** : chercher dans ce manuel (liste des pages, **▲ ▼**, mots surlignés).
-- **☆ / ⭐** : signet sur la page. **☰** : tes signets et le sommaire du PDF.
+- **☆ / ⭐** : signet sur la page. **🖍** : note sur la page (passage à retenir + ta note). **☰** : signets et sommaire du PDF.
 - Un manuel rouvert depuis la liste **reprend à la dernière page lue**.
 
 ### 📓 Carnet (reste sur le téléphone)
 - **＋ Nouvelle entrée** : choisis le type — **📋 Tâches du superviseur**, **🌙 Rapport de fin de quart**,
   **🔧 Note de dépannage** — la date, puis écris. **Insérer le modèle** prépare la liste de tâches ou le rapport
   (travaux réalisés, problèmes rencontrés, à suivre).
-- **Chercher** : tape un mot clé (pendant la frappe) ; filtres **Tout / Tâches / Rapports / Notes**.
-- **Appui long sur une entrée** : ✎ Modifier · 📤 Partager · ⧉ Dupliquer pour aujourd'hui · 🗑 Supprimer.
+- **Chercher** : tape un mot clé (pendant la frappe) ; onglets **Tous / Tâches / Rapports / Notes / ⭐ Favoris / 🕘 Historique** ; **⊞ / ☰** grille ou liste.
+- **Appui long sur une entrée** : ✎ Modifier · ⭐ Favori · 📤 Partager · ⧉ Dupliquer pour aujourd'hui · 🗑 Supprimer.
 - Tes anciennes résolutions de la Mémoire y sont devenues des **notes de dépannage**.
 
 ### 💬 Agent IA (si activé)
@@ -90,6 +109,8 @@ L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. 
 
 ### ⚙️ Réglages
 - **Langue** : français ou English (toute l'interface).
+- **Collègues** : la liste proposée dans chaque tâche. **Notifications des WO en retard** : touche pour les activer.
+- **Confidentialité** : ce qui reste sur le téléphone.
 - **Apparence** : thème (Nuit, Clair, Plein soleil, Vision de nuit…), couleur d'accent, police, taille du texte, fond.
 - **Données** : exporter / importer le carnet, **exporter la liste des sources** (CSV pour Excel).
 

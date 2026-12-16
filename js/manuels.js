@@ -7,7 +7,7 @@ import * as recherche from "./recherche.js";
 import * as sens from "./sens.js";
 import { t, locale } from "./i18n.js";
 import { $, echapper, lireLocal, ecrireLocal, toast, menuContextuel, appuiLongSur, motsDe, motifsDe, extraitAutour,
-  historique, brancherHistorique } from "./interface.js";
+  historique } from "./interface.js";
 import { ouvrirManuel, signets, quandFerme } from "./lecteur.js";
 
 // ---------- Écran allumé pendant un import (iOS suspend l'app quand l'écran se verrouille) ----------
@@ -143,6 +143,9 @@ export async function supprimerManuels(noms) {
     recherche.retirerManuel(nom);
     signets.oublier(nom);
   }
+  // Ses notes surlignées partent avec lui.
+  const notes = (await db.listeNotesPages()).filter((n) => noms.includes(n.manuel)).map((n) => n.id);
+  if (notes.length) await db.supprimerNotesPages(notes);
   sens.oublierIndex?.();
   const favoris = new Set(lireFavoris());
   for (const nom of noms) favoris.delete(nom);
@@ -157,21 +160,47 @@ function basculerFavoris(noms, ajouter) {
   ecrireLocal("manuels-favoris", [...favoris]);
 }
 
-// ---------- Liste, sélection, signets ----------
+// ---------- Onglets : Tous · Manuels · Favoris · Signets · Notes surlignées · Historique ----------
+let onglet = "tous";
 let selection = null; // null = mode normal ; sinon les noms cochés
 let visibles = [];    // noms affichés (après filtre), pour « Tout sélectionner »
+const ONGLETS_LISTE = new Set(["tous", "manuels", "favoris"]);
+
+// Grille ou liste (mémorisé sur le téléphone).
+const enGrille = () => lireLocal("manuels-affichage", "liste") === "grille";
+function majBoutonAffichage() {
+  $("#manuels-affichage").textContent = enGrille() ? "☰" : "⊞";
+  $("#manuels-affichage").setAttribute("aria-label", t(enGrille() ? "affichage.liste" : "affichage.grille"));
+}
+$("#manuels-affichage").onclick = () => { ecrireLocal("manuels-affichage", enGrille() ? "liste" : "grille"); rendre(); };
+
+for (const b of document.querySelectorAll("#onglets-manuels [role=tab]")) {
+  b.onclick = () => {
+    onglet = b.dataset.onglet;
+    selection = null;
+    $("#resultats-tous").hidden = true;
+    rendre();
+    if (onglet === "tous" && $("#filtre").value.trim().length >= 3) chercherPartout(true);
+  };
+}
 
 export async function rendre() {
-  rendreSignets();
+  for (const b of document.querySelectorAll("#onglets-manuels [role=tab]")) b.setAttribute("aria-selected", String(b.dataset.onglet === onglet));
+  majBoutonAffichage();
+  const liste = ONGLETS_LISTE.has(onglet);
+  $("#liste-manuels").hidden = !liste;
+  $("#manuels-annexe").hidden = liste;
+  if (!liste) { selection = null; majSelection(); await rendreAnnexe(); return; }
   const manuels = await db.listeManuels();
   const filtre = $("#filtre").value.trim().toLowerCase();
   const favoris = new Set(lireFavoris());
-  const liste = manuels.filter((m) => m.nom.toLowerCase().includes(filtre))
+  const choisis = manuels.filter((m) => m.nom.toLowerCase().includes(filtre) && (onglet !== "favoris" || favoris.has(m.nom)))
     .sort((a, b) => (favoris.has(b.nom) - favoris.has(a.nom)) || a.nom.localeCompare(b.nom, locale()));
-  visibles = liste.map((m) => m.nom);
+  visibles = choisis.map((m) => m.nom);
   const ul = $("#liste-manuels");
   ul.classList.toggle("en-selection", !!selection);
-  ul.replaceChildren(...liste.map((m) => {
+  ul.classList.toggle("grille", enGrille());
+  ul.replaceChildren(...choisis.map((m) => {
     const li = document.createElement("li");
     li.dataset.nom = m.nom;
     const coche = selection?.has(m.nom);
@@ -180,9 +209,10 @@ export async function rendre() {
     bouton.type = "button";
     bouton.className = "nom";
     bouton.innerHTML = (selection ? `<span class="coche${coche ? " cochee" : ""}" aria-hidden="true">${coche ? "✓" : ""}</span>` : "") +
-      `<span class="corps">${favoris.has(m.nom) ? "⭐ " : ""}${echapper(nomLisible(m.nom))}` +
+      (enGrille() ? `<span class="vignette-manuel" aria-hidden="true">${favoris.has(m.nom) ? "⭐" : "📘"}</span>` : "") +
+      `<span class="corps">${!enGrille() && favoris.has(m.nom) ? "⭐ " : ""}${echapper(nomLisible(m.nom))}` +
       `<small>${t("manuels.pages", { nb: m.nbPages })} · ${taille(m.taille || 0)}` +
-      (m.pagesSansTexte ? ` · ${t("manuels.sansTexte", { nb: m.pagesSansTexte })}` : "") + "</small></span>";
+      (m.pagesSansTexte && !enGrille() ? ` · ${t("manuels.sansTexte", { nb: m.pagesSansTexte })}` : "") + "</small></span>";
     if (selection) bouton.setAttribute("aria-pressed", String(!!coche));
     bouton.onclick = () => {
       if (!selection) return ouvrirManuel(m.nom, null);
@@ -192,12 +222,13 @@ export async function rendre() {
     li.append(bouton);
     return li;
   }));
-  if (!liste.length) ul.innerHTML = `<li class="aide">${echapper(t(manuels.length ? "manuels.aucunNom" : "manuels.aucun"))}</li>`;
+  // Pas de texte d'attente sur une page vide ; seulement « aucun résultat » quand on cherche.
+  if (!choisis.length && filtre && onglet !== "tous") ul.innerHTML = `<li class="aide">${echapper(t("manuels.aucunNom"))}</li>`;
   majSelection();
-  if (navigator.storage?.estimate) {
+  if (navigator.storage?.estimate && manuels.length) {
     const { usage } = await navigator.storage.estimate();
     $("#stockage").textContent = t("manuels.stockageSimple", { nb: manuels.length, taille: taille(usage || 0) });
-  }
+  } else $("#stockage").textContent = "";
 }
 
 function majSelection() {
@@ -292,31 +323,85 @@ export async function exporterSources() {
   else { const a = document.createElement("a"); a.href = URL.createObjectURL(fichier); a.download = fichier.name; a.click(); }
 }
 
-// ---------- ⭐ Tous tes signets (pages marquées dans le lecteur) ----------
-function rendreSignets() {
-  const zone = $("#signets-tous");
-  const entrees = Object.entries(signets.tous());
-  zone.hidden = !entrees.length;
-  if (!entrees.length) return;
-  const titre = document.createElement("p");
-  titre.className = "titre-sommaire";
-  titre.textContent = t("lecteur.tesSignets");
-  zone.replaceChildren(titre, ...entrees.flatMap(([nom, pages]) => pages.map((p) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.innerHTML = `<span>${echapper(nomLisible(nom))}</span><small>p. ${p}</small>`;
-    b.onclick = () => ouvrirManuel(nom, p);
-    return b;
-  })));
+// ---------- Onglets Signets · Notes surlignées · Historique ----------
+/** Une ligne d'annexe : titre, détail, extrait facultatif ; data-* pour l'appui long. */
+function ligneAnnexe({ titre, detail, extrait, note, donnees, ouvrir }) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "fiche ligne-annexe";
+  Object.assign(b.dataset, donnees);
+  b.innerHTML = `<span class="entete"><b>${echapper(titre)}</b><small>${echapper(detail)}</small></span>` +
+    (extrait ? `<span class="surligne">${echapper(extrait)}</span>` : "") + (note ? `<span>${echapper(note)}</span>` : "");
+  b.onclick = ouvrir;
+  return b;
 }
-quandFerme(rendreSignets);
+async function rendreAnnexe() {
+  const zone = $("#manuels-annexe");
+  zone.classList.toggle("grille", enGrille());
+  const motifs = motifsDe(motsDe($("#filtre").value.trim()));
+  const garde = (texte) => motifs.every((re) => re.test(texte));
+  let lignes = [];
+  if (onglet === "signets") {
+    lignes = Object.entries(signets.tous()).flatMap(([nom, pages]) => pages.map((p) => ({ nom, p })))
+      .filter(({ nom }) => garde(nomLisible(nom)))
+      .map(({ nom, p }) => ligneAnnexe({ titre: nomLisible(nom), detail: `p. ${p}`, donnees: { nom, page: p }, ouvrir: () => ouvrirManuel(nom, p) }));
+  } else if (onglet === "notes") {
+    lignes = (await db.listeNotesPages()).filter((n) => garde(`${nomLisible(n.manuel)} ${n.extrait || ""} ${n.texte || ""}`))
+      .map((n) => ligneAnnexe({ titre: nomLisible(n.manuel), detail: `p. ${n.page}`, extrait: n.extrait, note: n.texte,
+        donnees: { note: n.id }, ouvrir: () => ouvrirManuel(n.manuel, n.page) }));
+  } else if (onglet === "historique") {
+    lignes = historique.liste().filter((h) => h.ou !== "carnet" && garde(h.q)).map((h) => ligneAnnexe({
+      titre: h.q, detail: new Date(h.quand).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+      note: h.ou && h.ou !== "*" ? nomLisible(h.ou) : "", donnees: { q: h.q, ou: h.ou || "*" },
+      ouvrir: () => { $("#filtre").value = h.q; onglet = "tous"; rendre(); chercherPartout(); },
+    }));
+  }
+  zone.replaceChildren(...lignes);
+  if (!lignes.length && motifs.length) zone.innerHTML = `<p class="aide">${echapper(t("recherche.aucune"))}</p>`;
+}
+// Appui long dans les annexes : retirer le signet · modifier / supprimer la note · oublier la recherche.
+appuiLongSur($("#manuels-annexe"), ".ligne-annexe", async (el, x, y) => {
+  const d = el.dataset;
+  if (d.page) {
+    menuContextuel([
+      ["📖", t("commun.ouvrir"), () => ouvrirManuel(d.nom, Number(d.page))],
+      ["🗑", t("lecteur.signetRetirer"), () => { signets.basculer(d.nom, Number(d.page)); rendre(); }, true],
+    ], x, y);
+  } else if (d.note) {
+    const n = (await db.listeNotesPages()).find((z) => z.id === Number(d.note));
+    if (!n) return;
+    const actions = [
+      ["📖", t("commun.ouvrir"), () => ouvrirManuel(n.manuel, n.page)],
+      ["✎", t("appui.modifier"), async () => {
+        const texte = prompt(t("notes.texte"), n.texte || "");
+        if (texte == null) return;
+        await db.sauverNotePage({ ...n, texte: texte.trim() });
+        rendre();
+      }],
+    ];
+    if (navigator.share) actions.push(["📤", t("commun.partager"), () => navigator.share({ text: `${nomLisible(n.manuel)} — p. ${n.page}\n${n.extrait ? `« ${n.extrait} »\n` : ""}${n.texte || ""}` }).catch(() => {})]);
+    actions.push(["🗑", t("commun.supprimer"), async () => {
+      if (!confirm(t("notes.supprimerConfirm"))) return;
+      await db.supprimerNotesPages([n.id]);
+      rendre();
+    }, true]);
+    menuContextuel(actions, x, y);
+  } else if (d.q) {
+    menuContextuel([
+      ["🔎", t("recherche.relancer"), () => el.click()],
+      ["🗑", t("recherche.oublier"), () => { historique.retirer(d.q, d.ou); rendre(); }, true],
+      ["🧹", t("recherche.effacerHistorique"), () => { if (confirm(t("recherche.effacerConfirm"))) { historique.effacer(); rendre(); } }, true],
+    ], x, y);
+  }
+});
+quandFerme(() => { if (!ONGLETS_LISTE.has(onglet)) rendre(); });
 
-// ---------- 🔎 Un seul champ : nom de manuel (liste) ET mot clé (contenu de tous les manuels) ----------
+// ---------- 🔎 Un seul champ : nom de manuel (liste) ET mot clé (contenu de tous les manuels, onglet Tous) ----------
 let jeton = 0, pause = null;
 async function chercherPartout(auto = false) {
   const saisie = $("#filtre").value.trim();
   const zone = $("#resultats-tous");
-  if (!saisie) { zone.hidden = true; return; }
+  if (!saisie || onglet !== "tous") { zone.hidden = true; return; }
   if (!auto) historique.ajouter(saisie, "*");
   const mots = motsDe(saisie), motifs = motifsDe(mots);
   const monJeton = ++jeton; // une nouvelle recherche remplace la précédente
@@ -356,13 +441,12 @@ async function chercherPartout(auto = false) {
   }));
 }
 $("#filtre").addEventListener("input", () => {
-  rendre(); // les noms se filtrent tout de suite
+  rendre(); // les noms (ou signets, notes, historique) se filtrent tout de suite
   clearTimeout(pause);
   const v = $("#filtre").value.trim();
   if (!v) { $("#resultats-tous").hidden = true; return; }
-  if (v.length >= 3) pause = setTimeout(() => chercherPartout(true), 700); // le contenu, après une petite pause
+  if (v.length >= 3 && onglet === "tous") pause = setTimeout(() => chercherPartout(true), 700); // le contenu, après une petite pause
 });
 $("#filtre").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(pause); chercherPartout(); } });
-brancherHistorique($("#filtre"), $("#historique-tous"), () => { rendre(); chercherPartout(); }, (h) => h.ou === "*");
 
 window.addEventListener("langue", () => rendre());

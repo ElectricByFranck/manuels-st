@@ -43,8 +43,10 @@
     </div>
 
     <div class="onglet" data-onglet="taches" role="tabpanel">
-      <button id="taches-ajouter" type="button" class="pleine" data-i18n="taches.ajouter">＋ Nouvelle tâche</button>
-      <input id="taches-recherche" type="search" data-i18n-placeholder="taches.recherche" placeholder="🔎 Chercher une tâche ou un WO" data-i18n-aria-label="taches.recherche" aria-label="Chercher une tâche ou un WO" enterkeyhint="search" autocomplete="off">
+      <div class="barre-outils">
+        <input id="taches-recherche" type="search" data-i18n-placeholder="taches.recherche" placeholder="🔎 Chercher une tâche ou un WO" data-i18n-aria-label="taches.recherche" aria-label="Chercher une tâche ou un WO" enterkeyhint="search" autocomplete="off">
+        <button id="taches-ajouter" type="button" class="icone" data-i18n-aria-label="taches.nouvelle" aria-label="Nouvelle tâche">＋</button>
+      </div>
       <div id="taches-filtres" class="filtres defile-x" role="group" data-i18n-aria-label="carnet.filtrer" aria-label="Filtrer"></div>
       <div id="taches-liste" aria-live="polite"></div>
     </div>
@@ -100,16 +102,24 @@
 
   <!-- 📚 Manuels -->
   <section id="vue-manuels" class="vue" hidden>
-    <button id="manuels-ajouter" type="button" class="pleine" data-i18n="manuels.ajouter">＋ Ajouter des manuels</button>
+    <div class="barre-outils">
+      <input id="filtre" type="search" data-i18n-placeholder="manuels.recherche" placeholder="🔎 Mot clé ou nom de manuel" data-i18n-aria-label="manuels.recherche" aria-label="Mot clé ou nom de manuel" enterkeyhint="search" autocomplete="off">
+      <button id="manuels-affichage" type="button" class="icone" data-i18n-aria-label="affichage.basculer" aria-label="Grille ou liste">⊞</button>
+      <button id="manuels-ajouter" type="button" class="icone" data-i18n-aria-label="manuels.ajouter" aria-label="Ajouter des manuels">＋</button>
+    </div>
+    <div class="onglets onglets-defile" role="tablist" id="onglets-manuels">
+      <button type="button" role="tab" data-onglet="tous" aria-selected="true" data-i18n="onglet.tous">Tous</button>
+      <button type="button" role="tab" data-onglet="manuels" aria-selected="false" data-i18n="onglet.manuels">📚 Manuels</button>
+      <button type="button" role="tab" data-onglet="favoris" aria-selected="false" data-i18n="onglet.favoris">⭐ Favoris</button>
+      <button type="button" role="tab" data-onglet="signets" aria-selected="false" data-i18n="onglet.signets">🔖 Signets</button>
+      <button type="button" role="tab" data-onglet="notes" aria-selected="false" data-i18n="onglet.notes">🖍 Notes</button>
+      <button type="button" role="tab" data-onglet="historique" aria-selected="false" data-i18n="onglet.historique">🕘 Historique</button>
+    </div>
     <div id="import-etat" hidden>
       <progress id="import-barre" max="1" value="0"></progress>
       <p id="import-texte" class="aide" role="status"></p>
     </div>
-    <!-- Un seul champ : en tapant, filtre les noms et cherche le mot DANS tous les manuels -->
-    <input id="filtre" type="search" data-i18n-placeholder="manuels.recherche" placeholder="🔎 Mot clé ou nom de manuel" data-i18n-aria-label="manuels.recherche" aria-label="Mot clé ou nom de manuel" enterkeyhint="search" autocomplete="off">
-    <div id="historique-tous" class="historique" hidden></div>
     <div id="resultats-tous" aria-live="polite" hidden></div>
-    <div id="signets-tous" hidden></div>
     <!-- Mode sélection (appui long sur un manuel › Sélectionner) -->
     <div id="outils-manuels" class="barre-selection" hidden>
       <div class="ligne-selection">
@@ -124,19 +134,24 @@
       </div>
     </div>
     <ul id="liste-manuels"></ul>
+    <div id="manuels-annexe" class="liste-annexe"></div>
     <p class="aide" id="stockage"></p>
   </section>
 
   <!-- 📓 Carnet personnel (reste sur le téléphone) -->
   <section id="vue-carnet" class="vue" hidden>
-    <button id="carnet-ajouter" type="button" class="pleine" data-i18n="carnet.ajouter">＋ Nouvelle entrée</button>
-    <input id="carnet-recherche" type="search" data-i18n-placeholder="carnet.recherche" placeholder="🔎 Chercher dans le carnet" data-i18n-aria-label="carnet.recherche" aria-label="Chercher dans le carnet" enterkeyhint="search" autocomplete="off">
-    <div id="carnet-historique" class="historique" hidden></div>
-    <div id="carnet-filtres" class="filtres" role="group" data-i18n-aria-label="carnet.filtrer" aria-label="Filtrer">
-      <button type="button" data-type="tout" aria-pressed="true" data-i18n="carnet.tout">Tout</button>
-      <button type="button" data-type="taches" aria-pressed="false" data-i18n="carnet.filtre.taches">📋 Tâches</button>
-      <button type="button" data-type="rapport" aria-pressed="false" data-i18n="carnet.filtre.rapport">🌙 Rapports</button>
-      <button type="button" data-type="note" aria-pressed="false" data-i18n="carnet.filtre.note">🔧 Notes</button>
+    <div class="barre-outils">
+      <input id="carnet-recherche" type="search" data-i18n-placeholder="carnet.recherche" placeholder="🔎 Chercher dans le carnet" data-i18n-aria-label="carnet.recherche" aria-label="Chercher dans le carnet" enterkeyhint="search" autocomplete="off">
+      <button id="carnet-affichage" type="button" class="icone" data-i18n-aria-label="affichage.basculer" aria-label="Grille ou liste">⊞</button>
+      <button id="carnet-ajouter" type="button" class="icone" data-i18n-aria-label="carnet.ajouter" aria-label="Nouvelle entrée">＋</button>
+    </div>
+    <div class="onglets onglets-defile" role="tablist" id="onglets-carnet">
+      <button type="button" role="tab" data-onglet="tout" aria-selected="true" data-i18n="onglet.tous">Tous</button>
+      <button type="button" role="tab" data-onglet="taches" aria-selected="false" data-i18n="carnet.filtre.taches">📋 Tâches</button>
+      <button type="button" role="tab" data-onglet="rapport" aria-selected="false" data-i18n="carnet.filtre.rapport">🌙 Rapports</button>
+      <button type="button" role="tab" data-onglet="note" aria-selected="false" data-i18n="carnet.filtre.note">🔧 Notes</button>
+      <button type="button" role="tab" data-onglet="favoris" aria-selected="false" data-i18n="onglet.favoris">⭐ Favoris</button>
+      <button type="button" role="tab" data-onglet="historique" aria-selected="false" data-i18n="onglet.historique">🕘 Historique</button>
     </div>
     <div id="carnet-liste" aria-live="polite"></div>
   </section>
@@ -459,6 +474,7 @@
       <span id="v-titre"></span>
       <button id="v-sommaire-btn" type="button" class="secondaire icone" data-i18n-aria-label="lecteur.sommaire" aria-label="Sommaire et signets">☰</button>
       <button id="v-signet" type="button" class="secondaire icone" data-i18n-aria-label="lecteur.signetAjouter" aria-label="Ajouter un signet" aria-pressed="false">☆</button>
+      <button id="v-note" type="button" class="secondaire icone" data-i18n-aria-label="notes.ajouter" aria-label="Note sur cette page">🖍</button>
       <button id="v-chercher" type="button" class="secondaire icone" data-i18n-aria-label="lecteur.chercher" aria-label="Rechercher dans ce manuel">🔍</button>
     </div>
     <div id="v-recherche" class="barre" hidden>
@@ -470,6 +486,13 @@
     <div id="v-historique" class="historique" hidden></div>
     <div id="v-resultats" hidden></div>
     <div id="v-sommaire" hidden></div>
+    <div id="v-panneau-note" class="reglages-carte" hidden>
+      <label><span data-i18n="notes.passage">Passage surligné (copie-le depuis la page)</span><textarea id="v-note-extrait" rows="2"></textarea></label>
+      <label><span data-i18n="notes.texte">Ma note</span><textarea id="v-note-texte" rows="3"></textarea></label>
+      <div id="v-notes-page"></div>
+      <div class="deux"><button id="v-note-annuler" type="button" class="secondaire" data-i18n="commun.fermer">Fermer</button>
+        <button id="v-note-valider" type="button" data-i18n="commun.enregistrer">Enregistrer</button></div>
+    </div>
     <div id="v-zone"><canvas id="v-canvas"></canvas></div>
     <div class="barre bas">
       <button id="v-prec" type="button" class="secondaire" data-i18n-aria-label="lecteur.pagePrecedente" aria-label="Page précédente">◀</button>

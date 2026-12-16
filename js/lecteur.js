@@ -64,6 +64,8 @@ async function dessiner() {
   $("#v-num").textContent = `p. ${vue.page} / ${vue.doc.numPages}`;
   lecture.retenir(vue.nom, vue.page);
   majSignet();
+  majNote();
+  $("#v-panneau-note").hidden = true;
   await dessinerPage(vue.doc, vue.page, $("#v-canvas"), ($("#v-zone").clientWidth - 16) * vue.zoom, recherche.mots);
   $("#v-zone").scrollTo(0, 0);
 }
@@ -76,6 +78,7 @@ function allerPage(n) {
 
 function fermer() {
   $("#visionneuse").hidden = true;
+  $("#v-panneau-note").hidden = true;
   fermerRecherche();
   $("#v-sommaire").hidden = true;
   surFermeture();
@@ -138,6 +141,42 @@ $("#v-signet").onclick = () => {
   signets.basculer(vue.nom, vue.page);
   majSignet();
   if (!$("#v-sommaire").hidden) remplirSommaire();
+};
+
+// ---------- 🖍 Notes surlignées : un passage de la page + ma note (onglet « Notes » des Manuels) ----------
+async function notesDeLaPage() {
+  return (await db.listeNotesPages()).filter((n) => n.manuel === vue.nom && n.page === vue.page);
+}
+async function majNote() {
+  const n = (await notesDeLaPage()).length;
+  $("#v-note").classList.toggle("actif", n > 0);
+  $("#v-note").setAttribute("aria-label", n ? t("notes.nPage", { n: String(n) }) : t("notes.ajouter"));
+}
+async function ouvrirNote() {
+  if (!vue.doc) return;
+  $("#v-sommaire").hidden = true;
+  const panneau = $("#v-panneau-note");
+  panneau.hidden = false;
+  // Texte sélectionné sur la page (s'il y en a) : proposé comme passage surligné.
+  $("#v-note-extrait").value = String(getSelection?.() || "").trim().slice(0, 600);
+  $("#v-note-texte").value = "";
+  const notes = await notesDeLaPage();
+  $("#v-notes-page").replaceChildren(...notes.map((n) => {
+    const p = document.createElement("p");
+    p.className = "note-existante";
+    p.innerHTML = (n.extrait ? `<span class="surligne">${echapper(n.extrait)}</span>` : "") + (n.texte ? `<span>${echapper(n.texte)}</span>` : "");
+    return p;
+  }));
+  $("#v-note-texte").focus();
+}
+$("#v-note").onclick = () => { if ($("#v-panneau-note").hidden) ouvrirNote(); else $("#v-panneau-note").hidden = true; };
+$("#v-note-annuler").onclick = () => { $("#v-panneau-note").hidden = true; };
+$("#v-note-valider").onclick = async () => {
+  const extrait = $("#v-note-extrait").value.trim(), texte = $("#v-note-texte").value.trim();
+  if (!extrait && !texte) { $("#v-note-texte").focus(); return; }
+  await db.sauverNotePage({ manuel: vue.nom, page: vue.page, extrait, texte, cree: Date.now() });
+  $("#v-panneau-note").hidden = true;
+  majNote();
 };
 
 // ---------- ☰ Sommaire : signets de ce manuel + table des matières du PDF ----------

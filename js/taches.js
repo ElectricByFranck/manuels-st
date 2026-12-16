@@ -69,7 +69,7 @@ export async function rendre() {
   for (const b of document.querySelectorAll("#taches-filtres button")) b.setAttribute("aria-pressed", String(b.dataset.categorie === filtreCategorie));
   const zone = $("#taches-liste");
   if (!visibles.length) {
-    zone.innerHTML = `<p class="aide">${echapper(t(toutes.length ? "taches.aucunResultat" : "taches.vide"))}</p>`;
+    zone.innerHTML = saisie ? `<p class="aide">${echapper(t("taches.aucunResultat"))}</p>` : ""; // pas de texte d'attente sur une page vide
     return;
   }
   // Trois groupes : assignées ce quart · WO reçus ce quart · WO pertinents d'autres quarts.

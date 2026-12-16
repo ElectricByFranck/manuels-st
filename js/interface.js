@@ -137,6 +137,7 @@ export const historique = {
     l.unshift({ q, ou, quand: Date.now() });
     ecrireLocal("historique-recherches", l.slice(0, 15));
   },
+  retirer: (q, ou) => ecrireLocal("historique-recherches", historique.liste().filter((h) => !(h.q === q && (h.ou || "*") === ou))),
   effacer: () => localStorage.removeItem("historique-recherches"),
 };
 
@@ -194,5 +195,8 @@ export function brancherEffacer(champ, apres = () => {}) {
     champ.focus();
   };
   champ.addEventListener("input", maj);
+  // Valeur posée par le code (historique, relance…) : le ✕ suit aussi.
+  const valeur = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  Object.defineProperty(champ, "value", { configurable: true, get() { return valeur.get.call(this); }, set(v) { valeur.set.call(this, v); maj(); } });
   maj();
 }
