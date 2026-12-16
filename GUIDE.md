@@ -6,11 +6,13 @@
 
 L'app sert à **gérer ton quart** (tâches, Work Orders, checklist, rapport), à **retrouver vite la bonne page de tes
 manuels**, et à garder tes **quarts passés** dans le Carnet.
-Elle fonctionne **entièrement hors ligne** ; rien ne quitte le téléphone.
+Elle fonctionne **entièrement hors ligne** ; rien ne quitte le téléphone (sauf si tu actives l'agent IA, voir ci-dessous).
 
-- **Sur le téléphone** : tes quarts, tâches, photos, manuels PDF et leur texte, ton carnet, signets, favoris et réglages.
+- **Sur le téléphone** : tes quarts, tâches, photos, manuels PDF et leur texte, ton carnet, **My Place** (chiffré),
+  signets, favoris et réglages.
 - **Agent IA (optionnel, désactivé par défaut)** : si tu l'actives, ta question et les quelques pages de manuels trouvées
-  partent vers **ton** service d'IA (avec ta clé). **Ton carnet, tes quarts, tâches et photos ne sont jamais envoyés.**
+  partent vers **ton** service d'IA (avec ta clé). **Ton carnet, tes quarts, tâches, photos et My Place ne sont jamais
+  envoyés.**
 - **Verrou intégré** : l'app ne peut se connecter à rien d'autre que ces services (Content Security Policy).
 
 ---
@@ -69,6 +71,7 @@ L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. 
 - Une fenêtre (lecteur, tâche, entrée du carnet…) se ferme en glissant vers la droite, sauf si tu y as modifié quelque chose.
 - **Appui long** sur un élément (tâche, photo, manuel, quart passé, message…) : ses actions.
 - **＋** ajoute partout (tâche, note, WO, référence, photo, collègue…) ; **✕** retire un élément d'une liste.
+- **Annuler** (dans chaque fenêtre ou formulaire qui enregistre quelque chose) : abandonne sans rien enregistrer.
 
 ### 📋 Quart (écran d'accueil)
 Un quart se déroule en trois temps : **▶ Commencer → la page du quart → 🏁 Terminer**.
@@ -96,7 +99,7 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
   son, mais le WO reste en retard jusqu'à sa **fermeture**. Une prolongation ou un nouveau n° relance la surveillance.
   ⚠ iOS ne laisse pas une app web sonner **quand elle est fermée** : appui long sur la tâche › **📅 Rappel dans le Calendrier**.
 - **Appui long sur une tâche** : ✎ Modifier · ✅ Fermer le WO / Terminer · ▶ Commencer · ↺ Rouvrir · 📅 Calendrier ·
-  📤 Partager · 🗑 Supprimer. **Appui long sur une photo** : description, (remplacer,) supprimer.
+  📤 Partager · 🗑 Supprimer. **Appui long sur une photo d'une tâche** : description, remplacer, supprimer.
 - **🏁 Terminer le quart** (en bas de la page) :
   1. s'il reste des **tâches en attente**, elles sont listées en rouge (et l'app te le redemande avant de terminer) ;
   2. tu **coches la checklist** ;
@@ -132,8 +135,8 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 ### 📓 Carnet : ce que tu gardes (reste sur le téléphone)
 **Quart = ta journée en cours. Carnet = ce que tu gardes pour plus tard.**
 - **🗂 Quarts passés** (onglet ouvert par défaut) : chaque fois que tu termines un quart, il est rangé
-  ici avec son rapport (ou, sans rapport, le résumé de ses tâches, observations et note). Touche-le pour le relire (avec ses photos) ;
-  **📤 Partager** pour le renvoyer. Appui long : 📖 Ouvrir · ⭐ Favori · 📤 Partager.
+  ici avec son rapport (ou, sans rapport, le résumé de ses tâches, notes spéciales, checklist et note). Touche-le pour
+  le relire (avec les photos de ses tâches) ; **📤 Partager** pour le renvoyer. Appui long : 📖 Ouvrir · ⭐ Favori · 📤 Partager.
 - **🔧 Notes** (seulement si l'**agent IA** est activé) : les réponses de l'agent IA que tu sauvegardes (💾 sur une
   réponse). Sans IA, le Carnet montre seulement les quarts passés. On n'ajoute pas de note à la main.
   Appui long : ✎ Modifier · ⭐ Favori · 📤 Partager · 🗑 Supprimer.
@@ -147,8 +150,10 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 - **D'abord, dans Réglages › 🔒 My Place** : crée ton **mot de passe maître** (12 caractères ou plus ; une phrase facile
   à retenir est idéale), puis **choisis toi-même deux questions de sécurité** dans la liste (14 questions ; aucune n'est
   choisie d'avance) et réponds-y. **👁** à côté d'un mot de passe ou d'une réponse : voir ou masquer ce que tu tapes
-  (les réponses sont visibles par défaut, les mots de passe masqués).
-- **Ouvrir** : menu ☰ › **My Place** › mot de passe maître. Il se **verrouille tout seul** quand tu le quittes, quand l'app
+  (les réponses sont visibles par défaut, les mots de passe masqués). **Annuler** : rien n'est créé.
+  Les réponses sont reconnues sans tenir compte des accents, des majuscules, des espaces ni de la ponctuation
+  (« L’Assomption. » = « l assomption ») ; iOS ne les corrige pas pendant que tu tapes.
+- **Ouvrir** : menu ☰ › **My Place** › mot de passe maître (**Annuler** : retour au quart). Il se **verrouille tout seul** quand tu le quittes, quand l'app
   passe en arrière-plan, et après le délai choisi sans toucher l'écran (Réglages › My Place › Verrouillage automatique).
 - **📋 Procédures** : **＋** › nom, description, puis les **étapes** : pour chaque étape, ce qu'il faut faire, une **note**
   (précautions, valeurs, outils) et des **photos** (**＋**). ⬆ ⬇ pour réordonner, ✕ pour retirer une étape ; appui long
@@ -172,11 +177,13 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 
 ### ⚙️ Réglages
 - **Langue** : français ou English (toute l'interface).
-- **🔒 My Place** : mot de passe maître, questions de sécurité, verrouillage automatique, mot de passe oublié, tout effacer.
+- **🔒 My Place** : créer ou changer le mot de passe maître, questions de sécurité, verrouillage automatique (1 à 30 min),
+  🆘 mot de passe oublié (avec tes réponses), tout effacer.
+- **🤖 Agent IA** : activer l'agent, ta clé (Enregistrer / Annuler), le modèle, la recherche par le sens et son index.
 - **⏱ Priorités des WO** : délais réponse/rectification (toucher = modifier, ＋ = ajouter, appui long = supprimer).
 - **☑ Checklist du quart** : les éléments proposés dans chaque quart, présentés comme les collègues (appui long =
   modifier, déplacer ou supprimer ; ＋ = ajouter).
-- **👥 Collègues** : la liste proposée dans les tâches et dans « Personnes impliquées » (toucher = renommer, appui long =
+- **👥 Collègues** : la liste proposée dans les tâches et dans « Personnes impliquées » (appui long = renommer ou
   supprimer, ＋ = ajouter).
 - **🔔 Notifications des WO en retard** : touche pour les activer.
 - **Confidentialité** : ce qui reste sur le téléphone.
@@ -200,5 +207,6 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
   📥 Restaurer une sauvegarde**. Les clés de l'agent IA ne sont jamais dans la sauvegarde ; les **manuels** non plus
   (garde tes PDF et réimporte-les).
 - **Mises à jour** : l'app se met à jour à la prochaine ouverture avec du réseau (ouvre-la deux fois), sans toucher à tes données.
-- **Ne mets jamais dans le dépôt GitHub** un manuel, une sauvegarde du carnet ou une clé : seuls les fichiers de l'app.
+- **Ne mets jamais dans le dépôt GitHub** (il est public) un manuel, une sauvegarde de l'app ou une clé : seuls les
+  fichiers de l'app y vont.
 - Vérifie toujours la page du manuel avant d'appliquer une valeur technique.
