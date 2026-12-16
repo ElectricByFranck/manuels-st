@@ -67,8 +67,12 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
     **type** (préventive, corrective, inspection, projet, dépannage, autre — choisi dans la tâche), statut, collègues,
     références, **photos**, notes. **Provenance** (assignée par le superviseur / reçue / suivie d'un quart précédent) :
     une fois choisie, le **nom** est obligatoire (superviseur, qui l'a envoyée, technicien du quart précédent).
-    **🧾 Work Order associé** : coche la case pour le n° de WO et son **échéance** (date et heure), une prolongation,
-    l'échéance révisée, des commentaires. Seules les tâches avec un WO ont une échéance et une alarme de retard.
+    **🧾 Work Order associé** : coche la case pour le n° de WO, sa **priorité** et son **échéance** (date et heure), une
+    prolongation, l'échéance révisée, des commentaires. Seules les tâches avec un WO ont une échéance et une alarme de retard.
+    **Priorité** : si tu ne saisis pas d'échéance, elle est calculée (date et heure de la tâche + délai de rectification) et
+    l'app affiche aussi l'heure limite de réponse. Une échéance saisie à la main n'est jamais remplacée.
+    Par défaut : **P0** réponse immédiate / rectification 30 min ; **P1** réponse 2 h / rectification 8 h.
+    **Réglages › ⏱ Priorités des WO** : toucher = modifier (code, réponse, rectification) ; ＋ pour ajouter ; appui long = supprimer.
   - **📝 Notes spéciales du quart** (type au choix : note, complication, sécurité, retard, à l'attention du
     prochain quart…).
   - **📷 Photos du quart** : appareil photo ou photothèque (en plus des photos dans chaque tâche).

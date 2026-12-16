@@ -7,6 +7,7 @@ import { t, locale } from "./i18n.js";
 import { $, echapper, toast, lireLocal, ecrireLocal, menuContextuel, appuiLongSur } from "./interface.js";
 import { ouvrirManuel } from "./lecteur.js";
 import { quartOuvert } from "./quart.js";
+import * as priorites from "./priorites.js";
 
 // ---------- Catégories (icône seule sur les cartes ; noms listés en haut) ----------
 // Il n'y a pas de « type WO » : n'importe quelle tâche peut avoir un Work Order associé (case dans le formulaire).
@@ -33,6 +34,11 @@ const depuisChamp = (v) => (v ? new Date(v).getTime() : null);
 export const quand = (ms) => new Date(ms).toLocaleString(locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 // ---------- Work Orders : échéance en vigueur et retards ----------
+/** « P1 » (avec un espace devant) si le WO a une priorité. */
+export const prioriteCourte = (tache) => {
+  const p = tache.wo?.priorite && priorites.trouver(tache.wo.priorite);
+  return p ? ` · P${p.code}` : "";
+};
 /** La tâche a un Work Order associé. */
 export const estWo = (tache) => !!tache.wo?.numero;
 /** En attente : pas terminée (une tâche avec WO n'est finie que quand le WO est FERMÉ). */
@@ -99,7 +105,7 @@ function carte(tache, maintenant) {
   b.setAttribute("aria-label", `${t(`categorie.${categorieDe(tache)}`)} : ${tache.titre}`);
   b.innerHTML = `<span class="icone-categorie" aria-hidden="true">${CATEGORIES[categorieDe(tache)]}</span>` +
     `<span class="corps"><span class="entete"><b>${echapper(tache.titre)}</b><span class="statut statut-${tache.statut}">${echapper(t(`statut.${tache.statut}`))}</span></span>` +
-    `<small>${tache.origineNom ? `👤 ${echapper(tache.origineNom)} · ` : ""}${no ? `🧾 WO ${echapper(no)} · ` : ""}${fin ? `${enRetard(tache, maintenant) ? "⚠ " : "⏰ "}${echapper(quand(fin))}` : echapper(quand(tache.date))}` +
+    `<small>${tache.origineNom ? `👤 ${echapper(tache.origineNom)} · ` : ""}${no ? `🧾 WO ${echapper(no)}${prioriteCourte(tache)} · ` : ""}${fin ? `${enRetard(tache, maintenant) ? "⚠ " : "⏰ "}${echapper(quand(fin))}` : echapper(quand(tache.date))}` +
     `${tache.collegues?.length ? ` · 👥 ${tache.collegues.length}` : ""}${tache.nbPhotos ? ` · 📷 ${tache.nbPhotos}` : ""}</small></span>`;
   b.onclick = () => ouvrirFormulaire(tache.id);
   return b;
@@ -122,7 +128,10 @@ async function ouvrirFormulaire(id = null, categorie = null) {
   const wo = tache.wo || {};
   f.elements.woAssocie.checked = estWo(tache) || !!wo.associe;
   f.elements.woNumero.value = wo.numero || "";
+  remplirPriorites(wo.priorite || "");
   f.elements.woEcheance.value = versChamp(wo.echeance);
+  f.elements.woEcheance.dataset.auto = wo.echeanceAuto ? "1" : "";
+  majDelais();
   f.elements.woProlongation.checked = !!wo.prolongation;
   f.elements.woDateDemande.value = versChamp(wo.dateDemande);
   f.elements.woNouveauNumero.value = wo.nouveauNumero || "";
@@ -170,6 +179,38 @@ $("#form-tache").elements.woAssocie.onchange = (e) => {
   majBlocWo();
   if (e.target.checked) $("#form-tache").elements.woNumero.focus();
 };
+// ---------- Priorité du WO : échéance calculée si rien n'est saisi ----------
+function remplirPriorites(choisie) {
+  const sel = $("#form-tache").elements.woPriorite;
+  const l = priorites.liste();
+  sel.replaceChildren(Object.assign(document.createElement("option"), { value: "", textContent: t("wo.sansPriorite") }),
+    ...l.map((p) => Object.assign(document.createElement("option"), { value: p.id, textContent: priorites.libelle(p) })));
+  // Une priorité supprimée depuis reste lisible sur l'ancien WO.
+  if (choisie && !l.some((p) => p.id === choisie)) sel.append(Object.assign(document.createElement("option"), { value: choisie, textContent: choisie }));
+  sel.value = choisie;
+}
+const baseWo = () => depuisChamp($("#form-tache").elements.date.value) || Date.now();
+function reponseAvant() {
+  const p = priorites.trouver($("#form-tache").elements.woPriorite.value);
+  return p ? baseWo() + p.reponse * 60000 : null;
+}
+/** Échéance vide (ou calculée) : date de la tâche + rectification. Une échéance saisie à la main n'est jamais remplacée. */
+function majDelais() {
+  const f = $("#form-tache");
+  const p = priorites.trouver(f.elements.woPriorite.value);
+  const champ = f.elements.woEcheance;
+  if (p && (!champ.value || champ.dataset.auto === "1")) {
+    champ.value = versChamp(baseWo() + p.rectification * 60000);
+    champ.dataset.auto = "1";
+  } else if (!p && champ.dataset.auto === "1") { champ.value = ""; champ.dataset.auto = ""; }
+  $("#wo-delais").hidden = !p;
+  if (p) $("#wo-delais").textContent = t("wo.delais", { reponse: quand(baseWo() + p.reponse * 60000), rectification: quand(baseWo() + p.rectification * 60000) })
+    + (champ.dataset.auto === "1" ? ` ${t("wo.echeanceCalculee")}` : "");
+}
+$("#form-tache").elements.woPriorite.onchange = majDelais;
+$("#form-tache").elements.date.addEventListener("change", majDelais);
+$("#form-tache").elements.woEcheance.addEventListener("input", (e) => { e.target.dataset.auto = ""; majDelais(); });
+
 $("#form-tache").elements.woProlongation.onchange = (e) => {
   const f = $("#form-tache");
   if (e.target.checked && !f.elements.woDateDemande.value) f.elements.woDateDemande.value = versChamp(Date.now());
@@ -186,6 +227,9 @@ function lireFormulaire() {
   tache.wo = {
     numero: f.elements.woNumero.value.trim(),
     echeance: depuisChamp(f.elements.woEcheance.value),
+    echeanceAuto: f.elements.woEcheance.dataset.auto === "1" && !!f.elements.woEcheance.value,
+    priorite: f.elements.woPriorite.value || null,
+    reponseAvant: reponseAvant(),
     prolongation: f.elements.woProlongation.checked,
     dateDemande: f.elements.woProlongation.checked ? depuisChamp(f.elements.woDateDemande.value) : null,
     nouveauNumero: f.elements.woNouveauNumero.value.trim(),

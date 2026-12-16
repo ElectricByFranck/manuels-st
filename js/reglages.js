@@ -7,6 +7,7 @@ import { $, echapper, toast } from "./interface.js";
 import * as carnet from "./carnet.js";
 import { exporterSources } from "./manuels.js";
 import { collegues } from "./taches.js";
+import * as priorites from "./priorites.js";
 import { autoriserNotifications } from "./alarmes.js";
 import { menuContextuel, appuiLongSur } from "./interface.js";
 
@@ -23,6 +24,7 @@ export function ouvrirPage(nom) {
   if (nom === "accueil") majValeurs();
   if (nom === "agent") majAgent();
   if (nom === "collegues") rendreCollegues();
+  if (nom === "priorites") rendrePriorites();
   const titre = document.querySelector(`.reglages-page[data-page="${nom}"] h2`);
   if (titre && nom !== "accueil") { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
 }
@@ -37,6 +39,7 @@ async function majValeurs() {
   $("#valeur-agent").textContent = !iaActive() ? t("reglages.inactive") : conf?.cle ? cloud.SERVICES[conf.service].nom : t("reglages.agentNonConfigure");
   $("#ligne-effacer-conv").hidden = !iaActive();
   $("#valeur-collegues").textContent = String(collegues.liste().length);
+  $("#valeur-priorites").textContent = String(priorites.liste().length);
   $("#valeur-notifications").textContent = !("Notification" in window) ? t("notifications.indisponibles")
     : t(`notifications.${Notification.permission}`);
 }
@@ -184,6 +187,67 @@ appuiLongSur($("#liste-collegues"), "li[data-nom]", (li, x, y) => {
   menuContextuel([
     ["✎", t("collegues.renommer"), () => { const n = prompt(t("collegues.renommerPrompt"), nom); if (n?.trim()) { collegues.renommer(nom, n); rendreCollegues(); } }],
     ["🗑", t("commun.supprimer"), () => { if (confirm(t("collegues.supprimerConfirm", { nom }))) { collegues.retirer(nom); rendreCollegues(); } }, true],
+  ], x, y);
+});
+
+// ---------- ⏱ Priorités des WO (réponse · rectification), modifiables ----------
+function rendrePriorites() {
+  $("#liste-priorites").replaceChildren(...priorites.liste().map((p) => {
+    const li = document.createElement("li");
+    li.dataset.id = p.id;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "reglages-ligne";
+    b.innerHTML = `<span class="ligne-icone" aria-hidden="true">P${echapper(p.code)}</span><span class="ligne-nom">${echapper(t("priorites.reponse"))} : ${echapper(priorites.texteDuree(p.reponse))}<br><small>${echapper(t("priorites.rectification"))} : ${echapper(priorites.texteDuree(p.rectification))}</small></span><span class="ligne-chevron" aria-hidden="true">›</span>`;
+    b.onclick = () => modifierPriorite(p.id);
+    li.append(b);
+    return li;
+  }));
+}
+/** Demande code, réponse et rectification (Annuler à n'importe quelle étape = rien ne change). */
+function demanderPriorite(depart) {
+  const code = prompt(t("priorites.codePrompt"), depart.code)?.trim();
+  if (!code) return null;
+  const lire = (question, valeur) => {
+    const texte = prompt(question, valeur === null ? "" : priorites.texteDuree(valeur));
+    if (texte === null) return undefined;
+    const min = priorites.lireDuree(texte);
+    if (min === null) { toast(t("priorites.illisible")); return undefined; }
+    return min;
+  };
+  const reponse = lire(t("priorites.reponsePrompt"), depart.reponse);
+  if (reponse === undefined) return null;
+  const rectification = lire(t("priorites.rectificationPrompt"), depart.rectification);
+  if (rectification === undefined) return null;
+  return { code, reponse, rectification };
+}
+function modifierPriorite(id) {
+  const l = priorites.liste();
+  const i = l.findIndex((p) => p.id === id);
+  if (i < 0) return;
+  const nouveau = demanderPriorite(l[i]);
+  if (!nouveau) return;
+  l[i] = { ...l[i], ...nouveau };
+  priorites.sauver(l);
+  rendrePriorites();
+}
+$("#priorite-ajouter").onclick = () => {
+  const l = priorites.liste();
+  const nouveau = demanderPriorite({ code: String(l.length), reponse: null, rectification: null });
+  if (!nouveau) return;
+  priorites.sauver([...l, { id: `p-${Date.now()}`, ...nouveau }].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })));
+  rendrePriorites();
+};
+appuiLongSur($("#liste-priorites"), "li[data-id]", (li, x, y) => {
+  const p = priorites.trouver(li.dataset.id);
+  if (!p) return;
+  menuContextuel([
+    ["✎", t("appui.modifier"), () => modifierPriorite(p.id)],
+    ["🗑", t("commun.supprimer"), () => {
+      if (!confirm(t("priorites.supprimerConfirm", { code: p.code }))) return;
+      priorites.sauver(priorites.liste().filter((x) => x.id !== p.id));
+      rendrePriorites();
+    }, true],
   ], x, y);
 });
 

@@ -5,7 +5,7 @@
 import * as db from "./db.js";
 import { t, locale } from "./i18n.js";
 import { $, echapper, toast } from "./interface.js";
-import { CATEGORIES, estWo, echeanceDe, numeroWo, quand, enRetard, estEnAttente, origineDe } from "./taches.js";
+import { CATEGORIES, estWo, echeanceDe, numeroWo, quand, enRetard, estEnAttente, origineDe, prioriteCourte } from "./taches.js";
 import { quartOuvert, terminerQuart, debutQuart, lignesChecklist, rendreChecklistFin, POSITIFS, NEGATIFS } from "./quart.js";
 import { clePhotos } from "./quart-details.js";
 
@@ -24,7 +24,7 @@ async function donnees() {
 /** Une ligne d'activité : heure · icône · titre · WO · statut · collègues. */
 function ligne(x) {
   const morceaux = [`${heure(x.date)} ${CATEGORIES[x.categorie] || ""} ${x.titre}`];
-  if (numeroWo(x)) morceaux.push(`WO ${x.wo?.numero || ""}${x.wo?.nouveauNumero ? ` → ${x.wo.nouveauNumero}` : ""}`);
+  if (numeroWo(x)) morceaux.push(`WO ${x.wo?.numero || ""}${x.wo?.nouveauNumero ? ` → ${x.wo.nouveauNumero}` : ""}${prioriteCourte(x)}`);
   morceaux.push(t(`statut.${x.statut}`));
   if (x.origineNom) morceaux.push(`${t(`origine.nom.${x.origine}`)} : ${x.origineNom}`);
   let texte = `- ${morceaux.join(" · ")}`;

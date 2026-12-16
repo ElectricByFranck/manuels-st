@@ -201,6 +201,9 @@
         <li><button type="button" class="reglages-ligne" data-ouvrir="apparence">
           <span class="ligne-icone" aria-hidden="true">🎨</span><span class="ligne-nom" data-i18n="reglages.apparence">Apparence</span>
           <span class="ligne-valeur" id="valeur-apparence"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+        <li><button type="button" class="reglages-ligne" data-ouvrir="priorites">
+          <span class="ligne-icone" aria-hidden="true">⏱</span><span class="ligne-nom" data-i18n="reglages.priorites">Priorités des WO</span>
+          <span class="ligne-valeur" id="valeur-priorites"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
         <li><button type="button" class="reglages-ligne" data-ouvrir="collegues">
           <span class="ligne-icone" aria-hidden="true">👥</span><span class="ligne-nom" data-i18n="reglages.collegues">Collègues</span>
           <span class="ligne-valeur" id="valeur-collegues"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
@@ -251,6 +254,15 @@
         <h2 data-i18n="reglages.langue">Langue</h2></div>
       <ul class="reglages-liste" id="liste-langues" role="radiogroup" data-i18n-aria-label="reglages.langue" aria-label="Langue"></ul>
       <p class="reglages-note" data-i18n="langue.note">La langue de l'interface.</p>
+    </div>
+
+    <!-- Priorités des WO : délais de réponse et de rectification (modifiables) -->
+    <div class="reglages-page" data-page="priorites" hidden>
+      <div class="reglages-entete"><button type="button" class="reglages-retour" data-retour><span aria-hidden="true">‹</span> <span data-i18n="reglages.titre">Réglages</span></button>
+        <h2 data-i18n="reglages.priorites">Priorités des WO</h2></div>
+      <p class="reglages-note" data-i18n="priorites.aide">Sans échéance saisie, l'échéance d'un WO = date et heure de la tâche + délai de rectification de sa priorité. Touche une priorité pour la modifier ; appui long pour la supprimer.</p>
+      <ul class="reglages-liste" id="liste-priorites"></ul>
+      <button id="priorite-ajouter" type="button" class="secondaire pleine" data-i18n="priorites.ajouter">＋ Ajouter une priorité</button>
     </div>
 
     <!-- Collègues (liste réutilisable dans les tâches) -->
@@ -393,7 +405,9 @@
         <fieldset id="bloc-wo" class="bloc-wo" hidden>
           <legend data-i18n="wo.suivi">Suivi du Work Order</legend>
           <label><span data-i18n="taches.champ.woNumero">N° de Work Order</span><input name="woNumero" autocomplete="off" inputmode="text"></label>
+          <label><span data-i18n="wo.priorite">Priorité</span><select name="woPriorite"></select></label>
           <label><span data-i18n="wo.echeance">Échéance du WO</span><input name="woEcheance" type="datetime-local"></label>
+          <p id="wo-delais" class="reglages-note" hidden></p>
           <label class="case-option"><input name="woProlongation" type="checkbox"> <span data-i18n="wo.prolongation">Prolongation demandée</span></label>
           <div id="bloc-prolongation" hidden>
             <label><span data-i18n="wo.dateDemande">Date de la demande</span><input name="woDateDemande" type="datetime-local"></label>

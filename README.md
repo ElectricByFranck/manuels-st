@@ -166,6 +166,7 @@ Si l'icône de l'app est supprimée, iOS efface tout ce qu'elle contient.
 │   ├── alarmes.js        Alarmes des WO en retard (son, notification, bandeau, acquittement)
 │   ├── quart.js          Commencer / terminer un quart, checklist choisie, notes spéciales, note du quart
 │   ├── quart-details.js  Photos du quart et personnes impliquées
+│   ├── priorites.js      Priorités des WO (réponse, rectification) et échéance calculée
 │   ├── rapport.js        Fin du quart : tâches en attente, rapport (génération, approbation, envoi)
 │   ├── manuels.js        Ajout guidé, doublons, langue, recherche dans tous les manuels, favoris, sélection
 │   ├── lecteur.js        Lecteur PDF : recherche surlignée, pages, signets, sommaire, reprise
