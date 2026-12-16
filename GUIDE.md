@@ -24,7 +24,7 @@ Elle fonctionne **entièrement hors ligne** ; rien ne quitte le téléphone.
 
 **📚 Manuels › ＋ Ajouter des manuels** :
 
-1. **Trouver le PDF** : tape l'équipement ou le modèle › **🔎 Chercher le PDF sur le web** (Safari s'ouvre).
+1. **Trouver le PDF** : tape la marque et le modèle de l'équipement › **🔎 Chercher le PDF sur le web** (Safari s'ouvre).
 2. **L'enregistrer** : ouvre le PDF trouvé › **Partager** › **Enregistrer dans Fichiers** (iCloud Drive, OneDrive…).
 3. **L'importer** : reviens dans l'app › colle le **lien d'origine** du PDF (facultatif, utile pour ton registre) ›
    **📂 Choisir dans Fichiers** (plusieurs à la fois possible).

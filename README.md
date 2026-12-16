@@ -1,6 +1,6 @@
 # S&C ElectricByFranck
 
-**Outil de terrain pour techniciens signalisation et télécommunications ferroviaires.**
+**Outil de terrain pour techniciens et professionnels de la maintenance** (électricité, mécanique, instrumentation, télécoms, ferroviaire…).
 Une application web installable (PWA), **100 % hors ligne**, pour retrouver en quelques secondes la bonne page de
 **tes propres manuels techniques**, et tenir ton **carnet de quart** (tâches du superviseur, rapports, notes de dépannage).
 Un **agent IA optionnel** peut rédiger des réponses à partir des manuels, avec ta propre clé (gratuite ou payante).
@@ -80,7 +80,7 @@ Pas-à-pas détaillé : [`GUIDE.md`](GUIDE.md).
 
 **📚 Manuels › ＋ Ajouter des manuels**, puis :
 
-1. **Trouver le PDF** : tape l'équipement (ex. « Hellfire 900 ») › **Chercher le PDF sur le web** (Safari s'ouvre).
+1. **Trouver le PDF** : tape la marque et le modèle de l'équipement › **Chercher le PDF sur le web** (Safari s'ouvre).
 2. **L'enregistrer** : ouvre le PDF trouvé › **Partager** › **Enregistrer dans Fichiers**.
 3. **L'importer** : reviens dans l'app › colle le **lien d'origine** (facultatif) › **Choisir dans Fichiers**.
 
@@ -191,7 +191,7 @@ leur propre licence (Apache 2.0, MIT) : voir [`THIRD-PARTY-NOTICES.md`](THIRD-PA
 
 ## English summary
 
-**S&C ElectricByFranck** is an installable, **fully offline** web app (PWA) for railway signalling and telecom technicians.
+**S&C ElectricByFranck** is an installable, **fully offline** web app (PWA) for field technicians and maintenance professionals in any trade.
 Type a **keyword** to search **all your technical manuals** at once and jump to the exact page, keyword highlighted.
 Add manuals **straight from the phone** (guided flow, duplicates refused, French/English documents only, source link kept).
 Keep a **personal notebook** (supervisor's tasks, end-of-shift reports, troubleshooting notes) — keyword-searchable and

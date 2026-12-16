@@ -270,7 +270,7 @@ function reessayer(question) {
 }
 document.querySelector("#fil .accueil").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-q]");
-  if (b) poser(b.dataset.q);
+  if (b) poser(b.textContent.trim()); // le texte affiché, dans la langue choisie
 });
 
 // ---------- Poser une question ----------

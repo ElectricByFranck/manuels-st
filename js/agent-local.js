@@ -39,7 +39,7 @@ const INTERROGATIFS = /\b(comment|pourquoi|quel|quelle|quels|quelles|quand|combi
 const estReponseCourte = (t) => !/\?\s*$/.test(t) && !INTERROGATIFS.test(t) && t.trim().split(/\s+/).length <= 5;
 const TAILLE_EXTRAIT = 700; // caractères par extrait
 
-const CONSIGNES = `Tu es l'assistant technique d'un technicien signalisation et télécommunications ferroviaires.
+const CONSIGNES = `Tu es l'assistant technique d'un professionnel de terrain (maintenance, électricité, mécanique, instrumentation, télécoms, ferroviaire…).
 Réponds dans la LANGUE demandée plus bas (français ou anglais), avec TES PROPRES MOTS, comme un collègue expérimenté qui explique.
 RÈGLE N°1 : réponds EXACTEMENT à la question posée, et à rien d'autre.
 - Première phrase = la réponse directe à la question (la valeur, le réglage, l'étape, le oui/non demandé).
@@ -65,7 +65,7 @@ s'il correspond au problème, commence par elle (« La dernière fois, … a ré
 N'écris pas de liste de références : l'application l'ajoute.`;
 
 // « Tu connais… ? », « c'est quoi… ? » : présentation + question pour préciser.
-const CONSIGNES_PRESENTATION = `Tu es l'assistant technique d'un technicien signalisation et télécommunications ferroviaires.
+const CONSIGNES_PRESENTATION = `Tu es l'assistant technique d'un professionnel de terrain (maintenance, électricité, mécanique, instrumentation, télécoms, ferroviaire…).
 On te demande si tu connais un équipement. À partir des extraits uniquement :
 1) dis en une ou deux phrases ce qu'est cet équipement (sans aucune valeur technique) ;
 2) dis que tu as ses manuels (cite leurs noms tels qu'ils apparaissent) ;
@@ -107,10 +107,10 @@ export function generer(messages, ecrire = () => {}, maxTokens = 600, rapide = f
 
 // Questions hors manuels (politesse, culture générale, vie courante) : l'agent répond librement,
 // SAUF pour les valeurs et procédures techniques d'équipements, réservées aux manuels.
-const CONSIGNES_DISCUSSION = `Tu es l'agent de l'app « S&C ElectricByFranck », l'assistant de terrain d'un technicien signalisation et télécoms. Tu es sympathique et utile. Réponds clairement et brièvement (5 phrases maximum).
+const CONSIGNES_DISCUSSION = `Tu es l'agent de l'app « S&C ElectricByFranck », l'assistant de terrain d'un professionnel technique. Tu es sympathique et utile. Réponds clairement et brièvement (5 phrases maximum).
 Pour une simple salutation, réponds en une phrase.
 Exception de sécurité : si la question porte sur une valeur, un réglage ou une procédure d'un équipement
-ferroviaire, électrique ou de signalisation, ne réponds PAS de mémoire : dis que tu ne trouves pas cette
+technique, ne réponds PAS de mémoire : dis que tu ne trouves pas cette
 information dans les manuels importés et invite à importer le bon manuel ou à préciser le nom de l'équipement.
 Si tu n'es pas sûr d'un fait, dis-le.`;
 
@@ -335,7 +335,7 @@ const REDACTION = new RegExp(
   `|mets?[- ].{0,20}(au propre|en commentaire)` +                         // « mets ça au propre »
   `|(commentaire|comment)\\s+(de|du|pour|for)?\\s*(le |la |un |une |a |the )?(wo|work ?order|bon de travail)\\b` +
   `|\\b(wo|work ?order)\\s+comment`, "i");
-const CONSIGNES_REDACTION = `Tu es un rédacteur technique pour un technicien signalisation et télécoms ferroviaires.
+const CONSIGNES_REDACTION = `Tu es un rédacteur technique pour un professionnel de terrain.
 Il te donne SON texte, souvent mal formulé (notes prises sur le terrain, dictée, fautes, abréviations).
 Réécris-le comme le ferait un excellent rédacteur : clair, correct, professionnel, facile à lire.
 Règles :
