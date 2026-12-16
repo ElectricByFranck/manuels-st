@@ -51,8 +51,13 @@ async function quartsPasses() {
   const taches = await db.listeTaches();
   return (await db.listeQuarts())
     .filter((q) => q.fin && (q.v || q.rapport || q.observations?.length || q.note || taches.some((x) => x.quartId === q.id)))
-    .map((q) => ({ sorte: "quart", id: q.id, jour: jourDe(q.debut), moment: q.debut, favori: !!q.favori, texte: texteQuart(q, taches), q,
-      nbTaches: taches.filter((x) => x.quartId === q.id).length }));
+    .map((q) => {
+      const siennes = taches.filter((x) => x.quartId === q.id);
+      const texte = texteQuart(q, taches);
+      // Ce qu'on cherche : le texte du quart + le détail de ses tâches (n° de WO, description, notes, collègues).
+      const cherche = [texte, ...siennes.map((x) => `${x.titre} ${x.description || ""} ${x.wo?.numero || ""} ${x.wo?.nouveauNumero || ""} ${x.wo?.commentaires || ""} ${x.action || ""} ${x.notes || ""} ${(x.collegues || []).join(" ")}`)].join("\n");
+      return { sorte: "quart", id: q.id, jour: jourDe(q.debut), moment: q.debut, favori: !!q.favori, texte, cherche, q, nbTaches: siennes.length };
+    });
 }
 
 // ---------- Liste ----------
@@ -72,7 +77,7 @@ export async function rendre() {
   const notes = entrees.filter((x) => x.e.type === "note");
   const quarts = onglet === "note" ? [] : await quartsPasses();
   const source = onglet === "quarts" ? [...quarts, ...archives] : onglet === "note" ? notes : [...quarts, ...entrees].filter((x) => x.favori);
-  const elements = source.filter((x) => motifs.every((re) => re.test(x.texte))).sort((a, b) => b.moment - a.moment);
+  const elements = source.filter((x) => motifs.every((re) => re.test(x.cherche || x.texte))).sort((a, b) => b.moment - a.moment);
   // Pas de texte d'attente sur une page vide ; « aucun résultat » seulement pendant une recherche.
   if (!elements.length) {
     zone.innerHTML = mots.length ? `<p class="aide">${echapper(t("carnet.aucunResultat"))}</p>` : "";
@@ -108,7 +113,7 @@ function carte(x, mots) {
     sous = t(type.cle);
   }
   const corps = x.sorte === "quart" && (!x.q.rapport || x.q.resume) ? x.texte.split("\n").slice(2).join(" ") : x.texte.split("\n").slice(1).join(" ");
-  const apercu = mots.length ? extraitAutour(x.texte, mots, 40, 140) : echapper(corps.replace(/[─]+/g, " ").replace(/\s+/g, " ").slice(0, 140));
+  const apercu = mots.length ? extraitAutour(x.cherche || x.texte, mots, 40, 140) : echapper(corps.replace(/[─]+/g, " ").replace(/\s+/g, " ").slice(0, 140));
   b.innerHTML = `<span class="entete"><b>${x.favori ? "⭐ " : ""}${echapper(titre)}</b><small>${echapper(sous)}</small></span>` +
     (apercu.trim() ? `<span class="apercu-carnet">${apercu}</span>` : "");
   b.onclick = () => (x.sorte === "quart" ? ouvrirQuart(x.id) : ouvrirEditeur(x.id));

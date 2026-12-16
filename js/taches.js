@@ -4,7 +4,7 @@
 // Tout reste sur le téléphone.
 import * as db from "./db.js";
 import { t, locale } from "./i18n.js";
-import { $, echapper, toast, lireLocal, ecrireLocal, menuContextuel, appuiLongSur, motsDe, motifsDe, brancherEffacer } from "./interface.js";
+import { $, echapper, toast, lireLocal, ecrireLocal, menuContextuel, appuiLongSur } from "./interface.js";
 import { ouvrirManuel } from "./lecteur.js";
 import { quartOuvert } from "./quart.js";
 
@@ -64,17 +64,14 @@ export const collegues = {
 // ---------- Liste des tâches ----------
 export async function rendre() {
   const q = await quartOuvert();
-  const saisie = $("#taches-recherche").value.trim();
-  const motifs = motifsDe(motsDe(saisie));
   const toutes = await db.listeTaches();
   // Ce quart : tâches et WO du quart en cours + WO ouverts des quarts précédents (pour ne rien perdre de vue).
   const visibles = toutes.filter((tache) => ((q && tache.quartId === q.id) || estEnAttente(tache))
-    && (filtreCategorie === "tout" || (filtreCategorie === "avecWo" ? estWo(tache) : categorieDe(tache) === filtreCategorie))
-    && motifs.every((re) => re.test(`${tache.titre} ${tache.description || ""} ${numeroWo(tache)} ${tache.wo?.numero || ""} ${tache.notes || ""} ${(tache.collegues || []).join(" ")}`)));
+    && (filtreCategorie === "tout" || (filtreCategorie === "avecWo" ? estWo(tache) : categorieDe(tache) === filtreCategorie)));
   for (const b of document.querySelectorAll("#taches-filtres button")) b.setAttribute("aria-pressed", String(b.dataset.categorie === filtreCategorie));
   const zone = $("#taches-liste");
   if (!visibles.length) {
-    zone.innerHTML = saisie ? `<p class="aide">${echapper(t("taches.aucunResultat"))}</p>` : ""; // pas de texte d'attente sur une page vide
+    zone.replaceChildren(); // pas de texte d'attente sur une page vide (la recherche se fait dans le Carnet)
     return;
   }
   // Trois groupes : assignées par le superviseur · reçues pendant le quart · suivies d'un quart précédent.
@@ -453,11 +450,6 @@ export function exporterCalendrier(tache) {
   if (navigator.canShare?.({ files: [fichier] })) navigator.share({ files: [fichier] }).catch(() => {});
   else { const a = document.createElement("a"); a.href = URL.createObjectURL(fichier); a.download = fichier.name; a.click(); }
 }
-
-// ---------- Recherche ----------
-let pause = null;
-$("#taches-recherche").addEventListener("input", () => { clearTimeout(pause); pause = setTimeout(rendre, 200); });
-brancherEffacer($("#taches-recherche"), rendre);
 
 /** Démarrage. changement : appelé quand une tâche change (alarmes, rapport). */
 export function initTaches({ changement }) {

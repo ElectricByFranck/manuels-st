@@ -110,7 +110,9 @@ Un quart se déroule en trois temps : **▶ Commencer → travailler → 🏁 Te
   **📤 Partager** pour le renvoyer. Appui long : 📖 Ouvrir · ⭐ Favori · 📤 Partager.
 - **🔧 Notes** : tes notes de dépannage (ce que tu veux retrouver dans 6 mois). **＋** : nouvelle note.
   Appui long : ✎ Modifier · ⭐ Favori · 📤 Partager · ⧉ Dupliquer pour aujourd'hui · 🗑 Supprimer.
-- **⭐ Favoris** et **🕘 Historique** des recherches ; **⊞ / ☰** grille ou liste ; **🔎** chercher par mot clé.
+- **🔎 Chercher** (c'est ici que se fait la recherche, pas dans le Quart) : un mot clé ou un **n° de WO** retrouve le
+  quart passé où il apparaît (rapport, tâches, descriptions, notes, collègues) et tes notes.
+- **⭐ Favoris** et **🕘 Historique** des recherches ; **⊞ / ☰** grille ou liste.
 - Tes anciennes entrées « Tâches » et « Rapport » (avant l'écran Quart) sont gardées dans **Quarts passés** (archive).
 - Tes anciennes résolutions de la Mémoire y sont devenues des **notes de dépannage**.
 
