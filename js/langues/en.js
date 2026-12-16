@@ -274,7 +274,6 @@ export default {
   "import.aucun": "No manual added",
   "vue.quart": "Shift",
   "commun.effacer": "Clear",
-  "quart.depuis": "Shift started {debut}",
   "reglages.priorites": "WO priorities",
   "priorites.aide": "Format: response/rectification (e.g. Immediate/30 min, 2 h/8 h). With no due date entered, a WO's due date = the task's date and time + rectification. Tap a priority to edit it; long press to delete it.",
   "priorites.ajouter": "＋ Add a priority",

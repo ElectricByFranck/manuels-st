@@ -751,6 +751,6 @@ details[open].pliable > summary::after, .pliable-champ[open] > summary::after { 
 .pliable-champ[open] > summary { margin-bottom:8px; }
 
 /* v43 — Petits boutons « ＋ Tâche » et « ＋ Note » en haut de la page du quart */
-.entete-page-quart { display:flex; align-items:center; gap:6px; }
+.entete-page-quart { display:flex; align-items:center; justify-content:flex-end; gap:6px; }
 .entete-page-quart .quart-debut { flex:1; margin:4px; min-width:0; }
 .petit-bouton { flex:none; padding:5px 10px; font-size:calc(14px * var(--echelle)); border-radius:999px; background:var(--carte); color:var(--texte); font-weight:600; }

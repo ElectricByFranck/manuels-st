@@ -289,14 +289,10 @@ $("#note-commentaire").addEventListener("input", (e) => {
 });
 
 
-// ---------- En-tête du quart et écran d'accueil ----------
-export async function majEnTete() {
-  const q = await quartOuvert();
-  if (q) $("#quart-debut").textContent = t("quart.depuis", { debut: debutQuart(q) });
-}
+// ---------- Écran d'accueil ----------
 /** Accueil (aucun quart en cours) : rappel des tâches encore ouvertes des quarts précédents. */
 export async function rendreAccueil(nbEnAttente) {
   $("#quart-attente").hidden = !nbEnAttente;
   $("#quart-attente").textContent = nbEnAttente ? t("quart.enAttente", { n: String(nbEnAttente) }) : "";
 }
-window.addEventListener("langue", () => { if (!$("#feuille-checklist").hidden) rendreChoix(); rendreChecklistPrevue(); rendreObservations(); majEnTete(); });
+window.addEventListener("langue", () => { if (!$("#feuille-checklist").hidden) rendreChoix(); rendreChecklistPrevue(); rendreObservations(); });

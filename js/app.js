@@ -143,7 +143,6 @@ async function rendreQuart() {
     quart.rendreAccueil((await db.listeTaches()).filter(taches.estEnAttente).length);
     return;
   }
-  quart.majEnTete();
   taches.rendre();
   quart.rendreObservations();
   details.rendrePhotos();

@@ -275,7 +275,6 @@ export default {
   "import.aucun": "Aucun manuel ajouté",
   "vue.quart": "Quart",
   "commun.effacer": "Effacer",
-  "quart.depuis": "Quart commencé {debut}",
   "reglages.priorites": "Priorités des WO",
   "priorites.aide": "Format : réponse/rectification (ex. Immédiate/30 min, 2 h/8 h). Sans échéance saisie, l'échéance d'un WO = date et heure de la tâche + rectification. Touche une priorité pour la modifier ; appui long pour la supprimer.",
   "priorites.ajouter": "＋ Ajouter une priorité",
