@@ -338,7 +338,9 @@ export function ajouterOeil(champ, visible = false) {
 }
 const champReponse = (aria) => {
   const r = document.createElement("input");
-  r.autocomplete = "off"; r.autocapitalize = "off"; r.spellcheck = false;
+  r.autocomplete = "off"; r.spellcheck = false;
+  // iOS ne doit rien corriger dans une réponse (orthographe, majuscule, point, apostrophe typographique).
+  for (const [a, v] of [["autocorrect", "off"], ["autocapitalize", "none"], ["autocomplete", "off"]]) r.setAttribute(a, v);
   r.placeholder = t("mp.reponse"); r.setAttribute("aria-label", aria || t("mp.reponse"));
   return r;
 };

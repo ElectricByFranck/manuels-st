@@ -12,8 +12,13 @@ const aleatoire = (n) => crypto.getRandomValues(new Uint8Array(n));
 const versB64 = (o) => { const b = new Uint8Array(o); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 const depuisB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-/** Réponses : sans accents, minuscules, espaces simples (« Montréal » = « montreal »). */
-export const normaliserReponse = (r) => String(r).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+/** Réponses, version 1 (v55 à v59) : sans accents, minuscules, espaces simples. Gardée pour reconnaître les anciennes réponses. */
+const normaliserV1 = (r) => String(r).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+/**
+ * Réponses, version 2 : en plus, la ponctuation, les apostrophes et les tirets sont ignorés
+ * (« L’Assomption. » = « l assomption » = « L-Assomption ») — iOS corrige parfois ces signes tout seul.
+ */
+export const normaliserReponse = (r) => normaliserV1(r).replace(/[^a-z0-9]+/g, " ").trim();
 
 async function cleDeSecret(secret, sel, iterations) {
   const base = await crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveKey"]);
@@ -45,7 +50,7 @@ async function ouvrirCle(verrou, secret) {
     return await importerCle(await dechiffrerOctets(kek, { iv: depuisB64(verrou.iv), donnees: depuisB64(verrou.cle).buffer }));
   } catch { return null; } // mauvais secret
 }
-const secretQuestions = (reponses) => reponses.map(normaliserReponse).join("\u0000");
+const secretQuestions = (reponses, normaliser = normaliserReponse) => reponses.map(normaliser).join("\u0000");
 
 /** Création : nouvelle clé de données, verrouillée par le mot de passe et par les réponses. → { cle, meta } */
 export async function creer(motDePasse, questions, reponses) {
@@ -55,8 +60,14 @@ export async function creer(motDePasse, questions, reponses) {
 }
 /** Mot de passe juste → clé ; sinon null. */
 export const deverrouiller = (motDePasse, meta) => ouvrirCle(meta.motDePasse, motDePasse);
-/** Réponses justes → clé ; sinon null. */
-export const recuperer = (reponses, meta) => ouvrirCle(meta.parQuestions, secretQuestions(reponses));
+/** Réponses justes → clé ; sinon null. On essaie la comparaison actuelle, puis l'ancienne (réponses créées avant la v60). */
+export async function recuperer(reponses, meta) {
+  // Anciennes réponses + signes changés par iOS : apostrophes/guillemets typographiques, point final.
+  const v1Tolerant = (r) => normaliserV1(String(r).replace(/[‘’´`]/g, "'").replace(/[“”«»]/g, '"').replace(/[.\s]+$/, ""));
+  return (await ouvrirCle(meta.parQuestions, secretQuestions(reponses)))
+    || (await ouvrirCle(meta.parQuestions, secretQuestions(reponses, normaliserV1)))
+    || (await ouvrirCle(meta.parQuestions, secretQuestions(reponses, v1Tolerant)));
+}
 /** Nouveau mot de passe (clé déjà ouverte) : seule la clé est re-verrouillée, les données ne changent pas. */
 export const changerMotDePasse = async (cle, meta, nouveau) => ({ ...meta, motDePasse: await verrouillerCle(cle, nouveau) });
 /** Nouvelles questions / réponses (clé déjà ouverte). */
