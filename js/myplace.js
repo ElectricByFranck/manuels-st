@@ -313,44 +313,72 @@ $("#form-mp-procedure").onsubmit = async (e) => {
 };
 
 // ================= Réglages › My Place : mot de passe, questions de sécurité, verrouillage =================
-const QUESTIONS = ["q.ville", "q.ecole", "q.animal", "q.rue", "q.ami", "q.voiture", "q.meremaiden", "q.premierEmploi"];
-const PERSO = "perso";
-/** Deux questions (liste ou question perso) + réponses, dans une zone. */
-function blocQuestions(zone, choisies = []) {
+// Questions prédéfinies : c'est toi qui choisis les deux qui te conviennent (aucune n'est choisie d'avance).
+const QUESTIONS = ["q.ville", "q.ecole", "q.animal", "q.rue", "q.ami", "q.voiture", "q.meremaiden", "q.premierEmploi",
+  "q.professeur", "q.surnom", "q.villeParents", "q.equipe", "q.plat", "q.film"];
+const PERSO = "perso"; // anciennes questions personnalisées : encore lues, plus proposées
+
+/** Champ secret (mot de passe ou réponse) avec 👁 pour voir ou masquer ce que tu tapes. */
+export function ajouterOeil(champ, visible = false) {
+  if (champ.parentElement?.classList.contains("champ-secret")) return champ;
+  champ.type = visible ? "text" : "password";
+  const boite = document.createElement("span");
+  boite.className = "champ-secret";
+  champ.replaceWith(boite);
+  const oeil = document.createElement("button");
+  oeil.type = "button";
+  oeil.className = "icone oeil";
+  oeil.setAttribute("aria-label", t("mp.afficher"));
+  const maj = () => { oeil.textContent = champ.type === "password" ? "👁" : "🙈"; oeil.setAttribute("aria-pressed", String(champ.type !== "password")); };
+  oeil.onmousedown = (e) => e.preventDefault(); // garde le clavier ouvert
+  oeil.onclick = () => { champ.type = champ.type === "password" ? "text" : "password"; maj(); champ.focus(); };
+  boite.append(champ, oeil);
+  maj();
+  return champ;
+}
+const champReponse = (aria) => {
+  const r = document.createElement("input");
+  r.autocomplete = "off"; r.autocapitalize = "off"; r.spellcheck = false;
+  r.placeholder = t("mp.reponse"); r.setAttribute("aria-label", aria || t("mp.reponse"));
+  return r;
+};
+
+/** Deux listes de questions prédéfinies (« — Choisis une question — ») + réponses (visibles, 👁 pour masquer). */
+function blocQuestions(zone) {
   zone.replaceChildren(...[0, 1].map((i) => {
     const div = document.createElement("div");
     div.className = "question-mp";
-    const sel = document.createElement("select");
-    sel.setAttribute("aria-label", t("mp.question", { n: String(i + 1) }));
-    sel.append(...QUESTIONS.map((q) => new Option(t(`mp.${q}`), q)), new Option(t("mp.questionPerso"), PERSO));
-    const perso = document.createElement("input");
-    perso.placeholder = t("mp.questionPersoTexte"); perso.setAttribute("aria-label", t("mp.questionPersoTexte")); perso.autocomplete = "off";
-    const rep = document.createElement("input");
-    rep.type = "password"; rep.autocomplete = "off"; rep.placeholder = t("mp.reponse"); rep.setAttribute("aria-label", t("mp.reponse"));
-    const deja = choisies[i];
-    if (deja && QUESTIONS.includes(deja.cle)) sel.value = deja.cle;
-    else if (deja) { sel.value = PERSO; perso.value = deja.texte; }
-    else sel.value = QUESTIONS[i];
-    const maj = () => { perso.hidden = sel.value !== PERSO; };
-    sel.onchange = maj; maj();
     const titre = document.createElement("small");
     titre.textContent = t("mp.question", { n: String(i + 1) });
-    div.append(titre, sel, perso, rep);
+    const sel = document.createElement("select");
+    sel.setAttribute("aria-label", t("mp.question", { n: String(i + 1) }));
+    sel.append(Object.assign(new Option(t("mp.choisirQuestion"), ""), { disabled: true, selected: true }),
+      ...QUESTIONS.map((q) => new Option(t(`mp.${q}`), q)));
+    sel.onchange = () => majChoixQuestions(zone);
+    const rep = champReponse();
+    div.append(titre, sel, rep);
+    ajouterOeil(rep, true);
     return div;
   }));
 }
+/** Une question déjà choisie dans une liste n'est plus proposée dans l'autre. */
+function majChoixQuestions(zone) {
+  const sels = [...zone.querySelectorAll("select")];
+  for (const sel of sels) {
+    const autres = sels.filter((x) => x !== sel).map((x) => x.value);
+    for (const o of sel.options) if (o.value) o.hidden = autres.includes(o.value);
+  }
+}
 /** → { questions: [{cle, texte}], reponses: [..] } ou un message d'erreur. */
 function lireQuestions(zone) {
-  const blocs = [...zone.querySelectorAll(".question-mp")];
   const questions = [], reponses = [];
-  for (const b of blocs) {
-    const [sel, perso, rep] = b.querySelectorAll("select, input");
-    const q = sel.value === PERSO ? { cle: PERSO, texte: perso.value.trim() } : { cle: sel.value, texte: "" };
-    if (sel.value === PERSO && !q.texte) return t("mp.erreurQuestion");
+  for (const b of zone.querySelectorAll(".question-mp")) {
+    const sel = b.querySelector("select"), rep = b.querySelector("input");
+    if (!sel.value) return t("mp.erreurChoisir");
     if (C.normaliserReponse(rep.value).length < 3) return t("mp.erreurReponse");
-    questions.push(q); reponses.push(rep.value);
+    questions.push({ cle: sel.value, texte: "" }); reponses.push(rep.value);
   }
-  if (questions[0].cle !== PERSO && questions[0].cle === questions[1].cle) return t("mp.erreurMemeQuestion");
+  if (questions[0].cle === questions[1].cle) return t("mp.erreurMemeQuestion");
   return { questions, reponses };
 }
 const texteQuestion = (q) => (q.cle === PERSO ? q.texte : t(`mp.${q.cle}`));
@@ -362,7 +390,14 @@ function verifierNouveau(a, b) {
 function afficherForm(nom) {
   for (const f of ["mdp", "questions", "oubli", "effacer"]) $(`#mp-form-${f}`).hidden = f !== nom;
   $("#mp-options").hidden = !!nom;
-  for (const champ of document.querySelectorAll("[data-page=myplace] input")) if (champ.type === "password" || champ.closest(".question-mp")) champ.value = "";
+  // Champs vidés, et les mots de passe de nouveau masqués.
+  for (const champ of document.querySelectorAll("[data-page=myplace] input")) {
+    champ.value = "";
+    const oeil = champ.nextElementSibling;
+    if (oeil?.classList.contains("oeil") && !champ.closest(".question-mp, #mp-oubli-questions")) {
+      champ.type = "password"; oeil.textContent = "👁"; oeil.setAttribute("aria-pressed", "false");
+    }
+  }
   for (const etat of document.querySelectorAll("[data-page=myplace] .etat-mp")) etat.textContent = "";
   if (nom === "questions") blocQuestions($("#mp-questions-champs"));
   if (nom === "oubli") rendreOubli();
@@ -438,9 +473,10 @@ async function rendreOubli() {
   $("#mp-oubli-questions").replaceChildren(...meta.questions.map((q, i) => {
     const l = document.createElement("label");
     l.innerHTML = `<span>${echapper(texteQuestion(q))}</span>`;
-    const r = document.createElement("input");
-    r.type = "password"; r.autocomplete = "off"; r.dataset.i = String(i);
+    const r = champReponse(texteQuestion(q));
+    r.dataset.i = String(i);
     l.append(r);
+    ajouterOeil(r, true);
     return l;
   }));
 }
@@ -472,4 +508,6 @@ $("#mp-effacer-valider").onclick = async () => {
   toast(t("mp.efface"));
   rendreReglages();
 };
+for (const id of ["#mp-mdp", "#mp-nouveau", "#mp-nouveau2", "#mp-mdp-actuel", "#mp-mdp-nouveau", "#mp-mdp-nouveau2",
+  "#mp-questions-actuel", "#mp-oubli-nouveau", "#mp-oubli-nouveau2"]) ajouterOeil($(id));
 window.addEventListener("langue", () => { if (cle && !$("#vue-myplace").hidden) rendre(); });

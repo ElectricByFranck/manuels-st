@@ -799,3 +799,10 @@ body:not(.ia-active) #onglets-carnet [data-onglet="note"] { display:none; }
   border-radius:14px; padding:10px 12px; margin:0 0 12px; }
 .bandeau-sauvegarde span { flex:1 1 100%; color:var(--pale); font-size:calc(14px * var(--echelle)); }
 .bandeau-sauvegarde button { padding:8px 14px; }
+
+/* v58 — 👁 voir / masquer un mot de passe ou une réponse */
+.champ-secret .oeil { flex:none; width:40px; height:40px; padding:0; font-size:18px; }
+
+/* v58 — Listes de choix dans une ligne de Réglages (rappel de sauvegarde, verrouillage) : à droite, sans recouvrir le libellé */
+.reglages-ligne select { flex:0 1 auto; width:auto; max-width:50%; margin-left:auto; padding:6px 8px; }
+.reglages-ligne:has(select) .ligne-nom { flex:1 1 auto; min-width:0; }

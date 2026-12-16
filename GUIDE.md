@@ -1,6 +1,6 @@
 # Guide « S&C ElectricByFranck » : installation et utilisation
 
-*Version de l'app décrite : **v57** (la version installée s'affiche dans Réglages › À propos).*
+*Version de l'app décrite : **v58** (la version installée s'affiche dans Réglages › À propos).*
 
 ## Ce que fait l'app, et ce qui sort du téléphone
 
@@ -142,7 +142,9 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 
 ### 🔒 My Place (espace privé, chiffré)
 - **D'abord, dans Réglages › 🔒 My Place** : crée ton **mot de passe maître** (12 caractères ou plus ; une phrase facile
-  à retenir est idéale) et réponds à **deux questions de sécurité** (de la liste ou les tiennes).
+  à retenir est idéale), puis **choisis toi-même deux questions de sécurité** dans la liste (14 questions ; aucune n'est
+  choisie d'avance) et réponds-y. **👁** à côté d'un mot de passe ou d'une réponse : voir ou masquer ce que tu tapes
+  (les réponses sont visibles par défaut, les mots de passe masqués).
 - **Ouvrir** : menu ☰ › **My Place** › mot de passe maître. Il se **verrouille tout seul** quand tu le quittes, quand l'app
   passe en arrière-plan, et après le délai choisi sans toucher l'écran (Réglages › My Place › Verrouillage automatique).
 - **📋 Procédures** : **＋** › nom, description, puis les **étapes** : pour chaque étape, ce qu'il faut faire, une **note**
