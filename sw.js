@@ -1,9 +1,9 @@
 // S&C ElectricByFranck (c) 2026 ElectricByFranck — origine EBF-24AD-74AA-AFC7
 // Service worker : l'application entière reste disponible sans réseau.
 // Les manuels, eux, sont dans la base du téléphone (IndexedDB), pas ici.
-const VERSION = "v37";
+const VERSION = "v38";
 const FICHIERS = ["./", "index.html", "style.css", "manifest.webmanifest",
-  "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/agent-local.js", "js/theme.js", "js/apparence.js", "js/conversations.js", "js/sens.js", "js/passages.js", "js/rag.js", "js/agent-cloud.js", "js/i18n.js", "js/interface.js", "js/lecteur.js", "js/manuels.js", "js/carnet.js", "js/reglages.js", "js/agent-ui.js", "js/langues/fr.js", "js/langues/en.js",
+  "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/agent-local.js", "js/theme.js", "js/apparence.js", "js/conversations.js", "js/sens.js", "js/passages.js", "js/rag.js", "js/agent-cloud.js", "js/i18n.js", "js/interface.js", "js/lecteur.js", "js/manuels.js", "js/carnet.js", "js/reglages.js", "js/agent-ui.js", "js/taches.js", "js/quart.js", "js/rapport.js", "js/alarmes.js", "js/langues/fr.js", "js/langues/en.js",
   "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs",
   "icon-180.png", "icon-192.png", "icon-512.png"];
 
@@ -71,5 +71,17 @@ self.addEventListener("fetch", (e) => {
     if (rep) return rep;
     reseauLentJusqua = Date.now() + MEMOIRE_LENTEUR;
     return copie;
+  })());
+});
+
+// Notification d'un WO en retard touchée : l'app s'ouvre (ou revient au premier plan) sur la tâche concernée.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const tacheId = e.notification.data?.tacheId;
+  e.waitUntil((async () => {
+    const fenetres = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const app = fenetres.find((c) => new URL(c.url).origin === location.origin);
+    if (app) { await app.focus(); if (tacheId) app.postMessage({ ouvrirTache: tacheId }); return; }
+    await self.clients.openWindow("./");
   })());
 });

@@ -1,0 +1,456 @@
+// S&C ElectricByFranck · © 2026 ElectricByFranck · EBF-24AD-74AA-AFC7 · voir LICENSE.md
+// Tâches du superviseur et Work Orders : formulaire complet (une tâche à la fois), suivi des WO (prolongation,
+// nouveau n°, échéance révisée), alarmes de retard, photos, références techniques, collègues.
+// Tout reste sur le téléphone.
+import * as db from "./db.js";
+import { t, locale } from "./i18n.js";
+import { $, echapper, toast, lireLocal, ecrireLocal, menuContextuel, appuiLongSur, motsDe, motifsDe, brancherEffacer } from "./interface.js";
+import { ouvrirManuel } from "./lecteur.js";
+import { quartCourant } from "./quart.js";
+
+// ---------- Catégories (icône seule sur les cartes ; noms listés en haut) ----------
+export const CATEGORIES = {
+  preventive: "🛠", corrective: "🔧", inspection: "🔍", projet: "📐", depannage: "🩺", wo: "🧾", autre: "📌",
+};
+export const ORIGINES = ["assignee", "recue", "autreQuart"];
+export const STATUTS = ["afaire", "encours", "attente", "termine", "ferme"];
+const FINIS = new Set(["termine", "ferme"]);
+let filtreCategorie = "tout";
+let enEdition = null;       // tâche ouverte dans le formulaire
+let photosEnAttente = [];   // photos ajoutées avant le premier enregistrement d'une nouvelle tâche
+let quandChange = () => {};
+
+// ---------- Dates : champs « datetime-local » ↔ millisecondes ----------
+const versChamp = (ms) => {
+  if (!ms) return "";
+  const d = new Date(ms), z = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+};
+const depuisChamp = (v) => (v ? new Date(v).getTime() : null);
+export const quand = (ms) => new Date(ms).toLocaleString(locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+// ---------- Work Orders : échéance en vigueur et retards ----------
+export const estWo = (tache) => tache.categorie === "wo" || !!tache.wo?.numero;
+/** Échéance qui compte : la révisée si une prolongation l'a changée, sinon l'originale. */
+export const echeanceDe = (tache) => tache.wo?.nouvelleEcheance || tache.wo?.echeance || tache.echeance || null;
+export const numeroWo = (tache) => tache.wo?.nouveauNumero || tache.wo?.numero || "";
+/** En retard : WO (ou tâche à échéance) pas FERMÉ(E) après son échéance. */
+export function enRetard(tache, maintenant = Date.now()) {
+  const fin = echeanceDe(tache);
+  return !!fin && fin < maintenant && tache.statut !== "ferme" && !(tache.statut === "termine" && !estWo(tache));
+}
+
+// ---------- Collègues (liste réutilisable, gérée dans Réglages ou depuis la tâche) ----------
+export const collegues = {
+  liste: () => lireLocal("collegues", []),
+  ajouter(nom) {
+    const propre = nom.trim();
+    if (!propre) return;
+    const l = collegues.liste();
+    if (!l.some((x) => x.toLowerCase() === propre.toLowerCase())) ecrireLocal("collegues", [...l, propre].sort((a, b) => a.localeCompare(b, locale())));
+  },
+  retirer: (nom) => ecrireLocal("collegues", collegues.liste().filter((x) => x !== nom)),
+  renommer(ancien, nouveau) {
+    if (!nouveau.trim()) return;
+    ecrireLocal("collegues", collegues.liste().map((x) => (x === ancien ? nouveau.trim() : x)).sort((a, b) => a.localeCompare(b, locale())));
+  },
+};
+
+// ---------- Liste des tâches ----------
+export async function rendre() {
+  const q = await quartCourant();
+  const saisie = $("#taches-recherche").value.trim();
+  const motifs = motifsDe(motsDe(saisie));
+  const toutes = await db.listeTaches();
+  // Ce quart : tâches et WO du quart en cours + WO ouverts des quarts précédents (pour ne rien perdre de vue).
+  const visibles = toutes.filter((tache) => (tache.quartId === q.id || (estWo(tache) && tache.statut !== "ferme") || (tache.statut !== "ferme" && tache.statut !== "termine"))
+    && (filtreCategorie === "tout" || tache.categorie === filtreCategorie)
+    && motifs.every((re) => re.test(`${tache.titre} ${tache.description || ""} ${numeroWo(tache)} ${tache.wo?.numero || ""} ${tache.notes || ""} ${(tache.collegues || []).join(" ")}`)));
+  for (const b of document.querySelectorAll("#taches-filtres button")) b.setAttribute("aria-pressed", String(b.dataset.categorie === filtreCategorie));
+  const zone = $("#taches-liste");
+  if (!visibles.length) {
+    zone.innerHTML = `<p class="aide">${echapper(t(toutes.length ? "taches.aucunResultat" : "taches.vide"))}</p>`;
+    return;
+  }
+  // Trois groupes : assignées ce quart · WO reçus ce quart · WO pertinents d'autres quarts.
+  const groupes = ORIGINES.map((o) => [o, visibles.filter((x) => (x.origine || "assignee") === o)]).filter(([, l]) => l.length);
+  const maintenant = Date.now();
+  const tri = (a, b) => (enRetard(b, maintenant) - enRetard(a, maintenant)) || (FINIS.has(a.statut) - FINIS.has(b.statut)) ||
+    ((echeanceDe(a) || Infinity) - (echeanceDe(b) || Infinity)) || (a.date - b.date);
+  zone.replaceChildren(...groupes.flatMap(([origine, liste]) => {
+    const titre = document.createElement("h3");
+    titre.className = "titre-section";
+    titre.textContent = t(`origine.${origine}`);
+    return [titre, ...liste.sort(tri).map((tache) => carte(tache, maintenant))];
+  }));
+}
+
+function carte(tache, maintenant) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "fiche carte-tache" + (enRetard(tache, maintenant) ? " retard" : "") + (FINIS.has(tache.statut) ? " finie" : "");
+  b.dataset.id = tache.id;
+  const fin = echeanceDe(tache);
+  const no = numeroWo(tache);
+  b.setAttribute("aria-label", `${t(`categorie.${tache.categorie}`)} : ${tache.titre}`);
+  b.innerHTML = `<span class="icone-categorie" aria-hidden="true">${CATEGORIES[tache.categorie] || CATEGORIES.autre}</span>` +
+    `<span class="corps"><span class="entete"><b>${echapper(tache.titre)}</b><span class="statut statut-${tache.statut}">${echapper(t(`statut.${tache.statut}`))}</span></span>` +
+    `<small>${no ? `WO ${echapper(no)} · ` : ""}${fin ? `${enRetard(tache, maintenant) ? "⚠ " : "⏰ "}${echapper(quand(fin))}` : echapper(quand(tache.date))}` +
+    `${tache.collegues?.length ? ` · 👥 ${tache.collegues.length}` : ""}${tache.nbPhotos ? ` · 📷 ${tache.nbPhotos}` : ""}</small></span>`;
+  b.onclick = () => ouvrirFormulaire(tache.id);
+  return b;
+}
+
+// Filtres par catégorie (icônes + noms, en haut de la section).
+function rendreFiltres() {
+  const zone = $("#taches-filtres");
+  zone.replaceChildren(...["tout", ...Object.keys(CATEGORIES)].map((c) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.categorie = c;
+    b.setAttribute("aria-pressed", String(c === filtreCategorie));
+    b.textContent = c === "tout" ? t("carnet.tout") : `${CATEGORIES[c]} ${t(`categorie.${c}`)}`;
+    b.onclick = () => { filtreCategorie = c; rendre(); };
+    return b;
+  }));
+}
+
+// ---------- Formulaire (une tâche à la fois) ----------
+const champs = ["titre", "description", "categorie", "origine", "statut", "action", "notes"];
+async function ouvrirFormulaire(id = null, categorie = null) {
+  enEdition = id ? await db.lireTache(id) : null;
+  photosEnAttente = [];
+  const tache = enEdition || { categorie: categorie || (filtreCategorie !== "tout" ? filtreCategorie : "autre"), origine: "assignee", statut: "afaire", date: Date.now() };
+  const f = $("#form-tache");
+  for (const c of champs) f.elements[c].value = tache[c] || "";
+  f.elements.categorie.value = tache.categorie;
+  f.elements.origine.value = tache.origine || "assignee";
+  f.elements.statut.value = tache.statut || "afaire";
+  f.elements.date.value = versChamp(tache.date || Date.now()); // rempli automatiquement, modifiable
+  f.elements.echeance.value = versChamp(tache.echeance);
+  const wo = tache.wo || {};
+  f.elements.woNumero.value = wo.numero || "";
+  f.elements.woEcheance.value = versChamp(wo.echeance);
+  f.elements.woProlongation.checked = !!wo.prolongation;
+  f.elements.woDateDemande.value = versChamp(wo.dateDemande);
+  f.elements.woNouveauNumero.value = wo.nouveauNumero || "";
+  f.elements.woNouvelleEcheance.value = versChamp(wo.nouvelleEcheance);
+  f.elements.woCommentaires.value = wo.commentaires || "";
+  enEdition = enEdition || null;
+  $("#tache-supprimer").hidden = !enEdition;
+  $("#tache-feuille-titre").textContent = t(enEdition ? "taches.modifier" : "taches.nouvelle");
+  majBlocWo();
+  rendreCollegues(tache.collegues || []);
+  rendreReferences(tache.references || []);
+  await rendrePhotos();
+  $("#feuille-tache").hidden = false;
+  if (!enEdition) f.elements.titre.focus();
+}
+/** Les champs WO apparaissent pour un Work Order (catégorie WO ou numéro saisi). */
+function majBlocWo() {
+  const f = $("#form-tache");
+  const wo = f.elements.categorie.value === "wo" || !!f.elements.woNumero.value.trim();
+  $("#bloc-wo").hidden = !wo;
+  $("#bloc-prolongation").hidden = !f.elements.woProlongation.checked;
+  // Statut « Fermé » réservé aux WO (fermeture officielle) ; « Terminé » pour les autres tâches.
+  f.elements.statut.querySelector('option[value="ferme"]').hidden = !wo;
+}
+$("#form-tache").elements.categorie.onchange = majBlocWo;
+$("#form-tache").elements.woNumero.oninput = majBlocWo;
+$("#form-tache").elements.woProlongation.onchange = (e) => {
+  const f = $("#form-tache");
+  if (e.target.checked && !f.elements.woDateDemande.value) f.elements.woDateDemande.value = versChamp(Date.now());
+  majBlocWo();
+};
+
+/** Lit le formulaire en une tâche (sans perdre les champs non affichés : historique, alarme acquittée…). */
+function lireFormulaire() {
+  const f = $("#form-tache");
+  const tache = { ...(enEdition || { cree: Date.now() }) };
+  for (const c of champs) tache[c] = f.elements[c].value.trim();
+  tache.date = depuisChamp(f.elements.date.value) || Date.now();
+  tache.echeance = depuisChamp(f.elements.echeance.value);
+  tache.wo = {
+    numero: f.elements.woNumero.value.trim(),
+    echeance: depuisChamp(f.elements.woEcheance.value),
+    prolongation: f.elements.woProlongation.checked,
+    dateDemande: f.elements.woProlongation.checked ? depuisChamp(f.elements.woDateDemande.value) : null,
+    nouveauNumero: f.elements.woNouveauNumero.value.trim(),
+    nouvelleEcheance: f.elements.woProlongation.checked ? depuisChamp(f.elements.woNouvelleEcheance.value) : null,
+    commentaires: f.elements.woCommentaires.value.trim(),
+  };
+  if (!estWo(tache)) delete tache.wo;
+  tache.collegues = [...document.querySelectorAll("#tache-collegues button[aria-pressed=true]")].map((b) => b.dataset.nom);
+  tache.references = referencesEnCours;
+  return tache;
+}
+
+$("#form-tache").onsubmit = async (e) => {
+  e.preventDefault();
+  const tache = lireFormulaire();
+  if (!tache.titre) { $("#form-tache").elements.titre.focus(); return; }
+  await enregistrer(tache);
+  $("#feuille-tache").hidden = true;
+  toast(t("taches.enregistree"));
+};
+/** Enregistre une tâche : quart, historique des statuts, date de fermeture. */
+export async function enregistrer(tache) {
+  const avant = tache.id ? await db.lireTache(tache.id) : null;
+  if (!tache.quartId) tache.quartId = (await quartCourant()).id;
+  if (!avant || avant.statut !== tache.statut) {
+    tache.historique = [...(tache.historique || []), { statut: tache.statut, quand: Date.now() }];
+    if (tache.statut === "ferme" || tache.statut === "termine") tache.finieLe = Date.now();
+  }
+  const id = await db.sauverTache(tache);
+  // Photos prises avant le premier enregistrement : rattachées maintenant.
+  for (const p of photosEnAttente) await db.sauverPhoto({ ...p, tacheId: id });
+  photosEnAttente = [];
+  await majCompteurPhotos(id);
+  quandChange();
+  rendre();
+  return id;
+}
+async function majCompteurPhotos(id) {
+  const tache = await db.lireTache(id);
+  if (!tache) return;
+  const n = (await db.photosDe(id)).length;
+  if (tache.nbPhotos !== n) await db.sauverTache({ ...tache, nbPhotos: n });
+}
+$("#tache-annuler").onclick = () => { photosEnAttente = []; $("#feuille-tache").hidden = true; };
+$("#tache-supprimer").onclick = async () => {
+  if (!enEdition || !confirm(t("taches.supprimerConfirm"))) return;
+  await db.supprimerTaches([enEdition.id]);
+  $("#feuille-tache").hidden = true;
+  quandChange();
+  rendre();
+};
+$("#taches-ajouter").onclick = () => ouvrirFormulaire();
+
+// ---------- Collègues dans la tâche (puces à cocher + ajout rapide) ----------
+function rendreCollegues(choisis) {
+  const zone = $("#tache-collegues");
+  const tous = [...new Set([...collegues.liste(), ...choisis])];
+  zone.replaceChildren(...tous.map((nom) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "puce";
+    b.dataset.nom = nom;
+    b.textContent = nom;
+    b.setAttribute("aria-pressed", String(choisis.includes(nom)));
+    b.onclick = () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+    return b;
+  }));
+}
+$("#tache-collegue-ajouter").onclick = () => {
+  const nom = prompt(t("collegues.ajouterPrompt"));
+  if (!nom?.trim()) return;
+  collegues.ajouter(nom);
+  const choisis = [...document.querySelectorAll("#tache-collegues button[aria-pressed=true]")].map((b) => b.dataset.nom);
+  rendreCollegues([...choisis, nom.trim()]);
+};
+
+// ---------- Références techniques (manuel + page, ou document / lien) ----------
+let referencesEnCours = [];
+function rendreReferences(liste) {
+  referencesEnCours = [...liste];
+  const zone = $("#tache-references");
+  zone.replaceChildren(...referencesEnCours.map((r, i) => {
+    const ligne = document.createElement("div");
+    ligne.className = "reference";
+    const ouvrir = document.createElement("button");
+    ouvrir.type = "button";
+    ouvrir.className = "lien-reference";
+    ouvrir.textContent = r.manuel ? `📚 ${r.manuel.replace(/\.pdf$/i, "").replace(/_/g, " ")}${r.page ? ` — p. ${r.page}` : ""}` : `${r.lien ? "🔗" : "📄"} ${r.texte}`;
+    ouvrir.onclick = () => { if (r.manuel) ouvrirManuel(r.manuel, r.page || null); else if (r.lien) window.open(r.lien, "_blank", "noopener"); };
+    const retirer = document.createElement("button");
+    retirer.type = "button";
+    retirer.className = "retirer";
+    retirer.setAttribute("aria-label", t("commun.supprimer"));
+    retirer.textContent = "✕";
+    retirer.onclick = () => { referencesEnCours.splice(i, 1); rendreReferences(referencesEnCours); };
+    ligne.append(ouvrir, retirer);
+    return ligne;
+  }));
+}
+$("#tache-reference-ajouter").onclick = async () => {
+  const manuels = await db.listeManuels();
+  const choix = $("#reference-manuel");
+  choix.replaceChildren(new Option(t("references.autreDocument"), ""), ...manuels.sort((a, b) => a.nom.localeCompare(b.nom))
+    .map((m) => new Option(m.nom.replace(/\.pdf$/i, "").replace(/_/g, " "), m.nom)));
+  $("#reference-page").value = "";
+  $("#reference-texte").value = "";
+  $("#bloc-reference").hidden = false;
+  majReference();
+};
+function majReference() {
+  const manuel = !!$("#reference-manuel").value;
+  $("#reference-page").closest("label").hidden = !manuel;
+  $("#reference-texte").closest("label").hidden = manuel;
+}
+$("#reference-manuel").onchange = majReference;
+$("#reference-valider").onclick = () => {
+  const manuel = $("#reference-manuel").value;
+  const texte = $("#reference-texte").value.trim();
+  if (manuel) referencesEnCours.push({ manuel, page: Number($("#reference-page").value) || null });
+  else if (texte) referencesEnCours.push({ texte, lien: /^https?:\/\//i.test(texte) ? texte : "" });
+  else return;
+  $("#bloc-reference").hidden = true;
+  rendreReferences(referencesEnCours);
+};
+$("#reference-annuler").onclick = () => { $("#bloc-reference").hidden = true; };
+
+// ---------- Photos de la tâche (galerie ou appareil photo ; jamais de section Photos séparée) ----------
+/** Réduit une photo (1600 px max) pour garder le téléphone léger. */
+async function reduire(fichier) {
+  const image = await createImageBitmap(fichier);
+  const ratio = Math.min(1, 1600 / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.width * ratio);
+  canvas.height = Math.round(image.height * ratio);
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close?.();
+  return new Promise((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
+}
+let urlsPhotos = [];
+async function rendrePhotos() {
+  urlsPhotos.forEach((u) => URL.revokeObjectURL(u));
+  urlsPhotos = [];
+  const photos = [...(enEdition?.id ? await db.photosDe(enEdition.id) : []), ...photosEnAttente.map((p, i) => ({ ...p, id: `attente-${i}` }))];
+  const zone = $("#tache-photos");
+  zone.replaceChildren(...photos.map((p) => {
+    const url = URL.createObjectURL(p.blob);
+    urlsPhotos.push(url);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "vignette";
+    b.dataset.id = p.id;
+    b.setAttribute("aria-label", p.description || t("photos.photo"));
+    b.innerHTML = `<img src="${url}" alt="">${p.description ? `<small>${echapper(p.description)}</small>` : ""}`;
+    b.onclick = () => voirPhoto(url, p.description);
+    return b;
+  }));
+}
+async function ajouterPhotos(fichiers, remplacerId = null) {
+  for (const f of fichiers) {
+    try {
+      const blob = await reduire(f);
+      if (remplacerId) {
+        const ancienne = await db.lirePhoto(remplacerId);
+        await db.sauverPhoto({ ...ancienne, blob });
+      } else if (enEdition?.id) {
+        await db.sauverPhoto({ tacheId: enEdition.id, blob, description: "", cree: Date.now() });
+      } else {
+        photosEnAttente.push({ blob, description: "", cree: Date.now() });
+      }
+    } catch (err) { console.error(err); toast(t("photos.illisible")); }
+  }
+  if (enEdition?.id) await majCompteurPhotos(enEdition.id);
+  await rendrePhotos();
+}
+for (const id of ["#photo-camera", "#photo-galerie"]) {
+  $(id).addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; ajouterPhotos(f); });
+}
+let remplacement = null;
+$("#photo-remplacer").addEventListener("change", (e) => {
+  const f = [...e.target.files];
+  e.target.value = "";
+  if (f.length && remplacement) ajouterPhotos(f.slice(0, 1), remplacement);
+  remplacement = null;
+});
+// Appui long sur une photo : description · remplacer · supprimer.
+appuiLongSur($("#tache-photos"), ".vignette", (el, x, y) => {
+  const id = el.dataset.id;
+  const enAttente = String(id).startsWith("attente-");
+  const index = enAttente ? Number(id.slice(8)) : null;
+  menuContextuel([
+    ["✎", t("photos.description"), async () => {
+      const p = enAttente ? photosEnAttente[index] : await db.lirePhoto(Number(id));
+      const texte = prompt(t("photos.descriptionPrompt"), p?.description || "");
+      if (texte == null) return;
+      if (enAttente) photosEnAttente[index].description = texte.trim();
+      else await db.sauverPhoto({ ...p, description: texte.trim() });
+      rendrePhotos();
+    }],
+    ...(enAttente ? [] : [["🔄", t("photos.remplacer"), () => { remplacement = Number(id); $("#photo-remplacer").click(); }]]),
+    ["🗑", t("commun.supprimer"), async () => {
+      if (!confirm(t("photos.supprimerConfirm"))) return;
+      if (enAttente) photosEnAttente.splice(index, 1);
+      else { await db.supprimerPhoto(Number(id)); await majCompteurPhotos(enEdition.id); }
+      rendrePhotos();
+    }, true],
+  ], x, y);
+});
+/** Visionneuse de photo plein écran. */
+function voirPhoto(url, description) {
+  $("#photo-grande").src = url;
+  $("#photo-legende").textContent = description || "";
+  $("#visionneuse-photo").hidden = false;
+}
+$("#photo-fermer").onclick = () => { $("#visionneuse-photo").hidden = true; $("#photo-grande").removeAttribute("src"); };
+
+// ---------- Appui long sur une tâche ----------
+appuiLongSur($("#taches-liste"), ".carte-tache", async (el, x, y) => {
+  const tache = await db.lireTache(Number(el.dataset.id));
+  if (!tache) return;
+  const changer = (statut) => async () => { await enregistrer({ ...tache, statut }); toast(t(`statut.${statut}`)); };
+  const actions = [["✎", t("appui.modifier"), () => ouvrirFormulaire(tache.id)]];
+  if (estWo(tache) && tache.statut !== "ferme") actions.push(["✅", t("taches.fermerWo"), changer("ferme")]);
+  if (!estWo(tache) && tache.statut !== "termine") actions.push(["✅", t("taches.terminer"), changer("termine")]);
+  if (tache.statut === "afaire") actions.push(["▶", t("taches.commencer"), changer("encours")]);
+  if (FINIS.has(tache.statut)) actions.push(["↺", t("taches.rouvrir"), changer("encours")]);
+  if (echeanceDe(tache) && tache.statut !== "ferme") actions.push(["📅", t("alarmes.calendrier"), () => exporterCalendrier(tache)]);
+  if (navigator.share) actions.push(["📤", t("commun.partager"), () => navigator.share({ text: resumeTexte(tache) }).catch(() => {})]);
+  actions.push(["🗑", t("commun.supprimer"), async () => {
+    if (!confirm(t("taches.supprimerConfirm"))) return;
+    await db.supprimerTaches([tache.id]);
+    quandChange();
+    rendre();
+  }, true]);
+  menuContextuel(actions, x, y);
+});
+
+/** Résumé texte d'une tâche (partage, rapport). */
+export function resumeTexte(tache) {
+  const l = [`${CATEGORIES[tache.categorie] || ""} ${tache.titre}`];
+  if (numeroWo(tache)) l.push(`WO ${tache.wo?.numero || ""}${tache.wo?.nouveauNumero ? ` → ${tache.wo.nouveauNumero}` : ""}`);
+  if (tache.description) l.push(tache.description);
+  if (tache.action) l.push(`${t("taches.champ.action")} : ${tache.action}`);
+  if (echeanceDe(tache)) l.push(`${t("taches.champ.echeance")} : ${quand(echeanceDe(tache))}`);
+  l.push(`${t("taches.champ.statut")} : ${t(`statut.${tache.statut}`)}`);
+  if (tache.collegues?.length) l.push(`👥 ${tache.collegues.join(", ")}`);
+  if (tache.notes) l.push(tache.notes);
+  return l.join("\n");
+}
+
+// ---------- 📅 Rappel dans le Calendrier (fonctionne même app fermée) ----------
+/** Fichier .ics avec alarmes 30 min avant et à l'échéance ; même identifiant = mise à jour de l'événement. */
+export function exporterCalendrier(tache) {
+  const fin = echeanceDe(tache);
+  if (!fin) return;
+  const ics = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const echapperIcs = (s) => String(s).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
+  const titre = `${numeroWo(tache) ? `WO ${numeroWo(tache)} — ` : ""}${tache.titre}`;
+  const contenu = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ElectricByFranck//S&C//FR", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    `UID:tache-${tache.id}@manuels-st`, `SEQUENCE:${Math.floor(Date.now() / 1000)}`, `DTSTAMP:${ics(Date.now())}`,
+    `DTSTART:${ics(fin)}`, `DTEND:${ics(fin + 15 * 60e3)}`, `SUMMARY:${echapperIcs(`⏰ ${titre}`)}`,
+    `DESCRIPTION:${echapperIcs(resumeTexte(tache))}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT30M", `DESCRIPTION:${echapperIcs(titre)}`, "END:VALARM",
+    "BEGIN:VALARM", "ACTION:AUDIO", "TRIGGER:PT0S", `DESCRIPTION:${echapperIcs(titre)}`, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const fichier = new File([contenu], `echeance-${numeroWo(tache) || tache.id}.ics`, { type: "text/calendar" });
+  if (navigator.canShare?.({ files: [fichier] })) navigator.share({ files: [fichier] }).catch(() => {});
+  else { const a = document.createElement("a"); a.href = URL.createObjectURL(fichier); a.download = fichier.name; a.click(); }
+}
+
+// ---------- Recherche ----------
+let pause = null;
+$("#taches-recherche").addEventListener("input", () => { clearTimeout(pause); pause = setTimeout(rendre, 200); });
+brancherEffacer($("#taches-recherche"), rendre);
+
+/** Démarrage. changement : appelé quand une tâche change (alarmes, rapport). */
+export function initTaches({ changement }) {
+  quandChange = changement;
+  rendreFiltres();
+  window.addEventListener("langue", () => { rendreFiltres(); rendre(); });
+}
+export { ouvrirFormulaire };

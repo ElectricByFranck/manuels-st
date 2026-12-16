@@ -169,3 +169,30 @@ export function brancherHistorique(champ, zone, lancer, filtre = () => true) {
   champ.addEventListener("input", afficher);
   champ.addEventListener("blur", () => setTimeout(() => { zone.hidden = true; }, 200));
 }
+
+// ---------- ✕ dans chaque barre de recherche : vide tout le champ d'un toucher ----------
+/** Ajoute un petit bouton ✕ (visible quand le champ n'est pas vide). apres() : relancer l'affichage. */
+export function brancherEffacer(champ, apres = () => {}) {
+  if (champ.parentElement?.classList.contains("champ-recherche")) return;
+  const boite = document.createElement("span");
+  boite.className = "champ-recherche";
+  champ.replaceWith(boite);
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.className = "effacer-champ";
+  bouton.textContent = "✕";
+  bouton.dataset.i18nAriaLabel = "commun.effacer";
+  bouton.setAttribute("aria-label", t("commun.effacer"));
+  boite.append(champ, bouton);
+  const maj = () => { bouton.hidden = !champ.value; };
+  bouton.onmousedown = (e) => e.preventDefault(); // garde le clavier ouvert
+  bouton.onclick = () => {
+    champ.value = "";
+    maj();
+    champ.dispatchEvent(new Event("input", { bubbles: true }));
+    apres();
+    champ.focus();
+  };
+  champ.addEventListener("input", maj);
+  maj();
+}

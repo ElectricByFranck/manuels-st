@@ -1,27 +1,31 @@
 // S&C ElectricByFranck · © 2026 ElectricByFranck · EBF-24AD-74AA-AFC7 · voir LICENSE.md
-// Démarrage et navigation. L'app : 📚 Manuels (accueil) · 📓 Carnet · ⚙️ Réglages · 💬 Agent IA (optionnel).
+// Démarrage et navigation. L'app : 📋 Quart (accueil : tâches, WO, checklist, rapport) · 📚 Manuels · 📓 Carnet · ⚙️ Réglages · 💬 Agent IA (optionnel).
 // Tout est stocké sur le téléphone ; seul l'agent IA (si tu l'actives) envoie des pages de manuels à ton service d'IA.
 import * as db from "./db.js";
 import { t, appliquer as appliquerTraductions } from "./i18n.js";
-import { $ } from "./interface.js";
+import { $, brancherEffacer } from "./interface.js";
 import { initApparence } from "./apparence.js";
 import * as manuels from "./manuels.js";
 import * as carnet from "./carnet.js";
 import { initReglages, iaActive, ouvrirPage as ouvrirReglages } from "./reglages.js";
 import * as agentUi from "./agent-ui.js";
 import * as agent from "./agent-local.js";
+import * as taches from "./taches.js";
+import * as quart from "./quart.js";
+import * as rapport from "./rapport.js";
+import { initAlarmes, verifier as verifierRetards } from "./alarmes.js";
 // Identifiant d'origine de l'app (sans effet sur son fonctionnement).
 document.documentElement.dataset.origine = "EBF-24AD-74AA-AFC7";
 
 // ---------- Navigation : menu latéral (☰) ----------
-const TITRES = { manuels: "vue.manuels", carnet: "vue.carnet", questions: "vue.questions", reglages: "vue.reglages" };
-let vueCourante = "manuels";
+const TITRES = { quart: "vue.quart", manuels: "vue.manuels", carnet: "vue.carnet", questions: "vue.questions", reglages: "vue.reglages" };
+let vueCourante = "quart";
 
 function majTitre() {
   $("#titre-vue").textContent = vueCourante === "questions" ? (agentUi.titreConversation() || t("conv.nouvelle")) : t(TITRES[vueCourante]);
 }
 function afficher(vue) {
-  if (vue === "questions" && !iaActive()) vue = "manuels";
+  if (vue === "questions" && !iaActive()) vue = "quart";
   for (const v of document.querySelectorAll(".vue")) v.hidden = v.id !== `vue-${vue}`;
   for (const b of document.querySelectorAll("#menu-principal button")) {
     b.classList.toggle("actif", b.dataset.vue === vue);
@@ -32,6 +36,7 @@ function afficher(vue) {
   majTitre();
   $("#defile").scrollTo(0, 0);
   fermerTiroir();
+  if (vue === "quart") rendreQuart();
   if (vue === "manuels") manuels.rendre();
   if (vue === "carnet") carnet.rendre();
   if (vue === "reglages") ouvrirReglages("accueil");
@@ -44,7 +49,7 @@ function majIa() {
   $('#menu-principal [data-vue="questions"]').hidden = !actif;
   $("#bloc-conversations").hidden = !actif;
   $("#conv-nouvelle").hidden = !actif;
-  if (!actif && vueCourante === "questions") afficher("manuels");
+  if (!actif && vueCourante === "questions") afficher("quart");
 }
 
 const tiroirOuvert = () => $("#tiroir").classList.contains("ouvert");
@@ -128,6 +133,19 @@ document.addEventListener("touchcancel", () => {
   geste = null;
 });
 
+// ---------- 📋 Quart : onglets Tâches · Checklist · Rapport ----------
+let ongletQuart = "taches";
+function rendreQuart() {
+  quart.majEnTete();
+  for (const b of document.querySelectorAll("#onglets-quart [role=tab]")) b.setAttribute("aria-selected", String(b.dataset.onglet === ongletQuart));
+  for (const p of document.querySelectorAll("#vue-quart .onglet")) p.hidden = p.dataset.onglet !== ongletQuart;
+  if (ongletQuart === "taches") taches.rendre();
+  if (ongletQuart === "checklist") quart.rendreChecklist();
+  if (ongletQuart === "rapport") { quart.rendreObservations(); quart.rendreNote(); rapport.rendre(); }
+}
+for (const b of document.querySelectorAll("#onglets-quart [role=tab]")) b.onclick = () => { ongletQuart = b.dataset.onglet; rendreQuart(); };
+window.addEventListener("quart", () => { if (vueCourante === "quart") rendreQuart(); verifierRetards(); });
+
 // ---------- Réseau ----------
 function majReseau() { $("#reseau").hidden = navigator.onLine; }
 addEventListener("online", majReseau);
@@ -143,7 +161,11 @@ initReglages({
 });
 majIa();
 majReseau();
-afficher("manuels");
+// ✕ dans chaque barre de recherche (vide le champ d'un toucher).
+for (const champ of document.querySelectorAll("input[type=search]")) brancherEffacer(champ);
+taches.initTaches({ changement: () => verifierRetards() });
+initAlarmes({ ouvrirTache: (id) => { afficher("quart"); ongletQuart = "taches"; rendreQuart(); taches.ouvrirFormulaire(id); } });
+afficher("quart");
 window.addEventListener("langue", majTitre);
 // Une seule fois : l'ancienne Mémoire devient des notes du carnet ; ses pages quittent la recherche (et l'IA).
 carnet.migrerMemoire()

@@ -6,6 +6,9 @@ import { t, langue, LANGUES, changerLangue } from "./i18n.js";
 import { $, echapper, toast } from "./interface.js";
 import * as carnet from "./carnet.js";
 import { exporterSources } from "./manuels.js";
+import { collegues } from "./taches.js";
+import { autoriserNotifications } from "./alarmes.js";
+import { menuContextuel, appuiLongSur } from "./interface.js";
 
 let quandIaChange = () => {};
 let quandConversationsEffacees = () => {};
@@ -19,6 +22,7 @@ export function ouvrirPage(nom) {
   $("#defile").scrollTo(0, 0);
   if (nom === "accueil") majValeurs();
   if (nom === "agent") majAgent();
+  if (nom === "collegues") rendreCollegues();
   const titre = document.querySelector(`.reglages-page[data-page="${nom}"] h2`);
   if (titre && nom !== "accueil") { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
 }
@@ -32,6 +36,9 @@ async function majValeurs() {
   const conf = await cloud.configuration().catch(() => null);
   $("#valeur-agent").textContent = !iaActive() ? t("reglages.inactive") : conf?.cle ? cloud.SERVICES[conf.service].nom : t("reglages.agentNonConfigure");
   $("#ligne-effacer-conv").hidden = !iaActive();
+  $("#valeur-collegues").textContent = String(collegues.liste().length);
+  $("#valeur-notifications").textContent = !("Notification" in window) ? t("notifications.indisponibles")
+    : t(`notifications.${Notification.permission}`);
 }
 fetch("sw.js").then((r) => r.text()).then((code) => {
   $("#valeur-version").textContent = code.match(/VERSION = "([^"]+)"/)?.[1] || "—";
@@ -153,6 +160,38 @@ $("#fichier-index").addEventListener("change", async (e) => {
     etat.textContent = t("import.indexErreur", { erreur: String(err?.message || err).slice(0, 120) });
   }
 });
+
+// ---------- 👥 Collègues (liste réutilisable dans les tâches) ----------
+function rendreCollegues() {
+  const liste = collegues.liste();
+  $("#liste-collegues").replaceChildren(...(liste.length ? liste : [null]).map((nom) => {
+    const li = document.createElement("li");
+    const ligne = document.createElement("div");
+    ligne.className = "reglages-ligne statique";
+    if (nom) { li.dataset.nom = nom; ligne.innerHTML = `<span class="ligne-icone" aria-hidden="true">👤</span><span class="ligne-nom">${echapper(nom)}</span>`; }
+    else ligne.innerHTML = `<span class="ligne-nom aide">${echapper(t("collegues.vide"))}</span>`;
+    li.append(ligne);
+    return li;
+  }));
+}
+$("#collegue-ajouter").onclick = () => {
+  const nom = prompt(t("collegues.ajouterPrompt"));
+  if (nom?.trim()) { collegues.ajouter(nom); rendreCollegues(); }
+};
+appuiLongSur($("#liste-collegues"), "li[data-nom]", (li, x, y) => {
+  const nom = li.dataset.nom;
+  menuContextuel([
+    ["✎", t("collegues.renommer"), () => { const n = prompt(t("collegues.renommerPrompt"), nom); if (n?.trim()) { collegues.renommer(nom, n); rendreCollegues(); } }],
+    ["🗑", t("commun.supprimer"), () => { if (confirm(t("collegues.supprimerConfirm", { nom }))) { collegues.retirer(nom); rendreCollegues(); } }, true],
+  ], x, y);
+});
+
+// ---------- 🔔 Notifications des WO en retard ----------
+$("#notifications-activer").onclick = async () => {
+  const etat = await autoriserNotifications();
+  toast(t(`notifications.${etat}`));
+  majValeurs();
+};
 
 // ---------- Données ----------
 $("#carnet-exporter").onclick = () => carnet.exporter();

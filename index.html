@@ -30,9 +30,76 @@
       <button id="conv-nouvelle" class="icone" data-i18n-aria-label="conv.nouvelle" aria-label="Nouvelle conversation" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
     </div>
   </header>
+  <!-- Work Orders en retard : visible partout tant qu'ils ne sont pas fermés -->
+  <div id="bandeau-retards" role="alert" hidden></div>
 
-  <!-- 📚 Manuels (écran d'accueil) -->
-  <section id="vue-manuels" class="vue">
+  <!-- 📋 Quart : tâches du superviseur et Work Orders · checklist personnelle · rapport du matin -->
+  <section id="vue-quart" class="vue" hidden>
+    <p id="quart-debut" class="quart-debut"></p>
+    <div class="onglets" role="tablist" id="onglets-quart">
+      <button type="button" role="tab" data-onglet="taches" aria-selected="true" data-i18n="quart.onglet.taches">📋 Tâches</button>
+      <button type="button" role="tab" data-onglet="checklist" aria-selected="false" data-i18n="quart.onglet.checklist">☑ Checklist</button>
+      <button type="button" role="tab" data-onglet="rapport" aria-selected="false" data-i18n="quart.onglet.rapport">📄 Rapport</button>
+    </div>
+
+    <div class="onglet" data-onglet="taches" role="tabpanel">
+      <button id="taches-ajouter" type="button" class="pleine" data-i18n="taches.ajouter">＋ Nouvelle tâche</button>
+      <input id="taches-recherche" type="search" data-i18n-placeholder="taches.recherche" placeholder="🔎 Chercher une tâche ou un WO" data-i18n-aria-label="taches.recherche" aria-label="Chercher une tâche ou un WO" enterkeyhint="search" autocomplete="off">
+      <div id="taches-filtres" class="filtres defile-x" role="group" data-i18n-aria-label="carnet.filtrer" aria-label="Filtrer"></div>
+      <div id="taches-liste" aria-live="polite"></div>
+    </div>
+
+    <div class="onglet" data-onglet="checklist" role="tabpanel" hidden>
+      <div class="progression-checklist"><span id="checklist-progression"></span><progress id="checklist-barre" max="1" value="0"></progress></div>
+      <ul id="checklist-liste" class="liste-checklist"></ul>
+      <button id="checklist-ajouter" type="button" class="secondaire" data-i18n="checklist.ajouter">＋ Ajouter un élément</button>
+    </div>
+
+    <div class="onglet" data-onglet="rapport" role="tabpanel" hidden>
+      <h3 class="titre-section" data-i18n="observation.titre">Observations du quart</h3>
+      <div id="observations-liste"></div>
+      <div id="bloc-observation" class="reglages-carte" hidden>
+        <label><span data-i18n="observation.type">Type</span>
+          <select id="observation-type">
+            <option value="complication" data-i18n="observation.complication">Complication technique</option>
+            <option value="comportement" data-i18n="observation.comportement">Comportement inattendu d'un équipement</option>
+            <option value="operationnel" data-i18n="observation.operationnel">Difficulté opérationnelle</option>
+            <option value="retard" data-i18n="observation.retard">Retard</option>
+            <option value="securite" data-i18n="observation.securite">Observation de sécurité</option>
+            <option value="communication" data-i18n="observation.communication">Problème de communication</option>
+            <option value="nonResolu" data-i18n="observation.nonResolu">Problème non résolu</option>
+            <option value="prochainQuart" data-i18n="observation.prochainQuart">À l'attention du prochain quart</option>
+          </select></label>
+        <textarea id="observation-texte" rows="4" data-i18n-aria-label="observation.texte" aria-label="Observation"></textarea>
+        <div class="deux"><button id="observation-annuler" type="button" class="secondaire" data-i18n="commun.annuler">Annuler</button>
+          <button id="observation-valider" type="button" data-i18n="commun.enregistrer">Enregistrer</button></div>
+      </div>
+      <button id="observation-ajouter" type="button" class="secondaire" data-i18n="observation.ajouter">＋ Observation</button>
+
+      <h3 class="titre-section" data-i18n="note.titre">Note du quart</h3>
+      <div id="note-quart" class="note-quart" role="radiogroup" data-i18n-aria-label="note.titre" aria-label="Note du quart"></div>
+      <p class="sous-titre" data-i18n="note.aime">👍 Ce que j'ai aimé</p>
+      <div id="note-positifs" class="puces"></div>
+      <p class="sous-titre" data-i18n="note.pasAime">👎 Ce que je n'ai pas aimé</p>
+      <div id="note-negatifs" class="puces"></div>
+      <textarea id="note-commentaire" rows="2" data-i18n-placeholder="note.autre" placeholder="Autre chose à noter…" data-i18n-aria-label="note.autre" aria-label="Autre chose à noter"></textarea>
+
+      <h3 class="titre-section" data-i18n="rapport.titre">Rapport du matin</h3>
+      <button id="rapport-generer" type="button" class="pleine" data-i18n="rapport.generer">⚙ Générer le rapport</button>
+      <textarea id="rapport-texte" rows="16" class="texte-rapport" data-i18n-aria-label="rapport.titre" aria-label="Rapport du matin"></textarea>
+      <p id="rapport-etat" class="reglages-note" role="status"></p>
+      <label class="case-option"><input type="checkbox" id="rapport-photos" checked> <span data-i18n="rapport.joindrePhotos">Joindre les photos des tâches</span></label>
+      <div class="deux">
+        <button id="rapport-approuver" type="button" data-i18n="rapport.approuver">✓ Approuver</button>
+        <button id="rapport-copier" type="button" class="secondaire" data-i18n="commun.copier">Copier</button>
+      </div>
+      <button id="rapport-envoyer" type="button" class="pleine" data-i18n="rapport.envoyer">📤 Envoyer le rapport</button>
+      <button id="quart-nouveau" type="button" class="secondaire pleine" data-i18n="quart.nouveau">🌅 Commencer un nouveau quart</button>
+    </div>
+  </section>
+
+  <!-- 📚 Manuels -->
+  <section id="vue-manuels" class="vue" hidden>
     <button id="manuels-ajouter" type="button" class="pleine" data-i18n="manuels.ajouter">＋ Ajouter des manuels</button>
     <div id="import-etat" hidden>
       <progress id="import-barre" max="1" value="0"></progress>
@@ -72,7 +139,6 @@
       <button type="button" data-type="note" aria-pressed="false" data-i18n="carnet.filtre.note">🔧 Notes</button>
     </div>
     <div id="carnet-liste" aria-live="polite"></div>
-    <p class="aide" data-i18n="carnet.prive">🔒 Ton carnet reste sur ce téléphone. Il n'est jamais envoyé à l'IA.</p>
   </section>
 
   <!-- 💬 Agent IA (optionnel) -->
@@ -101,6 +167,12 @@
         <li><button type="button" class="reglages-ligne" data-ouvrir="apparence">
           <span class="ligne-icone" aria-hidden="true">🎨</span><span class="ligne-nom" data-i18n="reglages.apparence">Apparence</span>
           <span class="ligne-valeur" id="valeur-apparence"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+        <li><button type="button" class="reglages-ligne" data-ouvrir="collegues">
+          <span class="ligne-icone" aria-hidden="true">👥</span><span class="ligne-nom" data-i18n="reglages.collegues">Collègues</span>
+          <span class="ligne-valeur" id="valeur-collegues"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+        <li><button type="button" class="reglages-ligne" id="notifications-activer">
+          <span class="ligne-icone" aria-hidden="true">🔔</span><span class="ligne-nom" data-i18n="reglages.notifications">Notifications des WO en retard</span>
+          <span class="ligne-valeur" id="valeur-notifications"></span></button></li>
       </ul>
 
       <h2 class="reglages-groupe" data-i18n="reglages.assistant">Assistant</h2>
@@ -128,6 +200,8 @@
         <li><div class="reglages-ligne statique">
           <span class="ligne-icone" aria-hidden="true">ℹ️</span><span class="ligne-nom" data-i18n="reglages.version">Version</span>
           <span class="ligne-valeur" id="valeur-version">—</span></div></li>
+        <li><button type="button" class="reglages-ligne" data-ouvrir="confidentialite">
+          <span class="ligne-icone" aria-hidden="true">🔒</span><span class="ligne-nom" data-i18n="reglages.confidentialite">Confidentialité</span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
         <li><a class="reglages-ligne" href="https://github.com/ElectricByFranck/manuels-st#readme" target="_blank" rel="noopener">
           <span class="ligne-icone" aria-hidden="true">📘</span><span class="ligne-nom" data-i18n="reglages.guide">Guide d'utilisation</span><span class="ligne-chevron" aria-hidden="true">↗</span></a></li>
         <li><a class="reglages-ligne" href="https://github.com/ElectricByFranck/manuels-st/blob/main/LICENSE.md" target="_blank" rel="noopener">
@@ -143,6 +217,21 @@
         <h2 data-i18n="reglages.langue">Langue</h2></div>
       <ul class="reglages-liste" id="liste-langues" role="radiogroup" data-i18n-aria-label="reglages.langue" aria-label="Langue"></ul>
       <p class="reglages-note" data-i18n="langue.note">La langue de l'interface.</p>
+    </div>
+
+    <!-- Collègues (liste réutilisable dans les tâches) -->
+    <div class="reglages-page" data-page="collegues" hidden>
+      <div class="reglages-entete"><button type="button" class="reglages-retour" data-retour><span aria-hidden="true">‹</span> <span data-i18n="reglages.titre">Réglages</span></button>
+        <h2 data-i18n="reglages.collegues">Collègues</h2></div>
+      <ul class="reglages-liste" id="liste-collegues"></ul>
+      <button id="collegue-ajouter" type="button" class="secondaire pleine" data-i18n="collegues.ajouter">＋ Ajouter un collègue</button>
+    </div>
+
+    <!-- Confidentialité -->
+    <div class="reglages-page" data-page="confidentialite" hidden>
+      <div class="reglages-entete"><button type="button" class="reglages-retour" data-retour><span aria-hidden="true">‹</span> <span data-i18n="reglages.titre">Réglages</span></button>
+        <h2 data-i18n="reglages.confidentialite">Confidentialité</h2></div>
+      <div class="reglages-carte"><p data-i18n="confidentialite.texte">Tout reste sur ce téléphone : manuels, carnet, tâches, Work Orders, photos, checklist et rapports. Rien n'est envoyé ailleurs. Seul l'agent IA, si tu l'actives, envoie ta question et les pages de manuels trouvées à ton service d'IA ; ton carnet, tes tâches et tes photos ne lui sont jamais envoyés.</p></div>
     </div>
 
     <!-- Apparence -->
@@ -216,6 +305,7 @@
       <button id="tiroir-fermer" type="button" class="icone" data-i18n-aria-label="menu.fermer" aria-label="Fermer le menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <nav id="menu-principal">
+      <button type="button" data-vue="quart"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1 1 2-2M4 12l1 1 2-2M4 19l1 1 2-2"/></svg><span data-i18n="vue.quart">Quart</span></button>
       <button type="button" data-vue="manuels"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg><span data-i18n="vue.manuels">Manuels</span></button>
       <button type="button" data-vue="carnet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM6 3v18M10 8h5M10 12h5"/></svg><span data-i18n="vue.carnet">Carnet</span></button>
       <button type="button" data-vue="questions" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg><span data-i18n="vue.questions">Agent IA</span></button>
@@ -227,6 +317,95 @@
       <div id="tiroir-conversations"></div>
     </div>
   </aside>
+
+  <!-- Tâche du superviseur / Work Order (une à la fois) -->
+  <div id="feuille-tache" class="feuille" role="dialog" aria-modal="true" aria-labelledby="tache-feuille-titre" hidden>
+    <form id="form-tache">
+      <div class="barre">
+        <button type="button" id="tache-annuler" class="secondaire" data-i18n="commun.annuler">Annuler</button>
+        <span id="tache-feuille-titre"></span>
+        <button type="submit" data-i18n="commun.enregistrer">Enregistrer</button>
+      </div>
+      <div class="champs">
+        <label><span data-i18n="taches.champ.titre">Titre</span><input name="titre" autocomplete="off" required></label>
+        <label><span data-i18n="taches.champ.description">Description</span><textarea name="description" rows="3"></textarea></label>
+        <div class="deux">
+          <label><span data-i18n="taches.champ.categorie">Catégorie</span><select name="categorie">
+            <option value="preventive" data-i18n="categorie.option.preventive">🛠 Maintenance préventive</option>
+            <option value="corrective" data-i18n="categorie.option.corrective">🔧 Maintenance corrective</option>
+            <option value="inspection" data-i18n="categorie.option.inspection">🔍 Inspection</option>
+            <option value="projet" data-i18n="categorie.option.projet">📐 Projet</option>
+            <option value="depannage" data-i18n="categorie.option.depannage">🩺 Dépannage</option>
+            <option value="wo" data-i18n="categorie.option.wo">🧾 Work Order</option>
+            <option value="autre" data-i18n="categorie.option.autre">📌 Autre</option></select></label>
+          <label><span data-i18n="taches.champ.statut">Statut</span><select name="statut">
+            <option value="afaire" data-i18n="statut.afaire">À faire</option>
+            <option value="encours" data-i18n="statut.encours">En cours</option>
+            <option value="attente" data-i18n="statut.attente">En attente</option>
+            <option value="termine" data-i18n="statut.termine">Terminé</option>
+            <option value="ferme" data-i18n="statut.ferme">Fermé</option></select></label>
+        </div>
+        <label><span data-i18n="taches.champ.origine">Provenance</span><select name="origine">
+          <option value="assignee" data-i18n="origine.assignee">Assignée pendant mon quart</option>
+          <option value="recue" data-i18n="origine.recue">WO reçu pendant mon quart</option>
+          <option value="autreQuart" data-i18n="origine.autreQuart">WO d'un autre quart (suivi)</option></select></label>
+        <div class="deux">
+          <label><span data-i18n="taches.champ.date">Date et heure</span><input name="date" type="datetime-local"></label>
+          <label><span data-i18n="taches.champ.echeance">Échéance</span><input name="echeance" type="datetime-local"></label>
+        </div>
+        <label><span data-i18n="taches.champ.woNumero">N° de Work Order</span><input name="woNumero" autocomplete="off" inputmode="text"></label>
+        <label><span data-i18n="taches.champ.action">Réponse ou action requise</span><textarea name="action" rows="2"></textarea></label>
+
+        <fieldset id="bloc-wo" class="bloc-wo" hidden>
+          <legend data-i18n="wo.suivi">Suivi du Work Order</legend>
+          <label><span data-i18n="wo.echeance">Échéance du WO</span><input name="woEcheance" type="datetime-local"></label>
+          <label class="case-option"><input name="woProlongation" type="checkbox"> <span data-i18n="wo.prolongation">Prolongation demandée</span></label>
+          <div id="bloc-prolongation" hidden>
+            <label><span data-i18n="wo.dateDemande">Date de la demande</span><input name="woDateDemande" type="datetime-local"></label>
+            <label><span data-i18n="wo.nouveauNumero">Nouveau n° de WO</span><input name="woNouveauNumero" autocomplete="off"></label>
+            <label><span data-i18n="wo.nouvelleEcheance">Échéance révisée</span><input name="woNouvelleEcheance" type="datetime-local"></label>
+          </div>
+          <label><span data-i18n="wo.commentaires">Commentaires et informations utiles</span><textarea name="woCommentaires" rows="3"></textarea></label>
+        </fieldset>
+
+        <div class="bloc-champ">
+          <span class="etiquette" data-i18n="taches.champ.collegues">Collègues impliqués</span>
+          <div id="tache-collegues" class="puces"></div>
+          <button id="tache-collegue-ajouter" type="button" class="lien" data-i18n="collegues.ajouter">＋ Ajouter un collègue</button>
+        </div>
+        <div class="bloc-champ">
+          <span class="etiquette" data-i18n="taches.champ.references">Références techniques</span>
+          <div id="tache-references"></div>
+          <div id="bloc-reference" class="reglages-carte" hidden>
+            <label><span data-i18n="references.document">Document</span><select id="reference-manuel"></select></label>
+            <label><span data-i18n="references.page">Page</span><input id="reference-page" type="number" inputmode="numeric" min="1"></label>
+            <label><span data-i18n="references.texte">Plan, schéma, document ou lien</span><input id="reference-texte" autocomplete="off"></label>
+            <div class="deux"><button id="reference-annuler" type="button" class="secondaire" data-i18n="commun.annuler">Annuler</button>
+              <button id="reference-valider" type="button" data-i18n="references.ajouter">Ajouter</button></div>
+          </div>
+          <button id="tache-reference-ajouter" type="button" class="lien" data-i18n="references.ajouterBouton">＋ Ajouter une référence</button>
+        </div>
+        <div class="bloc-champ">
+          <span class="etiquette" data-i18n="taches.champ.photos">Photos</span>
+          <div id="tache-photos" class="vignettes"></div>
+          <div class="deux">
+            <label class="bouton secondaire"><span data-i18n="photos.prendre">📷 Prendre une photo</span><input id="photo-camera" type="file" accept="image/*" capture="environment" hidden></label>
+            <label class="bouton secondaire"><span data-i18n="photos.choisir">🖼 Depuis la photothèque</span><input id="photo-galerie" type="file" accept="image/*" multiple hidden></label>
+          </div>
+          <input id="photo-remplacer" type="file" accept="image/*" hidden>
+        </div>
+        <label><span data-i18n="taches.champ.notes">Notes</span><textarea name="notes" rows="3"></textarea></label>
+        <button type="button" id="tache-supprimer" class="secondaire danger" data-i18n="commun.supprimer" hidden>Supprimer</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Photo en grand -->
+  <div id="visionneuse-photo" role="dialog" aria-modal="true" data-i18n-aria-label="photos.photo" aria-label="Photo" hidden>
+    <button id="photo-fermer" type="button" class="secondaire" data-i18n-aria-label="commun.fermer" aria-label="Fermer">✕</button>
+    <img id="photo-grande" alt="">
+    <p id="photo-legende"></p>
+  </div>
 
   <!-- Ajouter des manuels depuis le téléphone (parcours guidé) -->
   <div id="feuille-ajout" class="feuille" role="dialog" aria-modal="true" aria-labelledby="ajout-titre" hidden>

@@ -587,3 +587,91 @@ button.action.modifier { align-self:flex-end; margin-top:-6px; }
 
 /* Agent IA optionnel : la zone de saisie et la flèche n'existent que sur son écran */
 body:not([data-vue="questions"]) #vers-bas { display:none; }
+
+/* ===== v38 : Quart — tâches, Work Orders, alarmes, checklist, rapport ===== */
+.quart-debut { color:var(--pale); font-size:calc(14px * var(--echelle)); margin:4px 4px 10px; }
+.onglets { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; background:var(--carte); border-radius:12px; padding:4px; margin-bottom:12px; }
+.onglets [role=tab] { background:none; color:var(--pale); padding:9px 4px; border-radius:9px; font-weight:600; font-size:calc(14px * var(--echelle)); }
+.onglets [role=tab][aria-selected="true"] { background:var(--carte2); color:var(--texte); box-shadow:0 1px 3px #0006; }
+.defile-x { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+.defile-x::-webkit-scrollbar { display:none; }
+.defile-x button { flex:none; white-space:nowrap; }
+.puces { display:flex; flex-wrap:wrap; gap:6px; }
+.puces .puce { background:var(--carte2); color:var(--texte); font-weight:500; padding:7px 12px; border-radius:16px; font-size:calc(14px * var(--echelle)); }
+.puces .puce[aria-pressed="true"] { background:var(--accent); color:var(--sur-accent); }
+.sous-titre { color:var(--pale); font-size:calc(14px * var(--echelle)); margin:12px 4px 6px; }
+.case-option { display:flex !important; align-items:center; gap:10px; color:var(--texte) !important; margin:8px 0; }
+.case-option input { width:22px; height:22px; flex:none; accent-color:var(--accent); }
+
+/* Cartes de tâche : icône de catégorie seule, statut en pastille */
+.carte-tache { display:flex !important; gap:12px; align-items:center; }
+.carte-tache .icone-categorie { flex:none; width:40px; height:40px; display:grid !important; place-items:center; border-radius:20px; background:var(--carte2); font-size:20px; }
+.carte-tache .entete b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.carte-tache .statut { flex:none; display:inline-block !important; font-size:calc(12px * var(--echelle)); padding:2px 8px; border-radius:10px; background:var(--carte2); color:var(--pale); }
+.statut-encours { color:#5aa9ff !important; } .statut-attente { color:var(--accent) !important; }
+.statut-termine, .statut-ferme { color:var(--ok) !important; }
+.carte-tache.finie { opacity:.6; }
+.carte-tache.retard { box-shadow:inset 3px 0 0 var(--ko); }
+.carte-tache.retard small { color:var(--ko); }
+
+/* Formulaire de tâche */
+.bloc-wo { border:1px solid var(--bord); border-radius:14px; padding:12px; display:grid; gap:12px; margin:0; }
+.bloc-wo legend { color:var(--accent); font-weight:600; padding:0 6px; }
+#bloc-prolongation { display:grid; gap:12px; }
+#bloc-prolongation[hidden] { display:none; }
+.bloc-champ { display:grid; gap:6px; }
+.bloc-champ .etiquette { color:var(--pale); font-size:calc(14px * var(--echelle)); }
+.reference { display:flex; align-items:center; gap:6px; background:var(--carte); border-radius:12px; margin-bottom:6px; }
+.reference .lien-reference { flex:1; text-align:left; background:none; color:var(--accent); font-weight:500; padding:10px 12px; overflow-wrap:anywhere; }
+.reference .retirer, .effacer-champ { background:none; color:var(--pale); padding:8px 12px; font-weight:400; }
+.vignettes { display:grid; grid-template-columns:repeat(auto-fill, minmax(90px, 1fr)); gap:8px; }
+.vignettes:empty { display:none; }
+.vignette { position:relative; padding:0; aspect-ratio:1; overflow:hidden; background:var(--carte); border-radius:10px; }
+.vignette img { width:100%; height:100%; object-fit:cover; display:block; }
+.vignette small { position:absolute; left:0; right:0; bottom:0; background:#000a; color:#fff; font-size:11px; padding:2px 4px; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#visionneuse-photo { position:fixed; inset:0; z-index:12; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom); }
+#visionneuse-photo[hidden] { display:none; }
+#visionneuse-photo img { max-width:100%; max-height:85vh; object-fit:contain; }
+#visionneuse-photo p { color:#fff; margin:10px; text-align:center; }
+#photo-fermer { position:absolute; top:calc(env(safe-area-inset-top) + 10px); right:10px; width:44px; height:44px; padding:0; border-radius:22px; }
+
+/* ✕ dans les barres de recherche */
+.champ-recherche { position:relative; display:block; }
+.champ-recherche input { padding-right:44px; }
+.champ-recherche .effacer-champ { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:40px; height:40px; padding:0; }
+.champ-recherche input::-webkit-search-cancel-button { display:none; }
+
+/* Bandeau des WO en retard */
+#bandeau-retards { position:sticky; top:0; z-index:4; background:#4a1d1d; border-bottom:2px solid var(--ko); padding:8px 12px; display:grid; gap:6px; }
+#bandeau-retards[hidden] { display:none; }
+.retard-titre { color:var(--ko); font-weight:700; margin:0; font-size:calc(14px * var(--echelle)); }
+.retard-ligne { display:flex; gap:8px; align-items:center; }
+.retard-ouvrir { flex:1; text-align:left; background:none; color:#fff; padding:4px 0; font-weight:400; }
+.retard-ouvrir b, .retard-ouvrir small { display:block; }
+.retard-ouvrir small { color:#ffc9c9; }
+.retard-acquitter { background:var(--ko); color:#2a0b0b; padding:8px 12px; flex:none; }
+.retard-ligne.sonne .retard-ouvrir b { animation:clignote 1s steps(2) infinite; }
+@keyframes clignote { 50% { opacity:.35; } }
+@media (prefers-reduced-motion: reduce) { .retard-ligne.sonne .retard-ouvrir b { animation:none; } }
+
+/* Checklist */
+.progression-checklist { display:grid; gap:6px; color:var(--pale); font-size:calc(14px * var(--echelle)); margin:0 4px 10px; }
+.progression-checklist progress { width:100%; height:6px; accent-color:var(--ok); }
+.liste-checklist { list-style:none; margin:0; padding:0; background:var(--carte); border-radius:14px; overflow:hidden; }
+.liste-checklist li + li { border-top:1px solid var(--ligne); }
+.element-checklist { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:none; color:var(--texte); font-weight:400; padding:13px 14px; border-radius:0; }
+.element-checklist .case { flex:none; width:24px; height:24px; border-radius:12px; border:2px solid var(--bord); display:grid; place-items:center; font-size:14px; font-weight:700; }
+.element-checklist.fait .case { background:var(--ok); border-color:var(--ok); color:#0b2a17; }
+.element-checklist.fait .texte { color:var(--pale); text-decoration:line-through; }
+.element-checklist .texte { flex:1; }
+.element-checklist small { color:var(--pale); flex:none; }
+
+/* Note du quart et rapport */
+.note-quart { display:grid; grid-template-columns:repeat(10, 1fr); gap:4px; }
+.note-quart button { background:var(--carte); color:var(--texte); padding:10px 0; font-weight:600; border-radius:8px; }
+.note-quart button[aria-checked="true"] { background:var(--accent); color:var(--sur-accent); }
+#note-commentaire { margin-top:10px; }
+.texte-rapport { font-family:ui-monospace, Menlo, monospace; font-size:max(16px, calc(14px * var(--echelle))) !important; line-height:1.45; margin-top:8px; }
+button:disabled { opacity:.45; }
+.observation span + span { margin-top:4px; }
+.reglages-ligne.statique { cursor:default; }

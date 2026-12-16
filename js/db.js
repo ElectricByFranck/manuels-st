@@ -7,7 +7,7 @@
 //  - passages / vecteurs : index de la recherche par le sens (agent IA, optionnel)
 //  - suivis  : ancienne Mémoire, migrée dans le carnet
 const NOM_BASE = "manuels-st";
-const VERSION_BASE = 7;
+const VERSION_BASE = 8;
 let basePromise;
 
 function ouvrir() {
@@ -35,6 +35,16 @@ function ouvrir() {
         for (const ancien of ["interventions", "agenda", "journees"]) {
           if (db.objectStoreNames.contains(ancien)) db.deleteObjectStore(ancien);
         }
+      }
+      if (e.oldVersion < 8) {
+        // Gestion du quart : tâches du superviseur et Work Orders, leurs photos, les quarts (checklist,
+        // observations, note, rapport) et les notes surlignées sur des pages de manuels.
+        const taches = db.createObjectStore("taches", { keyPath: "id", autoIncrement: true });
+        taches.createIndex("quart", "quartId");
+        const photos = db.createObjectStore("photos", { keyPath: "id", autoIncrement: true });
+        photos.createIndex("tache", "tacheId");
+        db.createObjectStore("quarts", { keyPath: "id", autoIncrement: true });
+        db.createObjectStore("notesPages", { keyPath: "id", autoIncrement: true });
       }
     };
     req.onsuccess = () => ok(req.result);
@@ -200,3 +210,59 @@ export async function listeSuivis() {
   const tous = await attendre(db.transaction("suivis").objectStore("suivis").getAll());
   return tous.sort((a, b) => b.cree - a.cree);
 }
+
+// ---------- Gestion du quart (tâches, Work Orders, photos, quarts, notes de pages) ----------
+/** Enregistrement générique dans un espace : renvoie l'identifiant. */
+async function mettre(espace, valeur) {
+  const db = await ouvrir();
+  const tx = db.transaction(espace, "readwrite");
+  const id = await attendre(tx.objectStore(espace).put({ ...valeur, modifie: Date.now() }));
+  await finTransaction(tx);
+  return id;
+}
+async function lire(espace, id) {
+  const db = await ouvrir();
+  return attendre(db.transaction(espace).objectStore(espace).get(id));
+}
+async function tout(espace) {
+  const db = await ouvrir();
+  return attendre(db.transaction(espace).objectStore(espace).getAll());
+}
+async function enlever(espace, ids) {
+  const db = await ouvrir();
+  const tx = db.transaction(espace, "readwrite");
+  for (const id of ids) tx.objectStore(espace).delete(id);
+  await finTransaction(tx);
+}
+
+export const sauverTache = (t) => mettre("taches", t);
+export const lireTache = (id) => lire("taches", id);
+export const listeTaches = () => tout("taches");
+/** Supprime des tâches ET leurs photos (rien d'orphelin). */
+export async function supprimerTaches(ids) {
+  const db = await ouvrir();
+  const tx = db.transaction(["taches", "photos"], "readwrite");
+  for (const id of ids) {
+    tx.objectStore("taches").delete(id);
+    const req = tx.objectStore("photos").index("tache").openKeyCursor(IDBKeyRange.only(id));
+    req.onsuccess = () => { const c = req.result; if (c) { tx.objectStore("photos").delete(c.primaryKey); c.continue(); } };
+  }
+  await finTransaction(tx);
+}
+
+export const sauverPhoto = (p) => mettre("photos", p);
+export const lirePhoto = (id) => lire("photos", id);
+export async function photosDe(tacheId) {
+  const db = await ouvrir();
+  const liste = await attendre(db.transaction("photos").objectStore("photos").index("tache").getAll(IDBKeyRange.only(tacheId)));
+  return liste.sort((a, b) => a.cree - b.cree);
+}
+export const supprimerPhoto = (id) => enlever("photos", [id]);
+
+export const sauverQuart = (q) => mettre("quarts", q);
+export const lireQuart = (id) => lire("quarts", id);
+export const listeQuarts = async () => (await tout("quarts")).sort((a, b) => b.debut - a.debut);
+
+export const sauverNotePage = (n) => mettre("notesPages", n);
+export const listeNotesPages = async () => (await tout("notesPages")).sort((a, b) => b.cree - a.cree);
+export const supprimerNotesPages = (ids) => enlever("notesPages", ids);
