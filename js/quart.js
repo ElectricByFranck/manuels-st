@@ -1,6 +1,6 @@
 // S&C ElectricByFranck (c) 2026 ElectricByFranck — origine EBF-24AD-74AA-AFC7
 // Le quart, comme une vraie journée de travail :
-//   ▶ Commencer un quart → choisir la checklist du quart (rien n'est coché à ce moment-là) ;
+//   ▶ Commencer un quart → la checklist applicable se choisit dans la page du quart (rien n'est coché avant la fin) ;
 //   pendant le quart, une seule page → tâches (avec ou sans WO associé, ajoutées à tout moment), notes spéciales,
 //   photos, personnes impliquées, checklist prévue, note du quart (ce qui était bien / pas bien) ;
 //   🏁 Terminer le quart → avertissement s'il reste des tâches en attente, cocher la checklist, rapport (optionnel). Le quart terminé, avec son rapport, est rangé dans Carnet › Quarts passés.
@@ -61,100 +61,43 @@ export function elements() {
   return lireLocal("checklist-elements", null) || ELEMENTS_DEFAUT.map((id) => ({ id, texte: "" }));
 }
 export const texteDe = (el) => el.texte || t(`checklist.${el.id}`);
-const sauverElements = (l) => ecrireLocal("checklist-elements", l);
+/** Les éléments se gèrent dans Réglages › Checklist du quart. */
+export const sauverElements = (l) => ecrireLocal("checklist-elements", l);
 /** Les éléments choisis pour ce quart (un ancien quart sans choix : tous). */
 export const prevuesDe = (q) => elements().filter((el) => (q.checklistPrevue ?? elements().map((e) => e.id)).includes(el.id));
 /** Lignes « ✓ / ✗ » de la checklist d'un quart (rapport, carnet). */
 export const lignesChecklist = (q) => prevuesDe(q).map((el) => `${q.checklist?.[el.id] ? "✓" : "✗"} ${texteDe(el)}`);
 
-/** Pendant le quart : la liste prévue, sans cases (elle se coche à la fin). */
+/** Pendant le quart : toute la liste ; on touche les éléments applicables à CE quart (ils se cochent à la fin). */
 export async function rendreChecklistPrevue() {
   const q = await quartOuvert();
   if (!q) return;
-  $("#checklist-prevue").replaceChildren(...prevuesDe(q).map((el) => {
-    const li = document.createElement("li");
-    li.className = "element-prevu";
-    li.innerHTML = `<span class="puce-prevue" aria-hidden="true">○</span><span>${echapper(texteDe(el))}</span>`;
-    return li;
-  }));
-  $("#checklist-prevue").hidden = !prevuesDe(q).length;
-  $("#resume-checklist").textContent = t("checklist.nElements", { n: String(prevuesDe(q).length) });
-}
-
-// Choix des éléments (au début du quart, ou pour modifier pendant le quart).
-let choix = new Set(), modeChoix = "debut";
-function rendreChoix() {
-  $("#checklist-choix").replaceChildren(...elements().map((el) => {
-    const li = document.createElement("li");
-    li.dataset.id = el.id;
-    const pris = choix.has(el.id);
+  const prevues = new Set(prevuesDe(q).map((e) => e.id));
+  const tous = elements();
+  $("#resume-checklist").textContent = t("checklist.applicables", { n: String(prevues.size), total: String(tous.length) });
+  $("#checklist-prevue").replaceChildren(...tous.map((el) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "element-checklist" + (pris ? " choisi" : "");
-    b.setAttribute("role", "checkbox");
-    b.setAttribute("aria-checked", String(pris));
-    b.innerHTML = `<span class="case" aria-hidden="true">${pris ? "＋" : ""}</span><span class="texte">${echapper(texteDe(el))}</span>`;
-    b.onclick = () => { if (choix.has(el.id)) choix.delete(el.id); else choix.add(el.id); rendreChoix(); };
-    li.append(b);
-    return li;
+    b.className = "puce";
+    b.textContent = texteDe(el);
+    b.setAttribute("aria-pressed", String(prevues.has(el.id)));
+    b.onclick = async () => {
+      const actuel = await quartOuvert();
+      const choisis = new Set(prevuesDe(actuel).map((e) => e.id));
+      if (choisis.has(el.id)) choisis.delete(el.id); else choisis.add(el.id);
+      const prevue = elements().map((e) => e.id).filter((id) => choisis.has(id));
+      const coches = Object.fromEntries(Object.entries(actuel.checklist || {}).filter(([id]) => prevue.includes(id)));
+      await sauver({ checklistPrevue: prevue, checklist: coches });
+      ecrireLocal("checklist-derniere", prevue); // proposé au prochain quart
+      rendreChecklistPrevue();
+    };
+    return b;
   }));
 }
-async function ouvrirChoix(mode) {
-  modeChoix = mode;
-  const q = mode === "modifier" ? await quartOuvert() : null;
-  const tous = elements().map((e) => e.id);
-  choix = new Set(q ? prevuesDe(q).map((e) => e.id) : lireLocal("checklist-derniere", tous));
-  $("#checklist-valider").textContent = t(mode === "debut" ? "quart.commencerCourt" : "commun.enregistrer");
-  rendreChoix();
-  $("#feuille-checklist").hidden = false;
-}
-$("#quart-commencer").onclick = () => ouvrirChoix("debut");
-$("#checklist-modifier").onclick = () => ouvrirChoix("modifier");
-$("#checklist-annuler").onclick = () => { $("#feuille-checklist").hidden = true; };
-$("#checklist-tous").onclick = () => { choix = new Set(elements().map((e) => e.id)); rendreChoix(); };
-$("#checklist-aucun").onclick = () => { choix = new Set(); rendreChoix(); };
-$("#checklist-valider").onclick = async () => {
-  const prevue = elements().map((e) => e.id).filter((id) => choix.has(id));
-  if (modeChoix === "debut") await commencerQuart(prevue);
-  else {
-    const q = await quartOuvert();
-    const coches = Object.fromEntries(Object.entries(q.checklist || {}).filter(([id]) => prevue.includes(id)));
-    await sauver({ checklistPrevue: prevue, checklist: coches });
-    ecrireLocal("checklist-derniere", prevue);
-  }
-  $("#feuille-checklist").hidden = true;
+// ▶ Commencer : le quart démarre tout de suite, avec la checklist choisie au quart précédent.
+$("#quart-commencer").onclick = async () => {
+  await commencerQuart(lireLocal("checklist-derniere", elements().map((e) => e.id)));
   annoncer();
-};
-// Appui long sur un élément prédéfini : modifier · monter · descendre · supprimer.
-appuiLongSur($("#checklist-choix"), "li[data-id]", (li, x, y) => {
-  const liste = elements();
-  const i = liste.findIndex((el) => el.id === li.dataset.id);
-  if (i < 0) return;
-  const deplacer = (d) => () => { const l = [...liste]; [l[i], l[i + d]] = [l[i + d], l[i]]; sauverElements(l); rendreChoix(); };
-  const actions = [["✎", t("appui.modifier"), () => {
-    const texte = prompt(t("checklist.modifierPrompt"), texteDe(liste[i]));
-    if (!texte?.trim()) return;
-    liste[i] = { ...liste[i], texte: texte.trim() };
-    sauverElements(liste);
-    rendreChoix();
-  }]];
-  if (i > 0) actions.push(["⬆", t("checklist.monter"), deplacer(-1)]);
-  if (i < liste.length - 1) actions.push(["⬇", t("checklist.descendre"), deplacer(1)]);
-  actions.push(["🗑", t("commun.supprimer"), () => {
-    if (!confirm(t("checklist.supprimerConfirm"))) return;
-    sauverElements(liste.filter((_, j) => j !== i));
-    choix.delete(liste[i].id);
-    rendreChoix();
-  }, true]);
-  menuContextuel(actions, x, y);
-});
-$("#checklist-ajouter").onclick = () => {
-  const texte = prompt(t("checklist.ajouterPrompt"));
-  if (!texte?.trim()) return;
-  const id = `perso-${Date.now()}`;
-  sauverElements([...elements(), { id, texte: texte.trim() }]);
-  choix.add(id);
-  rendreChoix();
 };
 
 /** Fin du quart : on coche ce qui a été fait. */
@@ -194,8 +137,7 @@ export async function rendreObservations() {
   if (!q) return;
   const zone = $("#observations-liste");
   const liste = q.observations || [];
-  // Section cachée tant qu'il n'y a aucune note (on ajoute avec le petit « ＋ Note » en haut).
-  $("#section-notes").hidden = !liste.length && $("#bloc-observation").hidden;
+  $("#resume-notes").textContent = liste.length ? String(liste.length) : "";
   if (!liste.length) { zone.replaceChildren(); return; }
   zone.replaceChildren(...liste.map((o) => {
     const b = document.createElement("button");
@@ -208,7 +150,7 @@ export async function rendreObservations() {
   }));
 }
 function modifierObservation(id) {
-  $("#section-notes").hidden = false;
+  $("#section-notes").open = true;
   $("#bloc-observation").hidden = false;
   $("#bloc-observation").scrollIntoView({ behavior: "smooth", block: "center" });
   $("#bloc-observation").dataset.id = id || "";
@@ -295,4 +237,4 @@ export async function rendreAccueil(nbEnAttente) {
   $("#quart-attente").hidden = !nbEnAttente;
   $("#quart-attente").textContent = nbEnAttente ? t("quart.enAttente", { n: String(nbEnAttente) }) : "";
 }
-window.addEventListener("langue", () => { if (!$("#feuille-checklist").hidden) rendreChoix(); rendreChecklistPrevue(); rendreObservations(); });
+window.addEventListener("langue", () => { rendreChecklistPrevue(); rendreObservations(); });

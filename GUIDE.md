@@ -58,26 +58,23 @@ L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. 
 
 ### 📋 Quart (écran d'accueil)
 Un quart se déroule en trois temps : **▶ Commencer → la page du quart → 🏁 Terminer**.
-- **▶ Commencer un quart** : choisis les éléments de **checklist** à faire pendant ce quart (ton choix est reproposé la fois
-  suivante). Rien n'est coché à ce moment-là. Appui long sur un élément : modifier, monter, descendre, supprimer.
-- **La page du quart** (une seule page, de haut en bas) :
-  - En haut de la page, deux petits boutons : **＋ Tâche** et **＋ Note** (une tâche peut arriver à tout moment, même
-    au milieu de la nuit). Les sections Tâches et Notes n'apparaissent que lorsqu'elles contiennent quelque chose.
+- **▶ Commencer un quart** : le quart démarre tout de suite.
+- **La page du quart** : chaque partie est **repliée** ; touche son titre pour l'ouvrir. Fermée, elle montre un résumé
+  (nombre de tâches, de notes, les noms, « 10 / 12 applicable(s) », « 8/10 »…). Dans chaque partie, **＋** ajoute un élément ;
+  les éléments existants s'affichent au-dessus, avec leurs options (toucher = ouvrir / modifier, appui long = autres actions).
   - **📋 Tâches** : chaque tâche a ses détails : titre, description, **date et heure** (remplies toutes seules),
-    **type** (préventive, corrective, inspection, projet, dépannage, autre — choisi dans la tâche), statut, collègues,
-    références, **photos**, notes. **Provenance** (assignée par le superviseur / reçue / suivie d'un quart précédent) :
-    une fois choisie, le **nom** est obligatoire (superviseur, qui l'a envoyée, technicien du quart précédent).
-    **🧾 Work Order associé** : coche la case pour le n° de WO, sa **priorité** et son **échéance** (date et heure), une
-    prolongation, l'échéance révisée, des commentaires. Seules les tâches avec un WO ont une échéance et une alarme de retard.
-    **Priorité** : si tu ne saisis pas d'échéance, elle est calculée (date et heure de la tâche + délai de rectification) et
-    l'app affiche aussi l'heure limite de réponse. Une échéance saisie à la main n'est jamais remplacée.
-    Format court réponse/rectification ; par défaut : **P0 · Immédiate/30 min**, **P1 · 2 h/8 h**.
-    **Réglages › ⏱ Priorités des WO** : toucher = modifier (code, réponse, rectification) ; ＋ pour ajouter ; appui long = supprimer.
-  - **📝 Notes spéciales du quart** (type au choix : note, complication, sécurité, retard, à l'attention du
-    prochain quart…).
-  - **📷 Photos du quart** : **＋ Ajouter une photo** (l’iPhone propose appareil photo ou photothèque), en plus des photos dans chaque tâche.
-  - **👥 Personnes impliquées**, **☑ Checklist du quart** et **⭐ Noter le quart** (1 à 10, ce qui était bien / pas bien) :
-    ces listes sont **repliées** ; touche le titre pour les ouvrir. Fermées, elles montrent un résumé (« 8/10 », les noms…).
+    **type** (préventive, corrective, inspection, projet, dépannage, autre) — pour **préventive** et **inspection**, la
+    **fréquence** est demandée (quotidienne → annuelle) —, statut, **provenance** (une fois choisie, le **nom** est obligatoire),
+    notes. Dans la tâche, **🧾 Work Order**, **Collègues impliqués**, **Références** et **Photos** sont repliés aussi :
+    touche le titre, puis **＋** (ou les éléments déjà là : ✎ modifier, ✕ retirer).
+    **WO** : n°, **priorité**, **échéance** (calculée depuis la priorité si tu n'en saisis pas), prolongation, commentaires,
+    « Retirer le WO ». Seules les tâches avec un WO ont une échéance et une alarme de retard.
+  - **📝 Notes spéciales du quart** (type au choix : note, complication, sécurité, à l'attention du prochain quart…).
+  - **👥 Personnes impliquées**.
+  - **☑ Checklist du quart** : toute la liste s'affiche ; touche les éléments **applicables à ce quart** (ton choix est
+    gardé pour le quart suivant). Ils se cochent à la fin du quart. Les éléments eux-mêmes se gèrent dans
+    **Réglages › ☑ Checklist du quart** (toucher = modifier, appui long = déplacer ou supprimer, ＋ = ajouter).
+  - **⭐ Noter le quart** : 1 à 10, ce qui était bien / pas bien.
 - **WO en retard** : alarme sonore, notification (si activée dans Réglages) et **bandeau rouge**. **Acquitter** coupe le
   son, mais le WO reste en retard jusqu'à sa **fermeture**. Une prolongation ou un nouveau n° relance la surveillance.
   ⚠ iOS ne laisse pas une app web sonner **quand elle est fermée** : appui long sur la tâche › **📅 Rappel dans le Calendrier**.

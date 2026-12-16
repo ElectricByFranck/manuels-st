@@ -8,6 +8,7 @@ import * as carnet from "./carnet.js";
 import { exporterSources } from "./manuels.js";
 import { collegues } from "./taches.js";
 import * as priorites from "./priorites.js";
+import { elements as elementsChecklist, texteDe, sauverElements } from "./quart.js";
 import { autoriserNotifications } from "./alarmes.js";
 import { menuContextuel, appuiLongSur } from "./interface.js";
 
@@ -25,6 +26,7 @@ export function ouvrirPage(nom) {
   if (nom === "agent") majAgent();
   if (nom === "collegues") rendreCollegues();
   if (nom === "priorites") rendrePriorites();
+  if (nom === "checklist") rendreChecklistReglages();
   const titre = document.querySelector(`.reglages-page[data-page="${nom}"] h2`);
   if (titre && nom !== "accueil") { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
 }
@@ -40,6 +42,7 @@ async function majValeurs() {
   $("#ligne-effacer-conv").hidden = !iaActive();
   $("#valeur-collegues").textContent = String(collegues.liste().length);
   $("#valeur-priorites").textContent = String(priorites.liste().length);
+  $("#valeur-checklist").textContent = String(elementsChecklist().length);
   $("#valeur-notifications").textContent = !("Notification" in window) ? t("notifications.indisponibles")
     : t(`notifications.${Notification.permission}`);
 }
@@ -188,6 +191,47 @@ appuiLongSur($("#liste-collegues"), "li[data-nom]", (li, x, y) => {
     ["✎", t("collegues.renommer"), () => { const n = prompt(t("collegues.renommerPrompt"), nom); if (n?.trim()) { collegues.renommer(nom, n); rendreCollegues(); } }],
     ["🗑", t("commun.supprimer"), () => { if (confirm(t("collegues.supprimerConfirm", { nom }))) { collegues.retirer(nom); rendreCollegues(); } }, true],
   ], x, y);
+});
+
+// ---------- ☑ Checklist du quart : éléments prédéfinis (toucher = modifier ; appui long = déplacer, supprimer) ----------
+function rendreChecklistReglages() {
+  $("#liste-checklist-reglages").replaceChildren(...elementsChecklist().map((el) => {
+    const li = document.createElement("li");
+    li.dataset.id = el.id;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "reglages-ligne";
+    b.innerHTML = `<span class="ligne-icone" aria-hidden="true">☑</span><span class="ligne-nom">${echapper(texteDe(el))}</span><span class="ligne-chevron" aria-hidden="true">›</span>`;
+    b.onclick = () => {
+      const texte = prompt(t("checklist.modifierPrompt"), texteDe(el))?.trim();
+      if (!texte) return;
+      sauverElements(elementsChecklist().map((x) => (x.id === el.id ? { ...x, texte } : x)));
+      rendreChecklistReglages();
+    };
+    li.append(b);
+    return li;
+  }));
+}
+$("#checklist-ajouter").onclick = () => {
+  const texte = prompt(t("checklist.ajouterPrompt"))?.trim();
+  if (!texte) return;
+  sauverElements([...elementsChecklist(), { id: `perso-${Date.now()}`, texte }]);
+  rendreChecklistReglages();
+};
+appuiLongSur($("#liste-checklist-reglages"), "li[data-id]", (li, x, y) => {
+  const liste = elementsChecklist();
+  const i = liste.findIndex((el) => el.id === li.dataset.id);
+  if (i < 0) return;
+  const deplacer = (d) => () => { const l = [...liste]; [l[i], l[i + d]] = [l[i + d], l[i]]; sauverElements(l); rendreChecklistReglages(); };
+  const actions = [];
+  if (i > 0) actions.push(["⬆", t("checklist.monter"), deplacer(-1)]);
+  if (i < liste.length - 1) actions.push(["⬇", t("checklist.descendre"), deplacer(1)]);
+  actions.push(["🗑", t("commun.supprimer"), () => {
+    if (!confirm(t("checklist.supprimerConfirm"))) return;
+    sauverElements(liste.filter((_, j) => j !== i));
+    rendreChecklistReglages();
+  }, true]);
+  menuContextuel(actions, x, y);
 });
 
 // ---------- ⏱ Priorités des WO (réponse · rectification), modifiables ----------

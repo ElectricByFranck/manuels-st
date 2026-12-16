@@ -152,7 +152,7 @@ async function rendreQuart() {
 window.addEventListener("quart", async (e) => {
   if (e.detail?.onglet && vueCourante !== "quart") afficher("quart");
   if (vueCourante === "quart") await rendreQuart();
-  if (e.detail?.onglet === "taches") $("#section-taches")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (e.detail?.onglet === "taches") { $("#section-taches").open = true; $("#section-taches").scrollIntoView({ behavior: "smooth", block: "start" }); }
   verifierRetards();
 });
 

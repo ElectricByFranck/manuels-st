@@ -46,20 +46,19 @@
 
     <!-- Quart en cours : une seule page qu'on fait défiler -->
     <div id="quart-actif" class="page-quart" hidden>
-      <div class="entete-page-quart">
-        <button id="taches-ajouter" type="button" class="petit-bouton" data-i18n="taches.ajouterCourt">＋ Tâche</button>
-        <button id="observation-ajouter" type="button" class="petit-bouton" data-i18n="quart.ajouterNote">＋ Note</button>
-      </div>
+      <details class="section-quart pliable" id="section-taches">
+        <summary class="titre-quart"><h3 data-i18n="quart.section.taches">📋 Tâches</h3><span id="resume-taches" class="resume-pli"></span></summary>
+        <div class="contenu-pli">
+          <div id="taches-liste" aria-live="polite"></div>
+          <button id="taches-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="taches.ajouterCourt" aria-label="Ajouter une tâche">＋</button>
+        </div>
+      </details>
 
-      <section class="section-quart" id="section-taches" aria-labelledby="titre-taches">
-        <div class="titre-quart"><h3 id="titre-taches" data-i18n="quart.section.taches">📋 Tâches</h3></div>
-        <div id="taches-liste" aria-live="polite"></div>
-      </section>
-
-      <section class="section-quart" id="section-notes" aria-labelledby="titre-notes-quart">
-        <div class="titre-quart"><h3 id="titre-notes-quart" data-i18n="quart.section.notes">📝 Notes spéciales du quart</h3></div>
-        <div id="observations-liste"></div>
-        <div id="bloc-observation" class="reglages-carte" hidden>
+      <details class="section-quart pliable" id="section-notes">
+        <summary class="titre-quart"><h3 data-i18n="quart.section.notes">📝 Notes spéciales du quart</h3><span id="resume-notes" class="resume-pli"></span></summary>
+        <div class="contenu-pli">
+          <div id="observations-liste"></div>
+          <div id="bloc-observation" class="reglages-carte" hidden>
           <label><span data-i18n="observation.type">Type</span>
             <select id="observation-type">
               <option value="general" data-i18n="observation.general">📝 Note</option>
@@ -76,23 +75,23 @@
           <div class="deux"><button id="observation-annuler" type="button" class="secondaire" data-i18n="commun.annuler">Annuler</button>
             <button id="observation-valider" type="button" data-i18n="commun.enregistrer">Enregistrer</button></div>
         </div>
-      </section>
-
+          <button id="observation-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="quart.ajouterNote" aria-label="Ajouter une note">＋</button>
+        </div>
+      </details>
 
       <details class="section-quart pliable">
         <summary class="titre-quart"><h3 data-i18n="quart.section.personnes">👥 Personnes impliquées</h3><span id="resume-personnes" class="resume-pli"></span></summary>
         <div class="contenu-pli">
           <div id="quart-personnes" class="puces"></div>
-          <button id="quart-personne-ajouter" type="button" class="secondaire" data-i18n="quart.ajouterPersonne">＋ Personne</button>
+          <button id="quart-personne-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="quart.ajouterPersonne" aria-label="Ajouter une personne">＋</button>
         </div>
       </details>
 
       <details class="section-quart pliable">
         <summary class="titre-quart"><h3 data-i18n="quart.section.checklist">☑ Checklist du quart</h3><span id="resume-checklist" class="resume-pli"></span></summary>
         <div class="contenu-pli">
-          <p class="reglages-note" data-i18n="checklist.aideQuart">Tu la coches à la fin du quart.</p>
-          <ul id="checklist-prevue" class="liste-checklist prevue"></ul>
-          <button id="checklist-modifier" type="button" class="secondaire" data-i18n="checklist.modifierQuart">✎ Choisir</button>
+          <p class="reglages-note" data-i18n="checklist.aideQuart">Touche les éléments applicables à ce quart ; tu les coches à la fin du quart.</p>
+          <div id="checklist-prevue" class="puces"></div>
         </div>
       </details>
 
@@ -195,6 +194,9 @@
         <li><button type="button" class="reglages-ligne" data-ouvrir="priorites">
           <span class="ligne-icone" aria-hidden="true">⏱</span><span class="ligne-nom" data-i18n="reglages.priorites">Priorités des WO</span>
           <span class="ligne-valeur" id="valeur-priorites"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+        <li><button type="button" class="reglages-ligne" data-ouvrir="checklist">
+          <span class="ligne-icone" aria-hidden="true">☑</span><span class="ligne-nom" data-i18n="reglages.checklist">Checklist du quart</span>
+          <span class="ligne-valeur" id="valeur-checklist"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
         <li><button type="button" class="reglages-ligne" data-ouvrir="collegues">
           <span class="ligne-icone" aria-hidden="true">👥</span><span class="ligne-nom" data-i18n="reglages.collegues">Collègues</span>
           <span class="ligne-valeur" id="valeur-collegues"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
@@ -253,7 +255,16 @@
         <h2 data-i18n="reglages.priorites">Priorités des WO</h2></div>
       <p class="reglages-note" data-i18n="priorites.aide">Format : réponse/rectification (ex. Immédiate/30 min, 2 h/8 h). Sans échéance saisie, l'échéance d'un WO = date et heure de la tâche + rectification. Touche une priorité pour la modifier ; appui long pour la supprimer.</p>
       <ul class="reglages-liste" id="liste-priorites"></ul>
-      <button id="priorite-ajouter" type="button" class="secondaire pleine" data-i18n="priorites.ajouter">＋ Ajouter une priorité</button>
+      <button id="priorite-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="priorites.ajouter" aria-label="Ajouter une priorité">＋</button>
+    </div>
+
+    <!-- Checklist du quart : éléments prédéfinis (choisis dans chaque quart, cochés à la fin) -->
+    <div class="reglages-page" data-page="checklist" hidden>
+      <div class="reglages-entete"><button type="button" class="reglages-retour" data-retour><span aria-hidden="true">‹</span> <span data-i18n="reglages.titre">Réglages</span></button>
+        <h2 data-i18n="reglages.checklist">Checklist du quart</h2></div>
+      <p class="reglages-note" data-i18n="checklist.aideReglages">Touche un élément pour le modifier ; appui long pour le déplacer ou le supprimer.</p>
+      <ul class="reglages-liste" id="liste-checklist-reglages"></ul>
+      <button id="checklist-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="checklist.ajouter" aria-label="Ajouter un élément">＋</button>
     </div>
 
     <!-- Collègues (liste réutilisable dans les tâches) -->
@@ -261,7 +272,7 @@
       <div class="reglages-entete"><button type="button" class="reglages-retour" data-retour><span aria-hidden="true">‹</span> <span data-i18n="reglages.titre">Réglages</span></button>
         <h2 data-i18n="reglages.collegues">Collègues</h2></div>
       <ul class="reglages-liste" id="liste-collegues"></ul>
-      <button id="collegue-ajouter" type="button" class="secondaire pleine" data-i18n="collegues.ajouter">＋ Ajouter un collègue</button>
+      <button id="collegue-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="collegues.ajouter" aria-label="Ajouter un collègue">＋</button>
     </div>
 
     <!-- Confidentialité -->
@@ -400,9 +411,10 @@
           <input name="origineNom" autocomplete="off" list="liste-noms-origine"></label>
         <datalist id="liste-noms-origine"></datalist>
         <label><span data-i18n="taches.champ.date">Date et heure</span><input name="date" type="datetime-local"></label>
-        <input name="woAssocie" type="checkbox" hidden>
-        <button id="tache-wo-ajouter" type="button" class="lien" data-i18n="wo.ajouter">＋ Ajouter un WO</button>
-
+        <details class="bloc-champ pliable-champ" id="pli-wo">
+          <summary><span class="etiquette" data-i18n="wo.titre">🧾 Work Order</span><span id="resume-wo" class="resume-pli"></span></summary>
+          <input name="woAssocie" type="checkbox" hidden>
+          <button id="tache-wo-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="wo.ajouter" aria-label="Ajouter un WO">＋</button>
         <fieldset id="bloc-wo" class="bloc-wo" hidden>
           <legend data-i18n="wo.suivi">Suivi du Work Order</legend>
           <label><span data-i18n="taches.champ.woNumero">N° de Work Order</span><input name="woNumero" autocomplete="off" inputmode="text"></label>
@@ -418,14 +430,15 @@
           <label><span data-i18n="wo.commentaires">Commentaires et informations utiles</span><textarea name="woCommentaires" rows="3"></textarea></label>
           <button id="tache-wo-retirer" type="button" class="lien lien-danger" data-i18n="wo.retirer">Retirer le WO</button>
         </fieldset>
+        </details>
 
         <details class="bloc-champ pliable-champ">
           <summary><span class="etiquette" data-i18n="taches.champ.collegues">Collègues impliqués</span><span id="resume-tache-collegues" class="resume-pli"></span></summary>
           <div id="tache-collegues" class="puces"></div>
           <p id="tache-collegues-vide" class="reglages-note" data-i18n="collegues.dansReglages" hidden>Ajoute tes collègues dans Réglages › Collègues.</p>
         </details>
-        <div class="bloc-champ">
-          <span class="etiquette" data-i18n="taches.champ.references">Références techniques</span>
+        <details class="bloc-champ pliable-champ">
+          <summary><span class="etiquette" data-i18n="taches.champ.references">Références techniques</span><span id="resume-references" class="resume-pli"></span></summary>
           <div id="tache-references"></div>
           <div id="bloc-reference" class="reglages-carte" hidden>
             <label><span data-i18n="references.document">Document</span><select id="reference-manuel"></select></label>
@@ -434,14 +447,15 @@
             <div class="deux"><button id="reference-annuler" type="button" class="secondaire" data-i18n="commun.annuler">Annuler</button>
               <button id="reference-valider" type="button" data-i18n="references.ajouter">Ajouter</button></div>
           </div>
-          <button id="tache-reference-ajouter" type="button" class="lien" data-i18n="references.ajouterBouton">＋ Ajouter une référence</button>
-        </div>
-        <div class="bloc-champ">
-          <span class="etiquette" data-i18n="taches.champ.photos">Photos</span>
+          <button id="tache-reference-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="references.ajouterBouton" aria-label="Ajouter une référence">＋</button>
+        </details>
+        <details class="bloc-champ pliable-champ">
+          <summary><span class="etiquette" data-i18n="taches.champ.photos">Photos</span><span id="resume-photos" class="resume-pli"></span></summary>
           <div id="tache-photos" class="vignettes"></div>
-          <label class="lien-photo"><span data-i18n="photos.ajouter">＋ Ajouter une photo</span><input id="photo-galerie" type="file" accept="image/*" multiple hidden></label>
+          <!-- L'iPhone propose lui-même « Prendre une photo » ou « Photothèque ». -->
+          <label class="bouton-plus" data-i18n-aria-label="photos.ajouter" aria-label="Ajouter une photo">＋<input id="photo-galerie" type="file" accept="image/*" multiple hidden></label>
           <input id="photo-remplacer" type="file" accept="image/*" hidden>
-        </div>
+        </details>
         <label><span data-i18n="taches.champ.notes">Notes</span><textarea name="notes" rows="3"></textarea></label>
         <button type="button" id="tache-supprimer" class="secondaire danger" data-i18n="commun.supprimer" hidden>Supprimer</button>
       </div>
@@ -491,24 +505,6 @@
         <button type="button" id="carnet-supprimer" class="secondaire danger" data-i18n="commun.supprimer" hidden>Supprimer</button>
       </div>
     </form>
-  </div>
-
-  <!-- Début de quart : choisir la checklist (rien n'est coché maintenant) -->
-  <div id="feuille-checklist" class="feuille" role="dialog" aria-modal="true" aria-labelledby="checklist-feuille-titre" hidden>
-    <div class="barre">
-      <button type="button" id="checklist-annuler" class="secondaire" data-i18n="commun.annuler">Annuler</button>
-      <span id="checklist-feuille-titre" data-i18n="checklist.choisir">Checklist du quart</span>
-      <button type="button" id="checklist-valider"></button>
-    </div>
-    <div class="champs">
-      <p class="reglages-note" data-i18n="checklist.choisirAide">Choisis les éléments à faire pendant ce quart. Tu les cocheras à la fin du quart. Appui long sur un élément : modifier, déplacer, supprimer.</p>
-      <div class="deux">
-        <button id="checklist-tous" type="button" class="secondaire" data-i18n="checklist.tous">Tout choisir</button>
-        <button id="checklist-aucun" type="button" class="secondaire" data-i18n="checklist.aucun">Aucun</button>
-      </div>
-      <ul id="checklist-choix" class="liste-checklist"></ul>
-      <button id="checklist-ajouter" type="button" class="secondaire" data-i18n="checklist.ajouter">＋ Ajouter un élément</button>
-    </div>
   </div>
 
   <!-- Fin de quart : tâches en attente · checklist · note · rapport (optionnel) -->

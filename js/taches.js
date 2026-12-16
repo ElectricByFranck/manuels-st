@@ -79,7 +79,7 @@ export async function rendre() {
   const visibles = toutes.filter((tache) => (q && tache.quartId === q.id) || estEnAttente(tache));
   const zone = $("#taches-liste");
   // Section cachée tant qu'il n'y a aucune tâche (on ajoute avec le petit « ＋ Tâche » en haut).
-  $("#section-taches").hidden = !visibles.length;
+  $("#resume-taches").textContent = visibles.length ? String(visibles.length) : "";
   if (!visibles.length) {
     zone.replaceChildren(); // pas de texte d'attente sur une page vide (la recherche se fait dans le Carnet)
     return;
@@ -145,7 +145,8 @@ async function ouvrirFormulaire(id = null, categorie = null) {
   $("#tache-feuille-titre").textContent = t(enEdition ? "taches.modifier" : "taches.nouvelle");
   majBlocWo();
   rendreCollegues(tache.collegues || []);
-  $("#tache-collegues").closest("details").open = false; // liste repliée : le résumé montre qui est choisi
+  // Collègues, WO, références, photos : repliés ; le résumé montre ce qu'il y a.
+  for (const d of document.querySelectorAll("#form-tache details")) d.open = false;
   rendreReferences(tache.references || []);
   await rendrePhotos();
   $("#feuille-tache").hidden = false;
@@ -184,7 +185,8 @@ $("#form-tache").elements.origine.onchange = async () => {
 function majBlocWo() {
   const f = $("#form-tache");
   const wo = f.elements.woAssocie.checked;
-  $("#tache-wo-ajouter").hidden = wo; // le lien disparaît une fois le WO ajouté
+  $("#tache-wo-ajouter").hidden = wo; // le « ＋ » disparaît une fois le WO ajouté
+  $("#resume-wo").textContent = wo ? (f.elements.woNumero.value.trim() || "…") : "";
   $("#bloc-wo").hidden = !wo;
   $("#bloc-prolongation").hidden = !f.elements.woProlongation.checked;
   // Statut « Fermé » (fermeture officielle du WO) seulement quand un WO est associé.
@@ -197,6 +199,7 @@ $("#tache-wo-ajouter").onclick = () => {
   majBlocWo();
   f.elements.woNumero.focus();
 };
+$("#form-tache").elements.woNumero.addEventListener("input", majBlocWo); // résumé : le n° du WO
 $("#tache-wo-retirer").onclick = () => {
   $("#form-tache").elements.woAssocie.checked = false; // les champs du WO ne sont pas gardés à l'enregistrement
   majBlocWo();
@@ -364,6 +367,7 @@ function rendreReferences(liste) {
     ligne.append(ouvrir, modifier, retirer);
     return ligne;
   }));
+  $("#resume-references").textContent = referencesEnCours.length ? String(referencesEnCours.length) : "";
 }
 /** Petit formulaire de référence : vide (nouvelle) ou rempli (modifier la référence n° i). */
 async function ouvrirReference(i = null) {
@@ -435,6 +439,7 @@ async function rendrePhotos() {
     b.onclick = () => voirPhoto(url, p.description);
     return b;
   }));
+  $("#resume-photos").textContent = photos.length ? String(photos.length) : "";
 }
 async function ajouterPhotos(fichiers, remplacerId = null) {
   for (const f of fichiers) {
