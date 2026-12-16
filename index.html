@@ -81,10 +81,8 @@
       <section class="section-quart" aria-labelledby="titre-photos-quart">
         <div class="titre-quart"><h3 id="titre-photos-quart" data-i18n="quart.section.photos">📷 Photos du quart</h3></div>
         <div id="quart-photos" class="vignettes"></div>
-        <div class="deux">
-          <label class="bouton secondaire"><span data-i18n="photos.prendre">📷 Prendre une photo</span><input id="quart-photo-camera" type="file" accept="image/*" capture="environment" hidden></label>
-          <label class="bouton secondaire"><span data-i18n="photos.choisir">🖼 Depuis la photothèque</span><input id="quart-photo-galerie" type="file" accept="image/*" multiple hidden></label>
-        </div>
+        <!-- Un seul bouton : l'iPhone propose lui-même « Prendre une photo » ou « Photothèque ». -->
+        <label class="lien-photo"><span data-i18n="photos.ajouter">＋ Ajouter une photo</span><input id="quart-photo-galerie" type="file" accept="image/*" multiple hidden></label>
       </section>
 
       <details class="section-quart pliable">
@@ -436,10 +434,7 @@
         <div class="bloc-champ">
           <span class="etiquette" data-i18n="taches.champ.photos">Photos</span>
           <div id="tache-photos" class="vignettes"></div>
-          <div class="deux">
-            <label class="bouton secondaire"><span data-i18n="photos.prendre">📷 Prendre une photo</span><input id="photo-camera" type="file" accept="image/*" capture="environment" hidden></label>
-            <label class="bouton secondaire"><span data-i18n="photos.choisir">🖼 Depuis la photothèque</span><input id="photo-galerie" type="file" accept="image/*" multiple hidden></label>
-          </div>
+          <label class="lien-photo"><span data-i18n="photos.ajouter">＋ Ajouter une photo</span><input id="photo-galerie" type="file" accept="image/*" multiple hidden></label>
           <input id="photo-remplacer" type="file" accept="image/*" hidden>
         </div>
         <label><span data-i18n="taches.champ.notes">Notes</span><textarea name="notes" rows="3"></textarea></label>

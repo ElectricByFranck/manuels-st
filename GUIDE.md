@@ -75,7 +75,7 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
     **Réglages › ⏱ Priorités des WO** : toucher = modifier (code, réponse, rectification) ; ＋ pour ajouter ; appui long = supprimer.
   - **📝 Notes spéciales du quart** (type au choix : note, complication, sécurité, retard, à l'attention du
     prochain quart…).
-  - **📷 Photos du quart** : appareil photo ou photothèque (en plus des photos dans chaque tâche).
+  - **📷 Photos du quart** : **＋ Ajouter une photo** (l’iPhone propose appareil photo ou photothèque), en plus des photos dans chaque tâche.
   - **👥 Personnes impliquées**, **☑ Checklist du quart** et **⭐ Noter le quart** (1 à 10, ce qui était bien / pas bien) :
     ces listes sont **repliées** ; touche le titre pour les ouvrir. Fermées, elles montrent un résumé (« 8/10 », les noms…).
 - **WO en retard** : alarme sonore, notification (si activée dans Réglages) et **bandeau rouge**. **Acquitter** coupe le

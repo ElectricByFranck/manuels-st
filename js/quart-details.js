@@ -39,7 +39,7 @@ async function ajouter(fichiers) {
   }
   rendrePhotos();
 }
-for (const id of ["#quart-photo-camera", "#quart-photo-galerie"]) {
+for (const id of ["#quart-photo-galerie"]) {
   $(id).addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; ajouter(f); });
 }
 // Appui long sur une photo du quart : description · supprimer.

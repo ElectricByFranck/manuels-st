@@ -415,7 +415,7 @@ async function ajouterPhotos(fichiers, remplacerId = null) {
   if (enEdition?.id) await majCompteurPhotos(enEdition.id);
   await rendrePhotos();
 }
-for (const id of ["#photo-camera", "#photo-galerie"]) {
+for (const id of ["#photo-galerie"]) {
   $(id).addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; ajouterPhotos(f); });
 }
 let remplacement = null;

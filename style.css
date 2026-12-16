@@ -754,3 +754,6 @@ details[open].pliable > summary::after, .pliable-champ[open] > summary::after { 
 .entete-page-quart { display:flex; align-items:center; justify-content:flex-end; gap:6px; }
 .entete-page-quart .quart-debut { flex:1; margin:4px; min-width:0; }
 .petit-bouton { flex:none; padding:5px 10px; font-size:calc(14px * var(--echelle)); border-radius:999px; background:var(--carte); color:var(--texte); font-weight:600; }
+
+/* v47 — « ＋ Ajouter une photo » : même style que « ＋ Ajouter une référence » */
+.lien-photo { display:inline-block; color:var(--accent); padding:8px 0 0; font-size:calc(14px * var(--echelle)); cursor:pointer; font-weight:600; }
