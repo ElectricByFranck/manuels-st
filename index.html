@@ -167,7 +167,8 @@
       </div>
       <form id="form-mp-ouvrir" hidden>
         <input id="mp-mdp" type="password" autocomplete="current-password" data-i18n-placeholder="mp.motDePasseMaitre" placeholder="Mot de passe maître" data-i18n-aria-label="mp.motDePasseMaitre" aria-label="Mot de passe maître">
-        <button type="submit" class="pleine" data-i18n="mp.deverrouiller">Déverrouiller</button>
+        <div class="deux"><button id="mp-ouvrir-annuler" type="button" class="secondaire" data-i18n="commun.annuler">Annuler</button>
+          <button type="submit" data-i18n="mp.deverrouiller">Déverrouiller</button></div>
         <p id="mp-ouvrir-etat" class="reglages-note" role="status"></p>
         <button id="mp-oublie" type="button" class="lien" data-i18n="mp.oublie">Mot de passe oublié ?</button>
       </form>
@@ -321,7 +322,8 @@
         <h3 class="reglages-groupe" data-i18n="mp.questionsTitre">Questions de sécurité</h3>
         <p class="reglages-note" data-i18n="mp.questionsAide">Elles servent si tu oublies le mot de passe. Choisis des réponses que toi seul connais (accents et majuscules ignorés).</p>
         <div id="mp-creer-questions"></div>
-        <button id="mp-creer-valider" type="button" class="pleine" data-i18n="mp.creer">Créer My Place</button>
+        <div class="deux"><button id="mp-creer-annuler" type="button" class="secondaire" data-retour data-i18n="commun.annuler">Annuler</button>
+          <button id="mp-creer-valider" type="button" data-i18n="mp.creer">Créer My Place</button></div>
         <p id="mp-creer-etat" class="reglages-note etat-mp" role="status"></p>
       </div>
       <ul id="mp-options" class="reglages-liste" hidden>
@@ -433,7 +435,8 @@
         <div class="reglages-carte" id="bloc-ligne">
           <p class="reglages-note" data-i18n="agent.cles">Clé Google Gemini (gratuite), ou une clé payante OpenAI, Anthropic (Claude), Mistral, OpenRouter, Groq : le service est reconnu tout seul.</p>
           <input id="groq-cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-placeholder="agent.cle" placeholder="Colle ta clé" data-i18n-aria-label="agent.cle" aria-label="Clé">
-          <button id="groq-enregistrer" type="button" class="pleine" data-i18n="agent.enregistrer">Enregistrer la clé</button>
+          <div class="deux"><button id="groq-annuler" type="button" class="secondaire" data-i18n="commun.annuler">Annuler</button>
+            <button id="groq-enregistrer" type="button" data-i18n="agent.enregistrer">Enregistrer la clé</button></div>
           <p id="etat-ligne" class="reglages-note" role="status"></p>
           <p id="note-ligne" class="reglages-note" hidden></p>
           <label id="bloc-modele" hidden><span data-i18n="agent.modele">Modèle</span><select id="agent-modele"></select></label>
@@ -730,7 +733,7 @@
       <label><span data-i18n="notes.passage">Passage surligné (copie-le depuis la page)</span><textarea id="v-note-extrait" rows="2"></textarea></label>
       <label><span data-i18n="notes.texte">Ma note</span><textarea id="v-note-texte" rows="3"></textarea></label>
       <div id="v-notes-page"></div>
-      <div class="deux"><button id="v-note-annuler" type="button" class="secondaire" data-i18n="commun.fermer">Fermer</button>
+      <div class="deux"><button id="v-note-annuler" type="button" class="secondaire" data-i18n="commun.annuler">Annuler</button>
         <button id="v-note-valider" type="button" data-i18n="commun.enregistrer">Enregistrer</button></div>
     </div>
     <div id="v-zone"><canvas id="v-canvas"></canvas></div>

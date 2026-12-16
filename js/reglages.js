@@ -124,6 +124,7 @@ $("#groq-enregistrer").onclick = async () => {
   $("#groq-enregistrer").disabled = false;
   majAgent();
 };
+$("#groq-annuler").onclick = () => { $("#groq-cle").value = ""; $("#groq-cle").blur(); };
 $("#groq-oublier").onclick = async () => {
   if (!confirm(t("agent.retirerConfirm"))) return;
   await cloud.oublierCle();

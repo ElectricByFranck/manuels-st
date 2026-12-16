@@ -125,6 +125,8 @@ $("#form-mp-ouvrir").onsubmit = async (e) => {
   rendre();
 };
 $("#mp-aller-reglages").onclick = ouvrirReglagesMyPlace;
+// Annuler le déverrouillage : retour au quart (rien n'est ouvert).
+$("#mp-ouvrir-annuler").onclick = () => { $("#mp-mdp").value = ""; window.dispatchEvent(new CustomEvent("quart", { detail: { onglet: "quart" } })); };
 $("#mp-oublie").onclick = () => { ouvrirReglagesMyPlace(); setTimeout(() => afficherForm("oubli"), 50); };
 $("#mp-verrouiller").onclick = verrouiller;
 for (const b of document.querySelectorAll("#onglets-mp [role=tab]")) b.onclick = () => { onglet = b.dataset.onglet; rendre(); };
