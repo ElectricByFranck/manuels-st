@@ -57,21 +57,31 @@ L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. 
 - **Appui long** sur un élément (manuel, entrée du carnet, message, conversation) : ses actions.
 
 ### 📋 Quart (écran d'accueil)
-- **📋 Tâches** : **＋** crée une tâche du superviseur ou un **Work Order** (une à la fois) : titre, description, date et heure
-  (remplies toutes seules, modifiables), catégorie (🛠 préventive, 🔧 corrective, 🔍 inspection, 📐 projet, 🩺 dépannage,
-  🧾 WO, 📌 autre), provenance (assignée / WO reçu / WO d'un autre quart), statut, échéance, action requise, collègues,
-  références (manuel + page, plan, lien), **photos** (appareil ou photothèque) et notes.
-- **Suivi du WO** : échéance, prolongation demandée (date), nouveau n° de WO, échéance révisée, commentaires.
+Un quart se déroule en trois temps : **▶ Commencer → travailler → 🏁 Terminer**.
+- **▶ Commencer un quart** : choisis les éléments de **checklist** à faire pendant ce quart (ton choix est proposé la fois
+  suivante). Rien n'est coché à ce moment-là. Appui long sur un élément : modifier, monter, descendre, supprimer ;
+  **＋ Ajouter un élément** pour en créer un.
+- **📋 Tâches** : **＋** crée une tâche (une à la fois) : titre, description, date et heure (remplies toutes seules,
+  modifiables), catégorie (🛠 préventive, 🔧 corrective, 🔍 inspection, 📐 projet, 🩺 dépannage, 📌 autre), provenance
+  (assignée par le superviseur / reçue pendant le quart / suivie d'un quart précédent), statut, échéance, action requise,
+  collègues, références (manuel + page, plan, lien), **photos** (appareil ou photothèque) et notes.
+- **🧾 Work Order associé** : n'importe quelle tâche peut avoir un WO. Coche la case, puis : n° du WO, échéance,
+  prolongation demandée (date), nouveau n°, échéance révisée, commentaires. Le filtre **🧾 Avec WO** les regroupe.
 - **WO en retard** : alarme sonore, notification (si activée dans Réglages) et **bandeau rouge**. **Acquitter** coupe le
   son, mais le WO reste en retard jusqu'à sa **fermeture**. Une prolongation ou un nouveau n° relance la surveillance.
   ⚠ iOS ne laisse pas une app web sonner **quand elle est fermée** : appui long sur la tâche › **📅 Rappel dans le Calendrier**.
 - **Appui long sur une tâche** : ✎ Modifier · ✅ Fermer le WO / Terminer · ▶ Commencer · ↺ Rouvrir · 📅 Calendrier ·
   📤 Partager · 🗑 Supprimer. **Appui long sur une photo** : description, remplacer, supprimer.
-- **☑ Checklist** : ta liste personnelle, remise à zéro à chaque nouveau quart (appui long : modifier, monter, descendre,
-  supprimer ; **＋** pour ajouter).
-- **📄 Rapport** : observations du quart, **note de 1 à 10** et ce que tu as aimé / pas aimé, puis **⚙ Générer le rapport**
-  (titres, activités dans l'ordre, WO reçus / fermés / ouverts, collègues, références, observations). Tu le relis, le
-  modifies, l'**approuves**, puis l'**envoies** (avec les photos si tu veux). **🌅 Nouveau quart** garde l'ancien dans l'historique.
+- **☑ Checklist** : la liste choisie pour ce quart (**✎ Choisir les éléments** pour la changer). Elle se coche à la fin.
+- **👁 Observations** : complications, sécurité, retards, à l'attention du prochain quart…
+- **🏁 Terminer le quart** :
+  1. s'il reste des **tâches en attente**, elles sont listées en rouge (et l'app te le redemande avant de terminer) ;
+  2. tu **coches la checklist** ;
+  3. tu donnes la **note du quart** (1 à 10, ce que tu as aimé / pas aimé) ;
+  4. **rapport optionnel** : coche « Rédiger un rapport », il est généré tout seul ; tu le relis, le modifies,
+     l'**approuves** et l'**envoies** (avec les photos si tu veux).
+  Le quart et son rapport sont alors rangés dans **Carnet › 🗂 Quarts passés**. Les tâches en attente restent visibles au
+  quart suivant.
 
 ### 📚 Manuels
 - **Onglets** : Tous · 📚 Manuels · ⭐ Favoris · 🔖 Signets · 🖍 Notes surlignées · 🕘 Historique.
@@ -93,12 +103,15 @@ L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. 
 - **☆ / ⭐** : signet sur la page. **🖍** : note sur la page (passage à retenir + ta note). **☰** : signets et sommaire du PDF.
 - Un manuel rouvert depuis la liste **reprend à la dernière page lue**.
 
-### 📓 Carnet (reste sur le téléphone)
-- **＋ Nouvelle entrée** : choisis le type — **📋 Tâches du superviseur**, **🌙 Rapport de fin de quart**,
-  **🔧 Note de dépannage** — la date, puis écris. **Insérer le modèle** prépare la liste de tâches ou le rapport
-  (travaux réalisés, problèmes rencontrés, à suivre).
-- **Chercher** : tape un mot clé (pendant la frappe) ; onglets **Tous / Tâches / Rapports / Notes / ⭐ Favoris / 🕘 Historique** ; **⊞ / ☰** grille ou liste.
-- **Appui long sur une entrée** : ✎ Modifier · ⭐ Favori · 📤 Partager · ⧉ Dupliquer pour aujourd'hui · 🗑 Supprimer.
+### 📓 Carnet : ce que tu gardes (reste sur le téléphone)
+**Quart = ta journée en cours. Carnet = ce que tu gardes pour plus tard.**
+- **🗂 Quarts passés** (onglet ouvert par défaut) : chaque fois que tu termines un quart, il est rangé
+  ici avec son rapport (ou, sans rapport, le résumé de ses tâches, observations et note). Touche-le pour le relire ;
+  **📤 Partager** pour le renvoyer. Appui long : 📖 Ouvrir · ⭐ Favori · 📤 Partager.
+- **🔧 Notes** : tes notes de dépannage (ce que tu veux retrouver dans 6 mois). **＋** : nouvelle note.
+  Appui long : ✎ Modifier · ⭐ Favori · 📤 Partager · ⧉ Dupliquer pour aujourd'hui · 🗑 Supprimer.
+- **⭐ Favoris** et **🕘 Historique** des recherches ; **⊞ / ☰** grille ou liste ; **🔎** chercher par mot clé.
+- Tes anciennes entrées « Tâches » et « Rapport » (avant l'écran Quart) sont gardées dans **Quarts passés** (archive).
 - Tes anciennes résolutions de la Mémoire y sont devenues des **notes de dépannage**.
 
 ### 💬 Agent IA (si activé)
@@ -112,7 +125,7 @@ L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. 
 - **Collègues** : la liste proposée dans chaque tâche. **Notifications des WO en retard** : touche pour les activer.
 - **Confidentialité** : ce qui reste sur le téléphone.
 - **Apparence** : thème (Nuit, Clair, Plein soleil, Vision de nuit…), couleur d'accent, police, taille du texte, fond.
-- **Données** : exporter / importer le carnet, **exporter la liste des sources** (CSV pour Excel).
+- **Données** : exporter / importer le carnet (notes **et** quarts passés ; les photos restent sur le téléphone), **exporter la liste des sources** (CSV pour Excel).
 
 ---
 

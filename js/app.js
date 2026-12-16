@@ -1,5 +1,5 @@
 // S&C ElectricByFranck · © 2026 ElectricByFranck · EBF-24AD-74AA-AFC7 · voir LICENSE.md
-// Démarrage et navigation. L'app : 📋 Quart (accueil : tâches, WO, checklist, rapport) · 📚 Manuels · 📓 Carnet · ⚙️ Réglages · 💬 Agent IA (optionnel).
+// Démarrage et navigation. L'app : 📋 Quart (accueil : commencer · tâches · checklist · observations · terminer) · 📚 Manuels · 📓 Carnet · ⚙️ Réglages · 💬 Agent IA (optionnel).
 // Tout est stocké sur le téléphone ; seul l'agent IA (si tu l'actives) envoie des pages de manuels à ton service d'IA.
 import * as db from "./db.js";
 import { t, appliquer as appliquerTraductions } from "./i18n.js";
@@ -12,7 +12,7 @@ import * as agentUi from "./agent-ui.js";
 import * as agent from "./agent-local.js";
 import * as taches from "./taches.js";
 import * as quart from "./quart.js";
-import * as rapport from "./rapport.js";
+import "./rapport.js"; // 🏁 fin du quart et rapport
 import { initAlarmes, verifier as verifierRetards } from "./alarmes.js";
 // Identifiant d'origine de l'app (sans effet sur son fonctionnement).
 document.documentElement.dataset.origine = "EBF-24AD-74AA-AFC7";
@@ -133,18 +133,29 @@ document.addEventListener("touchcancel", () => {
   geste = null;
 });
 
-// ---------- 📋 Quart : onglets Tâches · Checklist · Rapport ----------
+// ---------- 📋 Quart : ▶ Commencer (aucun quart en cours) ou onglets Tâches · Checklist · Observations ----------
 let ongletQuart = "taches";
-function rendreQuart() {
+async function rendreQuart() {
+  const q = await quart.quartOuvert();
+  $("#quart-accueil").hidden = !!q;
+  $("#quart-actif").hidden = !q;
+  if (!q) {
+    quart.rendreAccueil((await db.listeTaches()).filter(taches.estEnAttente).length);
+    return;
+  }
   quart.majEnTete();
   for (const b of document.querySelectorAll("#onglets-quart [role=tab]")) b.setAttribute("aria-selected", String(b.dataset.onglet === ongletQuart));
   for (const p of document.querySelectorAll("#vue-quart .onglet")) p.hidden = p.dataset.onglet !== ongletQuart;
   if (ongletQuart === "taches") taches.rendre();
-  if (ongletQuart === "checklist") quart.rendreChecklist();
-  if (ongletQuart === "rapport") { quart.rendreObservations(); quart.rendreNote(); rapport.rendre(); }
+  if (ongletQuart === "checklist") quart.rendreChecklistPrevue();
+  if (ongletQuart === "observations") quart.rendreObservations();
 }
 for (const b of document.querySelectorAll("#onglets-quart [role=tab]")) b.onclick = () => { ongletQuart = b.dataset.onglet; rendreQuart(); };
-window.addEventListener("quart", () => { if (vueCourante === "quart") rendreQuart(); verifierRetards(); });
+window.addEventListener("quart", (e) => {
+  if (e.detail?.onglet) { ongletQuart = e.detail.onglet; if (vueCourante !== "quart") afficher("quart"); }
+  if (vueCourante === "quart") rendreQuart();
+  verifierRetards();
+});
 
 // ---------- Réseau ----------
 function majReseau() { $("#reseau").hidden = navigator.onLine; }

@@ -6,12 +6,14 @@ import * as db from "./db.js";
 import { t, locale } from "./i18n.js";
 import { $, echapper, toast, lireLocal, ecrireLocal, menuContextuel, appuiLongSur, motsDe, motifsDe, brancherEffacer } from "./interface.js";
 import { ouvrirManuel } from "./lecteur.js";
-import { quartCourant } from "./quart.js";
+import { quartOuvert } from "./quart.js";
 
 // ---------- Catégories (icône seule sur les cartes ; noms listés en haut) ----------
+// Il n'y a pas de « type WO » : n'importe quelle tâche peut avoir un Work Order associé (case dans le formulaire).
 export const CATEGORIES = {
-  preventive: "🛠", corrective: "🔧", inspection: "🔍", projet: "📐", depannage: "🩺", wo: "🧾", autre: "📌",
+  preventive: "🛠", corrective: "🔧", inspection: "🔍", projet: "📐", depannage: "🩺", autre: "📌",
 };
+const categorieDe = (tache) => (CATEGORIES[tache.categorie] ? tache.categorie : "autre");
 export const ORIGINES = ["assignee", "recue", "autreQuart"];
 export const STATUTS = ["afaire", "encours", "attente", "termine", "ferme"];
 const FINIS = new Set(["termine", "ferme"]);
@@ -30,7 +32,10 @@ const depuisChamp = (v) => (v ? new Date(v).getTime() : null);
 export const quand = (ms) => new Date(ms).toLocaleString(locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 // ---------- Work Orders : échéance en vigueur et retards ----------
-export const estWo = (tache) => tache.categorie === "wo" || !!tache.wo?.numero;
+/** La tâche a un Work Order associé. */
+export const estWo = (tache) => !!tache.wo?.numero;
+/** En attente : pas terminée (une tâche avec WO n'est finie que quand le WO est FERMÉ). */
+export const estEnAttente = (tache) => !(tache.statut === "ferme" || (tache.statut === "termine" && !estWo(tache)));
 /** Échéance qui compte : la révisée si une prolongation l'a changée, sinon l'originale. */
 export const echeanceDe = (tache) => tache.wo?.nouvelleEcheance || tache.wo?.echeance || tache.echeance || null;
 export const numeroWo = (tache) => tache.wo?.nouveauNumero || tache.wo?.numero || "";
@@ -58,13 +63,13 @@ export const collegues = {
 
 // ---------- Liste des tâches ----------
 export async function rendre() {
-  const q = await quartCourant();
+  const q = await quartOuvert();
   const saisie = $("#taches-recherche").value.trim();
   const motifs = motifsDe(motsDe(saisie));
   const toutes = await db.listeTaches();
   // Ce quart : tâches et WO du quart en cours + WO ouverts des quarts précédents (pour ne rien perdre de vue).
-  const visibles = toutes.filter((tache) => (tache.quartId === q.id || (estWo(tache) && tache.statut !== "ferme") || (tache.statut !== "ferme" && tache.statut !== "termine"))
-    && (filtreCategorie === "tout" || tache.categorie === filtreCategorie)
+  const visibles = toutes.filter((tache) => ((q && tache.quartId === q.id) || estEnAttente(tache))
+    && (filtreCategorie === "tout" || (filtreCategorie === "avecWo" ? estWo(tache) : categorieDe(tache) === filtreCategorie))
     && motifs.every((re) => re.test(`${tache.titre} ${tache.description || ""} ${numeroWo(tache)} ${tache.wo?.numero || ""} ${tache.notes || ""} ${(tache.collegues || []).join(" ")}`)));
   for (const b of document.querySelectorAll("#taches-filtres button")) b.setAttribute("aria-pressed", String(b.dataset.categorie === filtreCategorie));
   const zone = $("#taches-liste");
@@ -72,7 +77,7 @@ export async function rendre() {
     zone.innerHTML = saisie ? `<p class="aide">${echapper(t("taches.aucunResultat"))}</p>` : ""; // pas de texte d'attente sur une page vide
     return;
   }
-  // Trois groupes : assignées ce quart · WO reçus ce quart · WO pertinents d'autres quarts.
+  // Trois groupes : assignées par le superviseur · reçues pendant le quart · suivies d'un quart précédent.
   const groupes = ORIGINES.map((o) => [o, visibles.filter((x) => (x.origine || "assignee") === o)]).filter(([, l]) => l.length);
   const maintenant = Date.now();
   const tri = (a, b) => (enRetard(b, maintenant) - enRetard(a, maintenant)) || (FINIS.has(a.statut) - FINIS.has(b.statut)) ||
@@ -92,24 +97,24 @@ function carte(tache, maintenant) {
   b.dataset.id = tache.id;
   const fin = echeanceDe(tache);
   const no = numeroWo(tache);
-  b.setAttribute("aria-label", `${t(`categorie.${tache.categorie}`)} : ${tache.titre}`);
-  b.innerHTML = `<span class="icone-categorie" aria-hidden="true">${CATEGORIES[tache.categorie] || CATEGORIES.autre}</span>` +
+  b.setAttribute("aria-label", `${t(`categorie.${categorieDe(tache)}`)} : ${tache.titre}`);
+  b.innerHTML = `<span class="icone-categorie" aria-hidden="true">${CATEGORIES[categorieDe(tache)]}</span>` +
     `<span class="corps"><span class="entete"><b>${echapper(tache.titre)}</b><span class="statut statut-${tache.statut}">${echapper(t(`statut.${tache.statut}`))}</span></span>` +
-    `<small>${no ? `WO ${echapper(no)} · ` : ""}${fin ? `${enRetard(tache, maintenant) ? "⚠ " : "⏰ "}${echapper(quand(fin))}` : echapper(quand(tache.date))}` +
+    `<small>${no ? `🧾 WO ${echapper(no)} · ` : ""}${fin ? `${enRetard(tache, maintenant) ? "⚠ " : "⏰ "}${echapper(quand(fin))}` : echapper(quand(tache.date))}` +
     `${tache.collegues?.length ? ` · 👥 ${tache.collegues.length}` : ""}${tache.nbPhotos ? ` · 📷 ${tache.nbPhotos}` : ""}</small></span>`;
   b.onclick = () => ouvrirFormulaire(tache.id);
   return b;
 }
 
-// Filtres par catégorie (icônes + noms, en haut de la section).
+// Filtres : tout · avec WO · par catégorie (icônes + noms, en haut de la section).
 function rendreFiltres() {
   const zone = $("#taches-filtres");
-  zone.replaceChildren(...["tout", ...Object.keys(CATEGORIES)].map((c) => {
+  zone.replaceChildren(...["tout", "avecWo", ...Object.keys(CATEGORIES)].map((c) => {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.categorie = c;
     b.setAttribute("aria-pressed", String(c === filtreCategorie));
-    b.textContent = c === "tout" ? t("carnet.tout") : `${CATEGORIES[c]} ${t(`categorie.${c}`)}`;
+    b.textContent = c === "tout" ? t("carnet.tout") : c === "avecWo" ? t("taches.filtreWo") : `${CATEGORIES[c]} ${t(`categorie.${c}`)}`;
     b.onclick = () => { filtreCategorie = c; rendre(); };
     return b;
   }));
@@ -120,15 +125,17 @@ const champs = ["titre", "description", "categorie", "origine", "statut", "actio
 async function ouvrirFormulaire(id = null, categorie = null) {
   enEdition = id ? await db.lireTache(id) : null;
   photosEnAttente = [];
-  const tache = enEdition || { categorie: categorie || (filtreCategorie !== "tout" ? filtreCategorie : "autre"), origine: "assignee", statut: "afaire", date: Date.now() };
+  const tache = enEdition || { categorie: categorie || (CATEGORIES[filtreCategorie] ? filtreCategorie : "autre"), origine: "assignee", statut: "afaire", date: Date.now(),
+    ...(filtreCategorie === "avecWo" ? { wo: { associe: true } } : {}) };
   const f = $("#form-tache");
   for (const c of champs) f.elements[c].value = tache[c] || "";
-  f.elements.categorie.value = tache.categorie;
+  f.elements.categorie.value = categorieDe(tache);
   f.elements.origine.value = tache.origine || "assignee";
   f.elements.statut.value = tache.statut || "afaire";
   f.elements.date.value = versChamp(tache.date || Date.now()); // rempli automatiquement, modifiable
   f.elements.echeance.value = versChamp(tache.echeance);
   const wo = tache.wo || {};
+  f.elements.woAssocie.checked = estWo(tache) || !!wo.associe;
   f.elements.woNumero.value = wo.numero || "";
   f.elements.woEcheance.value = versChamp(wo.echeance);
   f.elements.woProlongation.checked = !!wo.prolongation;
@@ -146,17 +153,20 @@ async function ouvrirFormulaire(id = null, categorie = null) {
   $("#feuille-tache").hidden = false;
   if (!enEdition) f.elements.titre.focus();
 }
-/** Les champs WO apparaissent pour un Work Order (catégorie WO ou numéro saisi). */
+/** Les champs du Work Order apparaissent quand la case « WO associé » est cochée. */
 function majBlocWo() {
   const f = $("#form-tache");
-  const wo = f.elements.categorie.value === "wo" || !!f.elements.woNumero.value.trim();
+  const wo = f.elements.woAssocie.checked;
   $("#bloc-wo").hidden = !wo;
   $("#bloc-prolongation").hidden = !f.elements.woProlongation.checked;
-  // Statut « Fermé » réservé aux WO (fermeture officielle) ; « Terminé » pour les autres tâches.
+  // Statut « Fermé » (fermeture officielle du WO) seulement quand un WO est associé.
   f.elements.statut.querySelector('option[value="ferme"]').hidden = !wo;
+  if (!wo && f.elements.statut.value === "ferme") f.elements.statut.value = "termine";
 }
-$("#form-tache").elements.categorie.onchange = majBlocWo;
-$("#form-tache").elements.woNumero.oninput = majBlocWo;
+$("#form-tache").elements.woAssocie.onchange = (e) => {
+  majBlocWo();
+  if (e.target.checked) $("#form-tache").elements.woNumero.focus();
+};
 $("#form-tache").elements.woProlongation.onchange = (e) => {
   const f = $("#form-tache");
   if (e.target.checked && !f.elements.woDateDemande.value) f.elements.woDateDemande.value = versChamp(Date.now());
@@ -179,7 +189,7 @@ function lireFormulaire() {
     nouvelleEcheance: f.elements.woProlongation.checked ? depuisChamp(f.elements.woNouvelleEcheance.value) : null,
     commentaires: f.elements.woCommentaires.value.trim(),
   };
-  if (!estWo(tache)) delete tache.wo;
+  if (!f.elements.woAssocie.checked || !estWo(tache)) delete tache.wo;
   tache.collegues = [...document.querySelectorAll("#tache-collegues button[aria-pressed=true]")].map((b) => b.dataset.nom);
   tache.references = referencesEnCours;
   return tache;
@@ -189,6 +199,8 @@ $("#form-tache").onsubmit = async (e) => {
   e.preventDefault();
   const tache = lireFormulaire();
   if (!tache.titre) { $("#form-tache").elements.titre.focus(); return; }
+  // WO associé coché : son numéro est obligatoire.
+  if ($("#form-tache").elements.woAssocie.checked && !tache.wo) { $("#form-tache").elements.woNumero.focus(); toast(t("taches.woNumeroRequis")); return; }
   await enregistrer(tache);
   $("#feuille-tache").hidden = true;
   toast(t("taches.enregistree"));
@@ -196,7 +208,7 @@ $("#form-tache").onsubmit = async (e) => {
 /** Enregistre une tâche : quart, historique des statuts, date de fermeture. */
 export async function enregistrer(tache) {
   const avant = tache.id ? await db.lireTache(tache.id) : null;
-  if (!tache.quartId) tache.quartId = (await quartCourant()).id;
+  if (!tache.quartId) tache.quartId = (await quartOuvert())?.id ?? null;
   if (!avant || avant.statut !== tache.statut) {
     tache.historique = [...(tache.historique || []), { statut: tache.statut, quand: Date.now() }];
     if (tache.statut === "ferme" || tache.statut === "termine") tache.finieLe = Date.now();
@@ -411,7 +423,7 @@ appuiLongSur($("#taches-liste"), ".carte-tache", async (el, x, y) => {
 
 /** Résumé texte d'une tâche (partage, rapport). */
 export function resumeTexte(tache) {
-  const l = [`${CATEGORIES[tache.categorie] || ""} ${tache.titre}`];
+  const l = [`${CATEGORIES[categorieDe(tache)]} ${tache.titre}`];
   if (numeroWo(tache)) l.push(`WO ${tache.wo?.numero || ""}${tache.wo?.nouveauNumero ? ` → ${tache.wo.nouveauNumero}` : ""}`);
   if (tache.description) l.push(tache.description);
   if (tache.action) l.push(`${t("taches.champ.action")} : ${tache.action}`);
@@ -450,6 +462,13 @@ brancherEffacer($("#taches-recherche"), rendre);
 /** Démarrage. changement : appelé quand une tâche change (alarmes, rapport). */
 export function initTaches({ changement }) {
   quandChange = changement;
+  // Une seule fois : l'ancienne catégorie « Work Order » devient « Autre » (le WO reste associé à la tâche).
+  if (!localStorage.getItem("taches-sans-categorie-wo")) {
+    db.listeTaches().then(async (l) => {
+      for (const x of l.filter((x) => x.categorie === "wo")) await db.sauverTache({ ...x, categorie: "autre" });
+      localStorage.setItem("taches-sans-categorie-wo", "1");
+    }).catch(console.error);
+  }
   rendreFiltres();
   window.addEventListener("langue", () => { rendreFiltres(); rendre(); });
 }

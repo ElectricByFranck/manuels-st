@@ -2,7 +2,7 @@
 
 **Outil de terrain pour techniciens et professionnels de la maintenance** (électricité, mécanique, instrumentation, télécoms, ferroviaire…).
 Une application web installable (PWA), **100 % hors ligne**, pour retrouver en quelques secondes la bonne page de
-**tes propres manuels techniques**, et tenir ton **carnet de quart** (tâches du superviseur, rapports, notes de dépannage).
+**tes propres manuels techniques**, gérer ton **quart** (tâches, Work Orders, checklist, rapport) et garder un **carnet** (quarts passés, notes de dépannage).
 Un **agent IA optionnel** peut rédiger des réponses à partir des manuels, avec ta propre clé (gratuite ou payante).
 
 > 🇬🇧 *English summary at the [end of this page](#english-summary).* · Interface : **français / English**.
@@ -31,12 +31,15 @@ Un **agent IA optionnel** peut rédiger des réponses à partir des manuels, ave
 
 ## Fonctionnalités
 
-**📋 Quart (écran d'accueil)**
-- **Tâches du superviseur et Work Orders** : catégorie (icône), provenance, statut, échéance, suivi du WO (prolongation,
-  nouveau n°, échéance révisée), collègues, références techniques, **photos** dans la tâche.
+**📋 Quart (écran d'accueil)** : ▶ Commencer → travailler → 🏁 Terminer
+- **Commencer un quart** : choisir la **checklist** du quart parmi les éléments prédéfinis (cochée à la fin, pas avant).
+- **Tâches** : catégorie (icône), provenance, statut, échéance, collègues, références techniques, **photos** ; un
+  **Work Order** peut être **associé** à n'importe quelle tâche (prolongation, nouveau n°, échéance révisée).
 - **Alarmes des WO en retard** : son, notification, bandeau ; acquitter ≠ fermer ; rappel **Calendrier (.ics)** quand l'app est fermée.
-- **Checklist personnelle** (remise à zéro à chaque quart), **observations**, **note du quart** (1 à 10 + suggestions).
-- **Rapport du matin** généré automatiquement, modifiable, à **approuver** avant l'envoi (texte + photos).
+- **Observations** pendant le quart.
+- **Terminer le quart** : avertissement s'il reste des **tâches en attente**, checklist à cocher, **note du quart**
+  (1 à 10), **rapport optionnel** généré automatiquement, modifiable, à **approuver** avant l'envoi (texte + photos).
+  Le quart et son rapport sont rangés dans le **Carnet**.
 
 **📚 Manuels**
 - Onglets **Tous · Manuels · Favoris · Signets · Notes surlignées · Historique**, affichage **grille ou liste**.
@@ -49,10 +52,10 @@ Un **agent IA optionnel** peut rédiger des réponses à partir des manuels, ave
 - **Appui long** sur un manuel : ouvrir, favori ⭐, lien d'origine, partager, sélectionner, supprimer.
   Sélection multiple : favoris, partage et suppression groupés.
 
-**📓 Carnet personnel**
-- **📋 Tâches du superviseur**, **🌙 rapports de fin de quart** (modèle prêt à remplir), **🔧 notes de dépannage**.
-- **Recherche par mot clé** pendant la frappe, onglets par type, favoris, historique, grille ou liste.
-- Appui long : modifier, partager, dupliquer pour aujourd'hui, supprimer. Export / import (nouveau téléphone).
+**📓 Carnet : ce que tu gardes** (le travail du jour se fait dans **Quart**)
+- **🗂 Quarts passés** : chaque quart terminé est rangé ici, avec son rapport ou son résumé (lecture, partage).
+- **🔧 Notes de dépannage**, favoris, historique des recherches, grille ou liste, recherche par mot clé.
+- Appui long : modifier, partager, dupliquer pour aujourd'hui, supprimer. Export / import des notes et quarts passés.
 - **Reste sur le téléphone** : jamais envoyé à l'IA ni ailleurs.
 
 **⚙️ Réglages** (présentés comme dans l'app Claude)
@@ -104,8 +107,10 @@ L'app lit le texte de chaque page (pour la recherche), **refuse les doublons** (
 | Trouver une info dans mes manuels | **Manuels** › tape un mot clé (« flame rod ») › touche un résultat |
 | Aller à une page précise | Dans le lecteur, touche **« p. 12 / 56 »** et tape le numéro |
 | Marquer une page | ☆ dans le lecteur ; tous tes signets sont dans **Manuels** |
-| Noter les tâches du superviseur | **Carnet › ＋ Nouvelle entrée › 📋 Tâches** (› Insérer le modèle) |
-| Écrire mon rapport de fin de quart | **Carnet › ＋ › 🌙 Rapport** › Insérer le modèle |
+| Noter les tâches du superviseur | **Quart › 📋 Tâches › ＋** |
+| Commencer mon quart | **Quart › ▶ Commencer un quart** › choisir la checklist |
+| Terminer mon quart (rapport) | **Quart › 🏁 Terminer le quart** › cocher, noter, rapport (optionnel) |
+| Relire un ancien quart | **Carnet › 🗂 Quarts passés** |
 | Retrouver une ancienne note | **Carnet** › tape un mot clé |
 | Supprimer / partager un manuel | **Appui long** sur le manuel |
 | Changer la langue | **Réglages › Langue** |
@@ -160,8 +165,8 @@ Si l'icône de l'app est supprimée, iOS efface tout ce qu'elle contient.
 │   ├── app.js            Démarrage et navigation (menu ☰, gestes)
 │   ├── taches.js         Tâches et Work Orders : formulaire, photos, références, collègues, rappel .ics
 │   ├── alarmes.js        Alarmes des WO en retard (son, notification, bandeau, acquittement)
-│   ├── quart.js          Quart en cours, checklist, observations, note du quart
-│   ├── rapport.js        Rapport du matin : génération, approbation, envoi
+│   ├── quart.js          Commencer / terminer un quart, checklist choisie, observations, note du quart
+│   ├── rapport.js        Fin du quart : tâches en attente, rapport (génération, approbation, envoi)
 │   ├── manuels.js        Ajout guidé, doublons, langue, recherche dans tous les manuels, favoris, sélection
 │   ├── lecteur.js        Lecteur PDF : recherche surlignée, pages, signets, sommaire, reprise
 │   ├── carnet.js         Carnet personnel (tâches, rapports, notes), recherche, export / import

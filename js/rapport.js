@@ -1,26 +1,19 @@
 // S&C ElectricByFranck · © 2026 ElectricByFranck · EBF-24AD-74AA-AFC7 · voir LICENSE.md
-// Rapport automatique de fin de quart (« rapport du matin ») : généré à partir du quart, modifiable,
-// à APPROUVER avant l'envoi (texte + photos des tâches si souhaité).
+// 🏁 Fin du quart : avertissement s'il reste des tâches en attente, checklist à cocher, note du quart, puis
+// rapport OPTIONNEL (généré à partir du quart, modifiable, à APPROUVER avant l'envoi, photos si souhaité).
+// Le quart terminé et son rapport sont rangés dans Carnet › Quarts passés.
 import * as db from "./db.js";
 import { t, locale } from "./i18n.js";
-import { $, toast } from "./interface.js";
-import { CATEGORIES, estWo, echeanceDe, numeroWo, quand, enRetard } from "./taches.js";
-import { quartCourant, debutQuart, POSITIFS, NEGATIFS } from "./quart.js";
+import { $, echapper, toast } from "./interface.js";
+import { CATEGORIES, estWo, echeanceDe, numeroWo, quand, enRetard, estEnAttente } from "./taches.js";
+import { quartOuvert, terminerQuart, debutQuart, lignesChecklist, rendreChecklistFin, rendreNote, POSITIFS, NEGATIFS } from "./quart.js";
 
 const heure = (ms) => new Date(ms).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
-const ORDRE = ["preventive", "corrective", "inspection", "projet", "depannage", "wo", "autre"];
-
-/** Coche automatiquement un élément de la checklist du quart (rapport généré / relu / envoyé). */
-async function cocher(id) {
-  const q = await quartCourant();
-  if (q.checklist?.[id]) return;
-  await db.sauverQuart({ ...q, checklist: { ...(q.checklist || {}), [id]: Date.now() } });
-  Object.assign(q, { checklist: { ...(q.checklist || {}), [id]: Date.now() } });
-}
+const ORDRE = ["preventive", "corrective", "inspection", "projet", "depannage", "autre"];
 
 /** Tâches et WO qui concernent le quart : créés pendant le quart, ou finis pendant le quart, ou WO encore ouverts. */
 async function donnees() {
-  const q = await quartCourant();
+  const q = await quartOuvert();
   const toutes = await db.listeTaches();
   const dansLeQuart = (ms) => ms && ms >= q.debut && ms <= (q.fin || Date.now());
   const duQuart = toutes.filter((x) => x.quartId === q.id || dansLeQuart(x.finieLe));
@@ -53,7 +46,7 @@ export async function generer() {
   blocs.push(t("rapport.entete", { debut: debutQuart(q), fin: new Date(q.fin || Date.now()).toLocaleString(locale(), { hour: "2-digit", minute: "2-digit", day: "numeric", month: "long" }) }));
 
   // Résumé chiffré
-  const recus = duQuart.filter((x) => estWo(x) && x.origine === "recue");
+  const recus = duQuart.filter((x) => x.origine === "recue");
   const fermes = toutes.filter((x) => estWo(x) && x.statut === "ferme" && dansLeQuart(x.finieLe));
   const ouverts = toutes.filter((x) => estWo(x) && x.statut !== "ferme");
   blocs.push(t("rapport.resume", { taches: String(duQuart.length), recus: String(recus.length), fermes: String(fermes.length), ouverts: String(ouverts.length) }));
@@ -63,7 +56,7 @@ export async function generer() {
   if (assignees.length) {
     blocs.push(titre(t("rapport.tachesSuperviseur")));
     for (const c of ORDRE) {
-      const l = assignees.filter((x) => x.categorie === c);
+      const l = assignees.filter((x) => (ORDRE.includes(x.categorie) ? x.categorie : "autre") === c);
       if (l.length) blocs.push(`${CATEGORIES[c]} ${t(`categorie.${c}`)}\n${l.map(ligne).join("\n")}`);
     }
   }
@@ -80,6 +73,10 @@ export async function generer() {
   if (collegues.length) blocs.push(`${titre(t("rapport.collegues"))}\n${collegues.join(", ")}`);
   const refs = [...new Set(duQuart.flatMap((x) => (x.references || []).map((r) => (r.manuel ? `${r.manuel.replace(/\.pdf$/i, "").replace(/_/g, " ")}${r.page ? ` — p. ${r.page}` : ""}` : r.texte))))];
   if (refs.length) blocs.push(`${titre(t("rapport.references"))}\n${refs.map((r) => `- ${r}`).join("\n")}`);
+
+  // Checklist du quart (✓ fait · ✗ pas fait)
+  const checklist = lignesChecklist(q);
+  if (checklist.length) blocs.push(`${titre(t("rapport.checklist"))}\n${checklist.join("\n")}`);
 
   // Observations marquantes
   const obs = (q.observations || []).slice().sort((a, b) => a.heure - b.heure);
@@ -98,12 +95,11 @@ export async function generer() {
   return blocs.join("\n").trim();
 }
 
-// ---------- Écran du rapport : générer · modifier · approuver · envoyer ----------
+// ---------- Rapport (dans la fin de quart) : générer · modifier · approuver · envoyer ----------
 export async function rendre() {
-  const q = await quartCourant();
-  const zone = $("#rapport-texte");
-  if (!q.rapport && !zone.value) zone.value = "";
-  else if (q.rapport && document.activeElement !== zone) zone.value = q.rapport;
+  const q = await quartOuvert();
+  if (!q) return;
+  if (document.activeElement !== $("#rapport-texte")) $("#rapport-texte").value = q.rapport || "";
   majEtat(q);
 }
 function majEtat(q) {
@@ -115,40 +111,39 @@ function majEtat(q) {
   $("#rapport-envoyer").disabled = !approuve; // envoi seulement après approbation
   $("#rapport-copier").disabled = !$("#rapport-texte").value;
 }
-$("#rapport-generer").onclick = async () => {
-  const q = await quartCourant();
-  if ($("#rapport-texte").value.trim() && !confirm(t("rapport.remplacerConfirm"))) return;
+async function enregistrerRapport(modif) {
+  const q = await quartOuvert();
+  if (!q) return null;
+  Object.assign(q, modif); // q est le quart en cours (même objet que le cache)
+  await db.sauverQuart(q);
+  majEtat(q);
+  return q;
+}
+async function genererDansZone() {
   const texte = await generer();
   $("#rapport-texte").value = texte;
-  await db.sauverQuart({ ...q, rapport: texte, rapportApprouveLe: null });
-  Object.assign(q, { rapport: texte, rapportApprouveLe: null });
-  await cocher("rapportGenere");
-  majEtat(q);
+  await enregistrerRapport({ rapport: texte, rapportApprouveLe: null });
+}
+$("#rapport-generer").onclick = async () => {
+  if ($("#rapport-texte").value.trim() && !confirm(t("rapport.remplacerConfirm"))) return;
+  await genererDansZone();
 };
 let pause = null;
 $("#rapport-texte").addEventListener("input", () => {
   clearTimeout(pause);
-  pause = setTimeout(async () => {
-    const q = await quartCourant();
-    // Modifié après approbation : il faut l'approuver à nouveau.
-    Object.assign(q, { rapport: $("#rapport-texte").value, rapportApprouveLe: null });
-    await db.sauverQuart(q);
-    majEtat(q);
-  }, 400);
+  // Modifié après approbation : il faut l'approuver à nouveau.
+  pause = setTimeout(() => enregistrerRapport({ rapport: $("#rapport-texte").value, rapportApprouveLe: null }), 400);
 });
 $("#rapport-approuver").onclick = async () => {
-  const q = await quartCourant();
-  Object.assign(q, { rapport: $("#rapport-texte").value, rapportApprouveLe: Date.now() });
-  await db.sauverQuart(q);
-  await cocher("rapportRelu");
-  majEtat(q);
+  await enregistrerRapport({ rapport: $("#rapport-texte").value, rapportApprouveLe: Date.now() });
   toast(t("rapport.approuveOk"));
 };
 $("#rapport-copier").onclick = async () => {
   try { await navigator.clipboard.writeText($("#rapport-texte").value); toast(t("memoire.copie")); } catch { /* refusé */ }
 };
 $("#rapport-envoyer").onclick = async () => {
-  const q = await quartCourant();
+  const q = await quartOuvert();
+  if (!q) return;
   const texte = $("#rapport-texte").value;
   const fichiers = [];
   if ($("#rapport-photos").checked) {
@@ -164,7 +159,57 @@ $("#rapport-envoyer").onclick = async () => {
     if (fichiers.length && navigator.canShare?.({ files: fichiers, text: texte })) await navigator.share({ title: titre, text: texte, files: fichiers });
     else if (navigator.share) await navigator.share({ title: titre, text: texte });
     else { await navigator.clipboard.writeText(texte); toast(t("memoire.copie")); }
-    await cocher("rapportEnvoye");
+    await enregistrerRapport({ rapportEnvoyeLe: Date.now() });
   } catch { /* envoi annulé */ }
 };
-window.addEventListener("langue", rendre);
+
+// ---------- 🏁 Terminer le quart ----------
+const enAttente = async () => (await db.listeTaches()).filter(estEnAttente);
+async function rendrePendantes() {
+  const l = await enAttente();
+  const zone = $("#fin-pendantes");
+  zone.hidden = !l.length;
+  if (!l.length) { zone.replaceChildren(); return; }
+  zone.innerHTML = `<b>⚠ ${echapper(t("fin.pendantes", { n: String(l.length) }))}</b><ul>${l.slice(0, 10).map((x) =>
+    `<li>${echapper(x.titre)}${numeroWo(x) ? ` · WO ${echapper(numeroWo(x))}` : ""} — ${echapper(t(`statut.${x.statut}`))}${enRetard(x) ? " ⚠" : ""}</li>`).join("")}</ul>` +
+    `<button type="button" id="fin-voir-taches" class="secondaire">${echapper(t("fin.voirTaches"))}</button>`;
+  $("#fin-voir-taches").onclick = () => {
+    $("#feuille-fin-quart").hidden = true;
+    window.dispatchEvent(new CustomEvent("quart", { detail: { onglet: "taches" } }));
+  };
+}
+export async function ouvrirFin() {
+  const q = await quartOuvert();
+  if (!q) return;
+  await Promise.all([rendrePendantes(), rendreChecklistFin(), rendreNote()]);
+  $("#fin-avec-rapport").checked = !!q.rapport;
+  $("#bloc-rapport").hidden = !q.rapport;
+  await rendre();
+  $("#feuille-fin-quart").hidden = false;
+  $("#feuille-fin-quart").scrollTop = 0;
+  const l = await enAttente();
+  if (l.length) navigator.vibrate?.([80, 60, 80]); // tâches en attente : on le sent aussi
+}
+$("#quart-terminer").onclick = ouvrirFin;
+$("#fin-annuler").onclick = () => { $("#feuille-fin-quart").hidden = true; };
+$("#fin-avec-rapport").onchange = async (e) => {
+  $("#bloc-rapport").hidden = !e.target.checked;
+  if (e.target.checked && !$("#rapport-texte").value.trim()) await genererDansZone(); // prêt à relire
+};
+$("#fin-confirmer").onclick = async () => {
+  const q = await quartOuvert();
+  if (!q) return;
+  const l = await enAttente();
+  if (l.length && !confirm(t("fin.pendantesConfirm", { n: String(l.length) }))) return;
+  const avecRapport = $("#fin-avec-rapport").checked && !!$("#rapport-texte").value.trim();
+  const approuve = !!q.rapportApprouveLe && q.rapport === $("#rapport-texte").value;
+  if (avecRapport && !approuve && !confirm(t("fin.rapportNonApprouve"))) return;
+  await terminerQuart(avecRapport
+    ? { rapport: $("#rapport-texte").value, rapportApprouveLe: approuve ? q.rapportApprouveLe : null }
+    : { rapport: null, rapportApprouveLe: null }); // sans rapport : le Carnet garde un résumé du quart
+  $("#feuille-fin-quart").hidden = true;
+  $("#rapport-texte").value = "";
+  toast(t("fin.ok"));
+  window.dispatchEvent(new CustomEvent("quart"));
+};
+window.addEventListener("langue", () => { if (!$("#feuille-fin-quart").hidden) { rendrePendantes(); rendreChecklistFin(); rendreNote(); } });

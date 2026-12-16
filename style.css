@@ -703,3 +703,25 @@ button:disabled { opacity:.45; }
 #v-panneau-note { margin:0 8px 8px; max-height:60vh; overflow:auto; }
 .note-existante { margin:0; padding:6px 0; border-top:1px solid var(--ligne); }
 .note-existante span { display:block; }
+
+/* v40 — Carnet : quarts passés (lecture seule) */
+.texte-quart-passe { white-space: pre-wrap; word-wrap: break-word; font: inherit; font-size: 0.95rem; line-height: 1.45; margin: 0; user-select: text; -webkit-user-select: text; }
+.entree-carnet.quart-passe .entete b { color: var(--accent, inherit); }
+
+/* v40 — Quart : commencer · checklist choisie · terminer */
+.accueil-quart { display:grid; gap:12px; justify-items:center; text-align:center; padding:32px 16px; }
+.accueil-quart .grand-icone { font-size:48px; margin:0; }
+.accueil-quart h2 { margin:0; }
+.accueil-quart .pleine { width:100%; max-width:420px; font-size:calc(17px * var(--echelle)); padding:14px; }
+.entete-quart { display:flex; align-items:center; gap:8px; margin:0 0 6px; }
+.entete-quart .quart-debut { flex:1; margin:4px; }
+.entete-quart button { flex:none; padding:8px 12px; }
+.liste-checklist.prevue .element-prevu { display:flex; gap:12px; align-items:center; padding:12px 14px; }
+.liste-checklist.prevue .puce-prevue { color:var(--pale); }
+.element-checklist.choisi .case { background:var(--accent); border-color:var(--accent); color:var(--sur-accent); }
+.alerte-pendantes { background:color-mix(in srgb, var(--ko) 14%, var(--carte)); border:1px solid var(--ko); border-radius:14px; padding:12px 14px; display:grid; gap:8px; }
+.alerte-pendantes ul { margin:0; padding-left:20px; }
+.alerte-pendantes button { justify-self:start; }
+.feuille .barre .espace-barre { flex:0 0 70px; }
+#bloc-rapport { display:grid; gap:10px; }
+#bloc-rapport[hidden] { display:none; }
