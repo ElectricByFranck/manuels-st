@@ -90,6 +90,7 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
     remplacée), prolongation (date, nouveau n°, échéance révisée), commentaires, « Retirer le WO ».
     Seules les tâches avec un WO ont une échéance et une alarme de retard.
   - **📝 Notes spéciales du quart** (type au choix : note, complication, sécurité, à l'attention du prochain quart…).
+    Touche une note pour la modifier ; appui long pour la supprimer. Le texte s'agrandit quand tu écris.
   - **👥 Personnes impliquées** : les personnes retenues avec **✕** ; **＋** propose tes collègues (gérés dans Réglages › Collègues).
     Même principe pour les **collègues d'une tâche**.
   - **☑ Checklist du quart** (petites puces) : seuls les éléments **applicables à ce quart** restent affichés ; **✕** enlève un élément,
