@@ -10,7 +10,7 @@ import { collegues } from "./taches.js";
 import * as priorites from "./priorites.js";
 import { elements as elementsChecklist, texteDe, sauverElements } from "./quart.js";
 import { autoriserNotifications } from "./alarmes.js";
-import { menuContextuel, appuiLongSur } from "./interface.js";
+import { menuContextuel, appuiLongSur, lireLocal, ecrireLocal } from "./interface.js";
 
 let quandIaChange = () => {};
 let quandConversationsEffacees = () => {};
@@ -27,6 +27,7 @@ export function ouvrirPage(nom) {
   if (nom === "collegues") rendreCollegues();
   if (nom === "priorites") rendrePriorites();
   if (nom === "checklist") rendreChecklistReglages();
+  if (nom === "feedback") rendreFeedback();
   const titre = document.querySelector(`.reglages-page[data-page="${nom}"] h2`);
   if (titre && nom !== "accueil") { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
 }
@@ -43,6 +44,8 @@ async function majValeurs() {
   $("#valeur-collegues").textContent = String(collegues.liste().length);
   $("#valeur-priorites").textContent = String(priorites.liste().length);
   $("#valeur-checklist").textContent = String(elementsChecklist().length);
+  const ouvertes = feedback.liste().filter((x) => !x.regle).length;
+  $("#valeur-feedback").textContent = ouvertes ? String(ouvertes) : "";
   $("#valeur-notifications").textContent = !("Notification" in window) ? t("notifications.indisponibles")
     : t(`notifications.${Notification.permission}`);
 }
@@ -192,6 +195,72 @@ appuiLongSur($("#liste-collegues"), "li[data-nom]", (li, x, y) => {
     ["🗑", t("commun.supprimer"), () => { if (confirm(t("collegues.supprimerConfirm", { nom }))) { collegues.retirer(nom); rendreCollegues(); } }, true],
   ], x, y);
 });
+
+// ---------- 💡 Feedback de l'app : idées d'amélioration (sur le téléphone ; partage au choix) ----------
+const feedback = {
+  liste: () => lireLocal("feedback-app", []),
+  sauver: (l) => ecrireLocal("feedback-app", l),
+};
+let feedbackEnEdition = null;
+function rendreFeedback() {
+  const l = feedback.liste();
+  $("#liste-feedback").hidden = !l.length;
+  $("#liste-feedback").replaceChildren(...l.map((x) => {
+    const li = document.createElement("li");
+    li.dataset.id = x.id;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "reglages-ligne" + (x.regle ? " regle" : "");
+    b.innerHTML = `<span class="ligne-icone" aria-hidden="true">${x.regle ? "✓" : "💡"}</span><span class="ligne-nom">${echapper(x.texte)}<br><small>${echapper(new Date(x.quand).toLocaleDateString())}</small></span>`;
+    b.onclick = () => ouvrirFeedback(x.id);
+    li.append(b);
+    return li;
+  }));
+}
+function ouvrirFeedback(id = null) {
+  feedbackEnEdition = id;
+  $("#feedback-texte").value = id ? feedback.liste().find((x) => x.id === id)?.texte || "" : "";
+  $("#bloc-feedback").hidden = false;
+  $("#feedback-texte").focus();
+}
+$("#feedback-ajouter").onclick = () => ouvrirFeedback();
+$("#feedback-annuler").onclick = () => { $("#bloc-feedback").hidden = true; feedbackEnEdition = null; };
+$("#feedback-valider").onclick = () => {
+  const texte = $("#feedback-texte").value.trim();
+  if (!texte) { $("#feedback-texte").focus(); return; }
+  const l = feedback.liste();
+  if (feedbackEnEdition) feedback.sauver(l.map((x) => (x.id === feedbackEnEdition ? { ...x, texte } : x)));
+  else feedback.sauver([{ id: `fb-${Date.now()}`, texte, quand: Date.now(), regle: false }, ...l]);
+  $("#bloc-feedback").hidden = true;
+  feedbackEnEdition = null;
+  rendreFeedback();
+  toast(t("feedback.enregistre"));
+};
+appuiLongSur($("#liste-feedback"), "li[data-id]", (li, x, y) => {
+  const item = feedback.liste().find((f) => f.id === li.dataset.id);
+  if (!item) return;
+  menuContextuel([
+    [item.regle ? "↺" : "✓", t(item.regle ? "feedback.rouvrir" : "feedback.regle"), () => {
+      feedback.sauver(feedback.liste().map((f) => (f.id === item.id ? { ...f, regle: !f.regle } : f)));
+      rendreFeedback();
+    }],
+    ["🗑", t("commun.supprimer"), () => {
+      if (!confirm(t("feedback.supprimerConfirm"))) return;
+      feedback.sauver(feedback.liste().filter((f) => f.id !== item.id));
+      rendreFeedback();
+    }, true],
+  ], x, y);
+});
+$("#feedback-partager").onclick = async () => {
+  const l = feedback.liste();
+  if (!l.length) return;
+  const version = $("#valeur-version").textContent;
+  const texte = `${t("feedback.titreEnvoi", { version })}\n\n` + l.map((x) => `${x.regle ? "✓" : "-"} ${new Date(x.quand).toLocaleDateString()} · ${x.texte}`).join("\n");
+  try {
+    if (navigator.share) await navigator.share({ title: t("reglages.feedback"), text: texte });
+    else { await navigator.clipboard.writeText(texte); toast(t("memoire.copie")); }
+  } catch { /* annulé */ }
+};
 
 // ---------- ☑ Checklist du quart : éléments prédéfinis (toucher = modifier ; appui long = déplacer, supprimer) ----------
 function rendreChecklistReglages() {

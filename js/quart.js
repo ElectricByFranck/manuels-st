@@ -6,7 +6,7 @@
 //   🏁 Terminer le quart → avertissement s'il reste des tâches en attente, cocher la checklist, rapport (optionnel). Le quart terminé, avec son rapport, est rangé dans Carnet › Quarts passés.
 import * as db from "./db.js";
 import { t, locale } from "./i18n.js";
-import { $, echapper, lireLocal, ecrireLocal, menuContextuel, appuiLongSur } from "./interface.js";
+import { $, echapper, lireLocal, ecrireLocal, menuContextuel, appuiLongSur, listeSelective } from "./interface.js";
 
 let cache;          // undefined = pas encore lu ; null = aucun quart en cours ; sinon le quart en cours
 let enCours = null; // un seul chargement à la fois (deux appels simultanés ne créent rien en double)
@@ -68,31 +68,31 @@ export const prevuesDe = (q) => elements().filter((el) => (q.checklistPrevue ?? 
 /** Lignes « ✓ / ✗ » de la checklist d'un quart (rapport, carnet). */
 export const lignesChecklist = (q) => prevuesDe(q).map((el) => `${q.checklist?.[el.id] ? "✓" : "✗"} ${texteDe(el)}`);
 
-/** Pendant le quart : toute la liste ; on touche les éléments applicables à CE quart (ils se cochent à la fin). */
+/** Pendant le quart : les éléments applicables, chacun avec ✕ ; « ＋ » remet un élément enlevé. Ils se cochent à la fin. */
 export async function rendreChecklistPrevue() {
   const q = await quartOuvert();
   if (!q) return;
-  const prevues = new Set(prevuesDe(q).map((e) => e.id));
   const tous = elements();
-  $("#resume-checklist").textContent = t("checklist.applicables", { n: String(prevues.size), total: String(tous.length) });
-  $("#checklist-prevue").replaceChildren(...tous.map((el) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "puce";
-    b.textContent = texteDe(el);
-    b.setAttribute("aria-pressed", String(prevues.has(el.id)));
-    b.onclick = async () => {
-      const actuel = await quartOuvert();
-      const choisis = new Set(prevuesDe(actuel).map((e) => e.id));
-      if (choisis.has(el.id)) choisis.delete(el.id); else choisis.add(el.id);
-      const prevue = elements().map((e) => e.id).filter((id) => choisis.has(id));
-      const coches = Object.fromEntries(Object.entries(actuel.checklist || {}).filter(([id]) => prevue.includes(id)));
-      await sauver({ checklistPrevue: prevue, checklist: coches });
-      ecrireLocal("checklist-derniere", prevue); // proposé au prochain quart
-      rendreChecklistPrevue();
-    };
-    return b;
-  }));
+  const prevues = prevuesDe(q).map((e) => e.id);
+  $("#resume-checklist").textContent = t("checklist.applicables", { n: String(prevues.length), total: String(tous.length) });
+  const changer = async (id, garder) => {
+    const actuel = await quartOuvert();
+    const choisis = new Set(prevuesDe(actuel).map((e) => e.id));
+    if (garder) choisis.add(id); else choisis.delete(id);
+    const prevue = elements().map((e) => e.id).filter((x) => choisis.has(x));
+    const coches = Object.fromEntries(Object.entries(actuel.checklist || {}).filter(([x]) => prevue.includes(x)));
+    await sauver({ checklistPrevue: prevue, checklist: coches });
+    ecrireLocal("checklist-derniere", prevue); // proposé au prochain quart
+  };
+  listeSelective($("#checklist-prevue"), {
+    choisis: prevues,
+    autres: tous.map((e) => e.id).filter((id) => !prevues.includes(id)),
+    libelle: (id) => texteDe(tous.find((e) => e.id === id) || { id }),
+    retirer: (id) => changer(id, false),
+    ajouter: (id) => changer(id, true),
+    rendre: rendreChecklistPrevue,
+    aria: t("checklist.ajouter"),
+  });
 }
 // ▶ Commencer : le quart démarre tout de suite, avec la checklist choisie au quart précédent.
 $("#quart-commencer").onclick = async () => {

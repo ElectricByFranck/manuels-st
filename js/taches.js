@@ -4,7 +4,7 @@
 // Tout reste sur le téléphone.
 import * as db from "./db.js";
 import { t, locale } from "./i18n.js";
-import { $, echapper, toast, lireLocal, ecrireLocal, menuContextuel, appuiLongSur } from "./interface.js";
+import { $, echapper, toast, lireLocal, ecrireLocal, menuContextuel, appuiLongSur, listeSelective } from "./interface.js";
 import { ouvrirManuel } from "./lecteur.js";
 import { quartOuvert } from "./quart.js";
 import * as priorites from "./priorites.js";
@@ -144,6 +144,7 @@ async function ouvrirFormulaire(id = null, categorie = null) {
   $("#tache-supprimer").hidden = !enEdition;
   $("#tache-feuille-titre").textContent = t(enEdition ? "taches.modifier" : "taches.nouvelle");
   majBlocWo();
+  $("#tache-collegues").dataset.ouvert = "";
   rendreCollegues(tache.collegues || []);
   // Collègues, WO, références, photos : repliés ; le résumé montre ce qu'il y a.
   for (const d of document.querySelectorAll("#form-tache details")) d.open = false;
@@ -262,7 +263,7 @@ function lireFormulaire() {
     commentaires: f.elements.woCommentaires.value.trim(),
   };
   if (!f.elements.woAssocie.checked || !estWo(tache)) delete tache.wo;
-  tache.collegues = [...document.querySelectorAll("#tache-collegues button[aria-pressed=true]")].map((b) => b.dataset.nom);
+  tache.collegues = [...colleguesEnCours];
   tache.references = referencesEnCours;
   return tache;
 }
@@ -317,26 +318,22 @@ $("#tache-supprimer").onclick = async () => {
 $("#taches-ajouter").onclick = () => ouvrirFormulaire();
 
 // ---------- Collègues dans la tâche (puces à cocher + ajout rapide) ----------
-function majResumeCollegues() {
-  $("#resume-tache-collegues").textContent = [...document.querySelectorAll("#tache-collegues button[aria-pressed=true]")].map((b) => b.dataset.nom).join(", ");
-}
-function rendreCollegues(choisis) {
-  const zone = $("#tache-collegues");
-  const tous = [...new Set([...collegues.liste(), ...choisis])];
-  $("#tache-collegues-vide").hidden = tous.length > 0; // on les ajoute dans Réglages › Collègues
-  zone.replaceChildren(...tous.map((nom) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "puce";
-    b.dataset.nom = nom;
-    b.textContent = nom;
-    b.setAttribute("aria-pressed", String(choisis.includes(nom)));
-    b.onclick = () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); majResumeCollegues(); };
-    return b;
-  }));
+let colleguesEnCours = [];
+function majResumeCollegues() { $("#resume-tache-collegues").textContent = colleguesEnCours.join(", "); }
+/** Collègues de la tâche : les retenus avec ✕ ; « ＋ » propose les autres (la liste se gère dans Réglages › Collègues). */
+function rendreCollegues(choisis = colleguesEnCours) {
+  colleguesEnCours = [...choisis];
+  $("#tache-collegues-vide").hidden = collegues.liste().length > 0 || colleguesEnCours.length > 0;
+  listeSelective($("#tache-collegues"), {
+    choisis: colleguesEnCours,
+    autres: collegues.liste().filter((n) => !colleguesEnCours.includes(n)),
+    retirer: (nom) => { colleguesEnCours = colleguesEnCours.filter((n) => n !== nom); },
+    ajouter: (nom) => { colleguesEnCours = [...colleguesEnCours, nom]; },
+    rendre: () => rendreCollegues(colleguesEnCours),
+    aria: t("collegues.ajouter"),
+  });
   majResumeCollegues();
 }
-
 
 // ---------- Références techniques (manuel + page, ou document / lien) ----------
 let referencesEnCours = [];

@@ -200,3 +200,51 @@ export function brancherEffacer(champ, apres = () => {}) {
   Object.defineProperty(champ, "value", { configurable: true, get() { return valeur.get.call(this); }, set(v) { valeur.set.call(this, v); maj(); } });
   maj();
 }
+
+// ---------- Liste à sélection : seulement les éléments retenus, chacun avec ✕ ; « ＋ » montre les autres ----------
+/**
+ * zone : conteneur ; choisis / autres : identifiants ; libelle(id) : texte affiché ;
+ * retirer(id) / ajouter(id) : enregistrent le changement ; rendre() : réaffiche ; aria : nom du « ＋ » (lecteur d'écran).
+ */
+export function listeSelective(zone, { choisis, autres, libelle = (x) => x, retirer, ajouter, rendre, aria = "" }) {
+  const ouvert = zone.dataset.ouvert === "1" && autres.length > 0;
+  const retenus = document.createElement("div");
+  retenus.className = "puces";
+  retenus.append(...choisis.map((id) => {
+    const puce = document.createElement("span");
+    puce.className = "puce puce-retenue";
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "puce-x";
+    x.textContent = "✕";
+    x.setAttribute("aria-label", `${t("commun.retirer")} : ${libelle(id)}`);
+    x.onclick = async () => { await retirer(id); rendre(); };
+    puce.append(libelle(id), x);
+    return puce;
+  }));
+  const morceaux = [retenus];
+  if (autres.length) {
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.className = "bouton-plus";
+    plus.textContent = ouvert ? "−" : "＋";
+    plus.setAttribute("aria-label", aria);
+    plus.setAttribute("aria-expanded", String(ouvert));
+    plus.onclick = () => { zone.dataset.ouvert = ouvert ? "" : "1"; rendre(); };
+    morceaux.push(plus);
+    if (ouvert) {
+      const choix = document.createElement("div");
+      choix.className = "puces puces-a-ajouter";
+      choix.append(...autres.map((id) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "puce";
+        b.textContent = `＋ ${libelle(id)}`;
+        b.onclick = async () => { await ajouter(id); rendre(); };
+        return b;
+      }));
+      morceaux.push(choix);
+    }
+  }
+  zone.replaceChildren(...morceaux);
+}

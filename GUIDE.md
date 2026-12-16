@@ -70,9 +70,10 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
     **WO** : n°, **priorité**, **échéance** (calculée depuis la priorité si tu n'en saisis pas), prolongation, commentaires,
     « Retirer le WO ». Seules les tâches avec un WO ont une échéance et une alarme de retard.
   - **📝 Notes spéciales du quart** (type au choix : note, complication, sécurité, à l'attention du prochain quart…).
-  - **👥 Personnes impliquées**.
-  - **☑ Checklist du quart** : toute la liste s'affiche ; touche les éléments **applicables à ce quart** (ton choix est
-    gardé pour le quart suivant). Ils se cochent à la fin du quart. Les éléments eux-mêmes se gèrent dans
+  - **👥 Personnes impliquées** : les personnes retenues avec **✕** ; **＋** propose tes collègues (gérés dans Réglages › Collègues).
+    Même principe pour les **collègues d'une tâche**.
+  - **☑ Checklist du quart** : seuls les éléments **applicables à ce quart** restent affichés ; **✕** enlève un élément,
+    **＋** montre les éléments enlevés pour les remettre (ton choix est gardé pour le quart suivant). Ils se cochent à la fin du quart. Les éléments eux-mêmes se gèrent dans
     **Réglages › ☑ Checklist du quart** (toucher = modifier, appui long = déplacer ou supprimer, ＋ = ajouter).
   - **⭐ Noter le quart** : 1 à 10, ce qui était bien / pas bien.
 - **WO en retard** : alarme sonore, notification (si activée dans Réglages) et **bandeau rouge**. **Acquitter** coupe le
@@ -132,6 +133,8 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 - **Collègues** : la liste proposée dans chaque tâche. **Notifications des WO en retard** : touche pour les activer.
 - **Confidentialité** : ce qui reste sur le téléphone.
 - **Apparence** : thème (Nuit, Clair, Plein soleil, Vision de nuit…), couleur d'accent, police, taille du texte, fond.
+- **💡 Feedback de l'app** : note les améliorations que tu remarques en utilisant l'app (**＋**). Toucher = modifier ;
+  appui long = marquer réglée ou supprimer ; **📤 Partager la liste** pour l'envoyer à qui tu veux. Tout reste sur le téléphone.
 - **Données** : exporter / importer le carnet (notes **et** quarts passés ; les photos restent sur le téléphone), **exporter la liste des sources** (CSV pour Excel).
 
 ---

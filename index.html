@@ -82,16 +82,16 @@
       <details class="section-quart pliable">
         <summary class="titre-quart"><h3 data-i18n="quart.section.personnes">👥 Personnes impliquées</h3><span id="resume-personnes" class="resume-pli"></span></summary>
         <div class="contenu-pli">
-          <div id="quart-personnes" class="puces"></div>
-          <button id="quart-personne-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="quart.ajouterPersonne" aria-label="Ajouter une personne">＋</button>
+          <div id="quart-personnes" class="selection"></div>
+          <p id="quart-personnes-vide" class="reglages-note" data-i18n="collegues.dansReglages" hidden>Ajoute tes collègues dans Réglages › Collègues.</p>
         </div>
       </details>
 
       <details class="section-quart pliable">
         <summary class="titre-quart"><h3 data-i18n="quart.section.checklist">☑ Checklist du quart</h3><span id="resume-checklist" class="resume-pli"></span></summary>
         <div class="contenu-pli">
-          <p class="reglages-note" data-i18n="checklist.aideQuart">Touche les éléments applicables à ce quart ; tu les coches à la fin du quart.</p>
-          <div id="checklist-prevue" class="puces"></div>
+          <p class="reglages-note" data-i18n="checklist.aideQuart">Garde les éléments applicables à ce quart (✕ pour enlever, ＋ pour remettre). Tu les coches à la fin du quart.</p>
+          <div id="checklist-prevue" class="selection"></div>
         </div>
       </details>
 
@@ -231,6 +231,9 @@
           <span class="ligne-valeur" id="valeur-version">—</span></div></li>
         <li><button type="button" class="reglages-ligne" data-ouvrir="confidentialite">
           <span class="ligne-icone" aria-hidden="true">🔒</span><span class="ligne-nom" data-i18n="reglages.confidentialite">Confidentialité</span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+        <li><button type="button" class="reglages-ligne" data-ouvrir="feedback">
+          <span class="ligne-icone" aria-hidden="true">💡</span><span class="ligne-nom" data-i18n="reglages.feedback">Feedback de l'app</span>
+          <span class="ligne-valeur" id="valeur-feedback"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
         <li><a class="reglages-ligne" href="https://github.com/ElectricByFranck/manuels-st#readme" target="_blank" rel="noopener">
           <span class="ligne-icone" aria-hidden="true">📘</span><span class="ligne-nom" data-i18n="reglages.guide">Guide d'utilisation</span><span class="ligne-chevron" aria-hidden="true">↗</span></a></li>
         <li><a class="reglages-ligne" href="https://github.com/ElectricByFranck/manuels-st/blob/main/LICENSE.md" target="_blank" rel="noopener">
@@ -255,6 +258,21 @@
       <p class="reglages-note" data-i18n="priorites.aide">Format : réponse/rectification (ex. Immédiate/30 min, 2 h/8 h). Sans échéance saisie, l'échéance d'un WO = date et heure de la tâche + rectification. Touche une priorité pour la modifier ; appui long pour la supprimer.</p>
       <ul class="reglages-liste" id="liste-priorites"></ul>
       <button id="priorite-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="priorites.ajouter" aria-label="Ajouter une priorité">＋</button>
+    </div>
+
+    <!-- Feedback : idées d'amélioration notées pendant l'utilisation (restent sur le téléphone ; partage au choix) -->
+    <div class="reglages-page" data-page="feedback" hidden>
+      <div class="reglages-entete"><button type="button" class="reglages-retour" data-retour><span aria-hidden="true">‹</span> <span data-i18n="reglages.titre">Réglages</span></button>
+        <h2 data-i18n="reglages.feedback">Feedback de l'app</h2></div>
+      <p class="reglages-note" data-i18n="feedback.aide">Note ici ce qui pourrait être amélioré pendant que tu utilises l'app. Tout reste sur le téléphone ; « Partager » envoie la liste à qui tu veux. Touche une idée pour la modifier ; appui long pour la marquer réglée ou la supprimer.</p>
+      <ul class="reglages-liste" id="liste-feedback"></ul>
+      <div id="bloc-feedback" class="reglages-carte" hidden>
+        <textarea id="feedback-texte" rows="4" data-i18n-placeholder="feedback.placeholder" placeholder="Ex. : le bouton … devrait …" data-i18n-aria-label="reglages.feedback" aria-label="Feedback de l'app"></textarea>
+        <div class="deux"><button id="feedback-annuler" type="button" class="secondaire" data-i18n="commun.annuler">Annuler</button>
+          <button id="feedback-valider" type="button" data-i18n="commun.enregistrer">Enregistrer</button></div>
+      </div>
+      <button id="feedback-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="feedback.ajouter" aria-label="Ajouter une idée">＋</button>
+      <button id="feedback-partager" type="button" class="secondaire pleine" data-i18n="feedback.partager">📤 Partager la liste</button>
     </div>
 
     <!-- Checklist du quart : éléments prédéfinis (choisis dans chaque quart, cochés à la fin) -->
@@ -433,7 +451,7 @@
 
         <details class="bloc-champ pliable-champ">
           <summary><span class="etiquette" data-i18n="taches.champ.collegues">Collègues impliqués</span><span id="resume-tache-collegues" class="resume-pli"></span></summary>
-          <div id="tache-collegues" class="puces"></div>
+          <div id="tache-collegues" class="selection"></div>
           <p id="tache-collegues-vide" class="reglages-note" data-i18n="collegues.dansReglages" hidden>Ajoute tes collègues dans Réglages › Collègues.</p>
         </details>
         <details class="bloc-champ pliable-champ">

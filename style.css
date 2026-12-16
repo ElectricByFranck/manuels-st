@@ -769,3 +769,11 @@ button.lien.lien-danger { color:var(--ko); }
   border-radius:19px; font-size:24px; line-height:1; font-weight:500; background:var(--carte2, var(--carte)); color:var(--accent); cursor:pointer; margin-top:6px; }
 .section-quart .bouton-plus { background:var(--fond); }
 #form-tache details.pliable-champ { display:grid; gap:8px; }
+
+/* v51 — Listes à sélection : éléments retenus avec ✕ ; « ＋ » propose les autres */
+.selection { display:grid; gap:6px; justify-items:start; }
+.selection > .puces { display:flex; flex-wrap:wrap; gap:6px; }
+.puce-retenue { display:inline-flex; align-items:center; gap:4px; padding-right:4px; background:var(--accent); color:var(--sur-accent); }
+.puce-x { background:none; color:inherit; padding:0 6px; font-size:14px; font-weight:700; line-height:1; opacity:.8; }
+.puces-a-ajouter .puce { background:var(--fond); color:var(--texte); }
+.reglages-ligne.regle .ligne-nom { color:var(--pale); text-decoration:line-through; }
