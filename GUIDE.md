@@ -71,7 +71,7 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
     prolongation, l'échéance révisée, des commentaires. Seules les tâches avec un WO ont une échéance et une alarme de retard.
     **Priorité** : si tu ne saisis pas d'échéance, elle est calculée (date et heure de la tâche + délai de rectification) et
     l'app affiche aussi l'heure limite de réponse. Une échéance saisie à la main n'est jamais remplacée.
-    Par défaut : **P0** réponse immédiate / rectification 30 min ; **P1** réponse 2 h / rectification 8 h.
+    Format court réponse/rectification ; par défaut : **P0 · Immédiate/30 min**, **P1 · 2 h/8 h**.
     **Réglages › ⏱ Priorités des WO** : toucher = modifier (code, réponse, rectification) ; ＋ pour ajouter ; appui long = supprimer.
   - **📝 Notes spéciales du quart** (type au choix : note, complication, sécurité, retard, à l'attention du
     prochain quart…).

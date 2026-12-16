@@ -32,6 +32,8 @@ const versChamp = (ms) => {
 };
 const depuisChamp = (v) => (v ? new Date(v).getTime() : null);
 export const quand = (ms) => new Date(ms).toLocaleString(locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+/** Heure limite courte : « mer. 10 h 00 ». */
+const heureCourte = (ms) => new Date(ms).toLocaleString(locale(), { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
 // ---------- Work Orders : échéance en vigueur et retards ----------
 /** « P1 » (avec un espace devant) si le WO a une priorité. */
@@ -204,7 +206,7 @@ function majDelais() {
     champ.dataset.auto = "1";
   } else if (!p && champ.dataset.auto === "1") { champ.value = ""; champ.dataset.auto = ""; }
   $("#wo-delais").hidden = !p;
-  if (p) $("#wo-delais").textContent = t("wo.delais", { reponse: quand(baseWo() + p.reponse * 60000), rectification: quand(baseWo() + p.rectification * 60000) })
+  if (p) $("#wo-delais").textContent = t("wo.delais", { reponse: heureCourte(baseWo() + p.reponse * 60000), rectification: heureCourte(baseWo() + p.rectification * 60000) })
     + (champ.dataset.auto === "1" ? ` ${t("wo.echeanceCalculee")}` : "");
 }
 $("#form-tache").elements.woPriorite.onchange = majDelais;

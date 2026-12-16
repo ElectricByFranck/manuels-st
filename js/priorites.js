@@ -23,7 +23,7 @@ export function texteDuree(min) {
 export function lireDuree(texte) {
   const s = String(texte ?? "").trim().toLowerCase().replace(",", ".");
   if (!s) return null;
-  if (/^(0|imm|immédiat|immediat|immediate)/.test(s)) return 0;
+  if (/^(0+|imm.*)$/.test(s)) return 0;
   const j = s.match(/^(\d+(?:\.\d+)?)\s*(j|d|jours?|days?)$/);
   if (j) return Math.round(Number(j[1]) * 1440);
   const h = s.match(/^(\d+(?:\.\d+)?)\s*h\s*(\d+)?\s*(?:min)?$/);
@@ -31,5 +31,7 @@ export function lireDuree(texte) {
   const m = s.match(/^(\d+)\s*(?:min|m)?$/);
   return m ? Number(m[1]) : null;
 }
-/** « P1 · réponse 2 h · rectification 8 h » */
-export const libelle = (p) => `P${p.code} · ${t("priorites.reponse")} ${texteDuree(p.reponse)} · ${t("priorites.rectification")} ${texteDuree(p.rectification)}`;
+/** Délais au format court « réponse/rectification » : « Immédiate/30 min », « 2 h/8 h ». */
+export const delais = (p) => `${texteDuree(p.reponse)}/${texteDuree(p.rectification)}`;
+/** « P1 · 2 h/8 h » */
+export const libelle = (p) => `P${p.code} · ${delais(p)}`;

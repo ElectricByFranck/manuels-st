@@ -198,7 +198,7 @@ function rendrePriorites() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "reglages-ligne";
-    b.innerHTML = `<span class="ligne-icone" aria-hidden="true">P${echapper(p.code)}</span><span class="ligne-nom">${echapper(t("priorites.reponse"))} : ${echapper(priorites.texteDuree(p.reponse))}<br><small>${echapper(t("priorites.rectification"))} : ${echapper(priorites.texteDuree(p.rectification))}</small></span><span class="ligne-chevron" aria-hidden="true">›</span>`;
+    b.innerHTML = `<span class="ligne-icone" aria-hidden="true">P${echapper(p.code)}</span><span class="ligne-nom">${echapper(priorites.delais(p))}</span><span class="ligne-chevron" aria-hidden="true">›</span>`;
     b.onclick = () => modifierPriorite(p.id);
     li.append(b);
     return li;
