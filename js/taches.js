@@ -107,7 +107,7 @@ function carte(tache, maintenant) {
   b.setAttribute("aria-label", `${t(`categorie.${categorieDe(tache)}`)} : ${tache.titre}`);
   b.innerHTML = `<span class="icone-categorie" aria-hidden="true">${CATEGORIES[categorieDe(tache)]}</span>` +
     `<span class="corps"><span class="entete"><b>${echapper(tache.titre)}</b><span class="statut statut-${tache.statut}">${echapper(t(`statut.${tache.statut}`))}</span></span>` +
-    `<small>${tache.origineNom ? `👤 ${echapper(tache.origineNom)} · ` : ""}${no ? `🧾 WO ${echapper(no)}${prioriteCourte(tache)} · ` : ""}${fin ? `${enRetard(tache, maintenant) ? "⚠ " : "⏰ "}${echapper(quand(fin))}` : echapper(quand(tache.date))}` +
+    `<small>${tache.frequence ? `🔁 ${echapper(t(`frequence.${tache.frequence}`))} · ` : ""}${tache.origineNom ? `👤 ${echapper(tache.origineNom)} · ` : ""}${no ? `🧾 WO ${echapper(no)}${prioriteCourte(tache)} · ` : ""}${fin ? `${enRetard(tache, maintenant) ? "⚠ " : "⏰ "}${echapper(quand(fin))}` : echapper(quand(tache.date))}` +
     `${tache.collegues?.length ? ` · 👥 ${tache.collegues.length}` : ""}${tache.nbPhotos ? ` · 📷 ${tache.nbPhotos}` : ""}</small></span>`;
   b.onclick = () => ouvrirFormulaire(tache.id);
   return b;
@@ -115,7 +115,7 @@ function carte(tache, maintenant) {
 
 
 // ---------- Formulaire (une tâche à la fois) ----------
-const champs = ["titre", "description", "categorie", "origine", "origineNom", "statut", "notes"]; // (plus de champ « action requise » ; les anciennes valeurs restent dans le rapport)
+const champs = ["titre", "description", "categorie", "frequence", "origine", "origineNom", "statut", "notes"]; // (plus de champ « action requise » ; les anciennes valeurs restent dans le rapport)
 async function ouvrirFormulaire(id = null, categorie = null) {
   enEdition = id ? await db.lireTache(id) : null;
   photosEnAttente = [];
@@ -123,6 +123,7 @@ async function ouvrirFormulaire(id = null, categorie = null) {
   const f = $("#form-tache");
   for (const c of champs) f.elements[c].value = tache[c] || "";
   f.elements.categorie.value = categorieDe(tache);
+  majFrequence();
   f.elements.origine.value = tache.origine ?? "assignee";
   majOrigine();
   f.elements.statut.value = tache.statut || "afaire";
@@ -150,6 +151,18 @@ async function ouvrirFormulaire(id = null, categorie = null) {
   $("#feuille-tache").hidden = false;
   if (!enEdition) f.elements.titre.focus();
 }
+/** Maintenance préventive et inspection : la fréquence est demandée (et obligatoire). */
+export const AVEC_FREQUENCE = ["preventive", "inspection"];
+function majFrequence() {
+  const f = $("#form-tache");
+  const avec = AVEC_FREQUENCE.includes(f.elements.categorie.value);
+  $("#bloc-frequence").hidden = !avec;
+  f.elements.frequence.required = avec;
+}
+$("#form-tache").elements.categorie.addEventListener("change", () => {
+  majFrequence();
+  if (!$("#bloc-frequence").hidden) $("#form-tache").elements.frequence.focus();
+});
 /** Provenance : une fois choisie, un nom est demandé (et obligatoire). Les noms déjà connus sont proposés. */
 function majOrigine() {
   const f = $("#form-tache");
@@ -171,15 +184,22 @@ $("#form-tache").elements.origine.onchange = async () => {
 function majBlocWo() {
   const f = $("#form-tache");
   const wo = f.elements.woAssocie.checked;
+  $("#tache-wo-ajouter").hidden = wo; // le lien disparaît une fois le WO ajouté
   $("#bloc-wo").hidden = !wo;
   $("#bloc-prolongation").hidden = !f.elements.woProlongation.checked;
   // Statut « Fermé » (fermeture officielle du WO) seulement quand un WO est associé.
   f.elements.statut.querySelector('option[value="ferme"]').hidden = !wo;
   if (!wo && f.elements.statut.value === "ferme") f.elements.statut.value = "termine";
 }
-$("#form-tache").elements.woAssocie.onchange = (e) => {
+$("#tache-wo-ajouter").onclick = () => {
+  const f = $("#form-tache");
+  f.elements.woAssocie.checked = true;
   majBlocWo();
-  if (e.target.checked) $("#form-tache").elements.woNumero.focus();
+  f.elements.woNumero.focus();
+};
+$("#tache-wo-retirer").onclick = () => {
+  $("#form-tache").elements.woAssocie.checked = false; // les champs du WO ne sont pas gardés à l'enregistrement
+  majBlocWo();
 };
 // ---------- Priorité du WO : échéance calculée si rien n'est saisi ----------
 function remplirPriorites(choisie) {
@@ -248,11 +268,14 @@ $("#form-tache").onsubmit = async (e) => {
   e.preventDefault();
   const tache = lireFormulaire();
   if (!tache.titre) { $("#form-tache").elements.titre.focus(); return; }
+  // Préventive / inspection : la fréquence est obligatoire ; sinon, pas de fréquence.
+  if (AVEC_FREQUENCE.includes(tache.categorie) && !tache.frequence) { $("#form-tache").elements.frequence.focus(); toast(t("frequence.requise")); return; }
+  if (!AVEC_FREQUENCE.includes(tache.categorie)) tache.frequence = "";
   // Provenance choisie : le nom est obligatoire.
   if (tache.origine && !tache.origineNom) { $("#form-tache").elements.origineNom.focus(); toast(t("origine.nomRequis")); return; }
   if (!tache.origine) tache.origineNom = "";
   // WO associé coché : son numéro est obligatoire.
-  if ($("#form-tache").elements.woAssocie.checked && !tache.wo) { $("#form-tache").elements.woNumero.focus(); toast(t("taches.woNumeroRequis")); return; }
+  if ($("#form-tache").elements.woAssocie.checked && !tache.wo) { $("#form-tache").elements.woNumero.focus(); toast(t("wo.numeroRequis")); return; }
   await enregistrer(tache);
   $("#feuille-tache").hidden = true;
   toast(t("taches.enregistree"));
@@ -297,6 +320,7 @@ function majResumeCollegues() {
 function rendreCollegues(choisis) {
   const zone = $("#tache-collegues");
   const tous = [...new Set([...collegues.liste(), ...choisis])];
+  $("#tache-collegues-vide").hidden = tous.length > 0; // on les ajoute dans Réglages › Collègues
   zone.replaceChildren(...tous.map((nom) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -309,16 +333,11 @@ function rendreCollegues(choisis) {
   }));
   majResumeCollegues();
 }
-$("#tache-collegue-ajouter").onclick = () => {
-  const nom = prompt(t("collegues.ajouterPrompt"));
-  if (!nom?.trim()) return;
-  collegues.ajouter(nom);
-  const choisis = [...document.querySelectorAll("#tache-collegues button[aria-pressed=true]")].map((b) => b.dataset.nom);
-  rendreCollegues([...choisis, nom.trim()]);
-};
+
 
 // ---------- Références techniques (manuel + page, ou document / lien) ----------
 let referencesEnCours = [];
+let referenceEnEdition = null; // index de la référence en cours de modification (null = nouvelle)
 function rendreReferences(liste) {
   referencesEnCours = [...liste];
   const zone = $("#tache-references");
@@ -330,26 +349,42 @@ function rendreReferences(liste) {
     ouvrir.className = "lien-reference";
     ouvrir.textContent = r.manuel ? `📚 ${r.manuel.replace(/\.pdf$/i, "").replace(/_/g, " ")}${r.page ? ` — p. ${r.page}` : ""}` : `${r.lien ? "🔗" : "📄"} ${r.texte}`;
     ouvrir.onclick = () => { if (r.manuel) ouvrirManuel(r.manuel, r.page || null); else if (r.lien) window.open(r.lien, "_blank", "noopener"); };
+    const modifier = document.createElement("button");
+    modifier.type = "button";
+    modifier.className = "retirer";
+    modifier.setAttribute("aria-label", t("appui.modifier"));
+    modifier.textContent = "✎";
+    modifier.onclick = () => ouvrirReference(i);
     const retirer = document.createElement("button");
     retirer.type = "button";
     retirer.className = "retirer";
     retirer.setAttribute("aria-label", t("commun.supprimer"));
     retirer.textContent = "✕";
     retirer.onclick = () => { referencesEnCours.splice(i, 1); rendreReferences(referencesEnCours); };
-    ligne.append(ouvrir, retirer);
+    ligne.append(ouvrir, modifier, retirer);
     return ligne;
   }));
 }
-$("#tache-reference-ajouter").onclick = async () => {
+/** Petit formulaire de référence : vide (nouvelle) ou rempli (modifier la référence n° i). */
+async function ouvrirReference(i = null) {
+  referenceEnEdition = i;
+  const r = i === null ? {} : referencesEnCours[i];
   const manuels = await db.listeManuels();
   const choix = $("#reference-manuel");
+  const nomLisible = (nom) => nom.replace(/\.pdf$/i, "").replace(/_/g, " ");
   choix.replaceChildren(new Option(t("references.autreDocument"), ""), ...manuels.sort((a, b) => a.nom.localeCompare(b.nom))
-    .map((m) => new Option(m.nom.replace(/\.pdf$/i, "").replace(/_/g, " "), m.nom)));
-  $("#reference-page").value = "";
-  $("#reference-texte").value = "";
+    .map((m) => new Option(nomLisible(m.nom), m.nom)));
+  // Manuel retiré du téléphone depuis : il reste choisi et lisible.
+  if (r.manuel && !manuels.some((m) => m.nom === r.manuel)) choix.append(new Option(nomLisible(r.manuel), r.manuel));
+  choix.value = r.manuel || "";
+  $("#reference-page").value = r.page || "";
+  $("#reference-texte").value = r.texte || "";
+  $("#reference-valider").textContent = t(i === null ? "references.ajouter" : "commun.enregistrer");
   $("#bloc-reference").hidden = false;
   majReference();
-};
+  $("#bloc-reference").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+$("#tache-reference-ajouter").onclick = () => ouvrirReference();
 function majReference() {
   const manuel = !!$("#reference-manuel").value;
   $("#reference-page").closest("label").hidden = !manuel;
@@ -359,13 +394,16 @@ $("#reference-manuel").onchange = majReference;
 $("#reference-valider").onclick = () => {
   const manuel = $("#reference-manuel").value;
   const texte = $("#reference-texte").value.trim();
-  if (manuel) referencesEnCours.push({ manuel, page: Number($("#reference-page").value) || null });
-  else if (texte) referencesEnCours.push({ texte, lien: /^https?:\/\//i.test(texte) ? texte : "" });
+  let r;
+  if (manuel) r = { manuel, page: Number($("#reference-page").value) || null };
+  else if (texte) r = { texte, lien: /^https?:\/\//i.test(texte) ? texte : "" };
   else return;
+  if (referenceEnEdition === null) referencesEnCours.push(r); else referencesEnCours[referenceEnEdition] = r;
+  referenceEnEdition = null;
   $("#bloc-reference").hidden = true;
   rendreReferences(referencesEnCours);
 };
-$("#reference-annuler").onclick = () => { $("#bloc-reference").hidden = true; };
+$("#reference-annuler").onclick = () => { $("#bloc-reference").hidden = true; referenceEnEdition = null; };
 
 // ---------- Photos de la tâche (galerie ou appareil photo ; jamais de section Photos séparée) ----------
 /** Réduit une photo (1600 px max) pour garder le téléphone léger. */

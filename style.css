@@ -757,3 +757,9 @@ details[open].pliable > summary::after, .pliable-champ[open] > summary::after { 
 
 /* v47 — « ＋ Ajouter une photo » : même style que « ＋ Ajouter une référence » */
 .lien-photo { display:inline-block; color:var(--accent); padding:8px 0 0; font-size:calc(14px * var(--echelle)); cursor:pointer; font-weight:600; }
+
+/* v48 — Liens « ＋ Ajouter… » (WO, collègue, référence, photo) : tous à gauche, même couleur */
+#tache-wo-ajouter, #tache-reference-ajouter, #tache-wo-retirer { justify-self:start; align-self:flex-start; width:auto; text-align:left; }
+.feuille .champs label.lien-photo, label.lien-photo { display:inline-block; justify-self:start; align-self:flex-start; width:auto;
+  color:var(--accent); font-weight:600; font-size:calc(14px * var(--echelle)); padding:8px 0 0; margin:0; }
+button.lien.lien-danger { color:var(--ko); }

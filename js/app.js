@@ -145,7 +145,6 @@ async function rendreQuart() {
   }
   taches.rendre();
   quart.rendreObservations();
-  details.rendrePhotos();
   details.rendrePersonnes();
   quart.rendreChecklistPrevue();
   quart.rendreNote();

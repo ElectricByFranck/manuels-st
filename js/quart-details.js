@@ -1,65 +1,12 @@
 // S&C ElectricByFranck (c) 2026 ElectricByFranck — origine EBF-24AD-74AA-AFC7
-// Page du quart : 📷 photos du quart (pas liées à une tâche) et 👥 personnes impliquées.
-// Les photos du quart sont rangées avec celles des tâches, sous la clé « quart-<id> ».
-import * as db from "./db.js";
+// Page du quart : 👥 personnes impliquées. (Les photos sont dans chaque tâche.)
+// clePhotos : les anciennes photos « du quart » (avant la v48) restent lisibles dans le Carnet.
 import { t } from "./i18n.js";
-import { $, echapper, toast, menuContextuel, appuiLongSur } from "./interface.js";
+import { $ } from "./interface.js";
 import { quartOuvert, sauverQuart } from "./quart.js";
-import { reduire, voirPhoto, collegues } from "./taches.js";
+import { collegues } from "./taches.js";
 
 export const clePhotos = (quartId) => `quart-${quartId}`;
-
-// ---------- 📷 Photos du quart ----------
-let urls = [];
-export async function rendrePhotos() {
-  const q = await quartOuvert();
-  if (!q) return;
-  urls.forEach((u) => URL.revokeObjectURL(u));
-  urls = [];
-  const photos = await db.photosDe(clePhotos(q.id));
-  $("#quart-photos").replaceChildren(...photos.map((p) => {
-    const url = URL.createObjectURL(p.blob);
-    urls.push(url);
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "vignette";
-    b.dataset.id = p.id;
-    b.setAttribute("aria-label", p.description || t("photos.photo"));
-    b.innerHTML = `<img src="${url}" alt="">${p.description ? `<small>${echapper(p.description)}</small>` : ""}`;
-    b.onclick = () => voirPhoto(url, p.description);
-    return b;
-  }));
-}
-async function ajouter(fichiers) {
-  const q = await quartOuvert();
-  if (!q) return;
-  for (const f of fichiers) {
-    try { await db.sauverPhoto({ tacheId: clePhotos(q.id), blob: await reduire(f), description: "", cree: Date.now() }); }
-    catch (err) { console.error(err); toast(t("photos.illisible")); }
-  }
-  rendrePhotos();
-}
-for (const id of ["#quart-photo-galerie"]) {
-  $(id).addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; ajouter(f); });
-}
-// Appui long sur une photo du quart : description · supprimer.
-appuiLongSur($("#quart-photos"), ".vignette", (el, x, y) => {
-  const id = Number(el.dataset.id);
-  menuContextuel([
-    ["✎", t("photos.description"), async () => {
-      const p = await db.lirePhoto(id);
-      const texte = prompt(t("photos.descriptionPrompt"), p?.description || "");
-      if (texte === null || !p) return;
-      await db.sauverPhoto({ ...p, description: texte.trim() });
-      rendrePhotos();
-    }],
-    ["🗑", t("commun.supprimer"), async () => {
-      if (!confirm(t("photos.supprimerConfirm"))) return;
-      await db.supprimerPhoto(id);
-      rendrePhotos();
-    }, true],
-  ], x, y);
-});
 
 // ---------- 👥 Personnes impliquées (liste de collègues réutilisable) ----------
 export async function rendrePersonnes() {
@@ -91,4 +38,3 @@ $("#quart-personne-ajouter").onclick = async () => {
   await sauverQuart({ personnes: [...new Set([...(q.personnes || []), nom])] });
   rendrePersonnes();
 };
-window.addEventListener("langue", () => rendrePhotos());

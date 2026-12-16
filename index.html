@@ -78,12 +78,6 @@
         </div>
       </section>
 
-      <section class="section-quart" aria-labelledby="titre-photos-quart">
-        <div class="titre-quart"><h3 id="titre-photos-quart" data-i18n="quart.section.photos">📷 Photos du quart</h3></div>
-        <div id="quart-photos" class="vignettes"></div>
-        <!-- Un seul bouton : l'iPhone propose lui-même « Prendre une photo » ou « Photothèque ». -->
-        <label class="lien-photo"><span data-i18n="photos.ajouter">＋ Ajouter une photo</span><input id="quart-photo-galerie" type="file" accept="image/*" multiple hidden></label>
-      </section>
 
       <details class="section-quart pliable">
         <summary class="titre-quart"><h3 data-i18n="quart.section.personnes">👥 Personnes impliquées</h3><span id="resume-personnes" class="resume-pli"></span></summary>
@@ -387,6 +381,15 @@
             <option value="termine" data-i18n="statut.termine">Terminé</option>
             <option value="ferme" data-i18n="statut.ferme">Fermé</option></select></label>
         </div>
+        <!-- Maintenance préventive ou inspection : à quelle fréquence ? -->
+        <label id="bloc-frequence" hidden><span data-i18n="taches.champ.frequence">Fréquence</span><select name="frequence">
+            <option value="" data-i18n="origine.option.aucune">— Choisir —</option>
+            <option value="quotidienne" data-i18n="frequence.quotidienne">Quotidienne</option>
+            <option value="hebdomadaire" data-i18n="frequence.hebdomadaire">Hebdomadaire</option>
+            <option value="mensuelle" data-i18n="frequence.mensuelle">Mensuelle</option>
+            <option value="trimestrielle" data-i18n="frequence.trimestrielle">Trimestrielle</option>
+            <option value="semestrielle" data-i18n="frequence.semestrielle">Semestrielle</option>
+            <option value="annuelle" data-i18n="frequence.annuelle">Annuelle</option></select></label>
         <label><span data-i18n="taches.champ.origine">Provenance</span><select name="origine">
           <option value="" data-i18n="origine.option.aucune">— Choisir —</option>
           <option value="assignee" data-i18n="origine.option.assignee">Assignée par le superviseur</option>
@@ -397,7 +400,8 @@
           <input name="origineNom" autocomplete="off" list="liste-noms-origine"></label>
         <datalist id="liste-noms-origine"></datalist>
         <label><span data-i18n="taches.champ.date">Date et heure</span><input name="date" type="datetime-local"></label>
-        <label class="case-option"><input name="woAssocie" type="checkbox"> <span data-i18n="taches.champ.woAssocie">🧾 Work Order associé à cette tâche</span></label>
+        <input name="woAssocie" type="checkbox" hidden>
+        <button id="tache-wo-ajouter" type="button" class="lien" data-i18n="wo.ajouter">＋ Ajouter un WO</button>
 
         <fieldset id="bloc-wo" class="bloc-wo" hidden>
           <legend data-i18n="wo.suivi">Suivi du Work Order</legend>
@@ -412,12 +416,13 @@
             <label><span data-i18n="wo.nouvelleEcheance">Échéance révisée</span><input name="woNouvelleEcheance" type="datetime-local"></label>
           </div>
           <label><span data-i18n="wo.commentaires">Commentaires et informations utiles</span><textarea name="woCommentaires" rows="3"></textarea></label>
+          <button id="tache-wo-retirer" type="button" class="lien lien-danger" data-i18n="wo.retirer">Retirer le WO</button>
         </fieldset>
 
         <details class="bloc-champ pliable-champ">
           <summary><span class="etiquette" data-i18n="taches.champ.collegues">Collègues impliqués</span><span id="resume-tache-collegues" class="resume-pli"></span></summary>
           <div id="tache-collegues" class="puces"></div>
-          <button id="tache-collegue-ajouter" type="button" class="lien" data-i18n="collegues.ajouter">＋ Ajouter un collègue</button>
+          <p id="tache-collegues-vide" class="reglages-note" data-i18n="collegues.dansReglages" hidden>Ajoute tes collègues dans Réglages › Collègues.</p>
         </details>
         <div class="bloc-champ">
           <span class="etiquette" data-i18n="taches.champ.references">Références techniques</span>
@@ -524,7 +529,7 @@
         <button id="rapport-generer" type="button" class="pleine" data-i18n="rapport.generer">⚙ Générer le rapport</button>
         <textarea id="rapport-texte" rows="16" class="texte-rapport" data-i18n-aria-label="rapport.titre" aria-label="Rapport du matin"></textarea>
         <p id="rapport-etat" class="reglages-note" role="status"></p>
-        <label class="case-option"><input type="checkbox" id="rapport-photos" checked> <span data-i18n="rapport.joindrePhotos">Joindre les photos du quart et des tâches</span></label>
+        <label class="case-option"><input type="checkbox" id="rapport-photos" checked> <span data-i18n="rapport.joindrePhotos">Joindre les photos des tâches</span></label>
         <div class="deux">
           <button id="rapport-approuver" type="button" data-i18n="rapport.approuver">✓ Approuver</button>
           <button id="rapport-copier" type="button" class="secondaire" data-i18n="commun.copier">Copier</button>

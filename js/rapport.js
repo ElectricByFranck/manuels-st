@@ -7,7 +7,6 @@ import { t, locale } from "./i18n.js";
 import { $, echapper, toast } from "./interface.js";
 import { CATEGORIES, estWo, echeanceDe, numeroWo, quand, enRetard, estEnAttente, origineDe, prioriteCourte } from "./taches.js";
 import { quartOuvert, terminerQuart, debutQuart, lignesChecklist, rendreChecklistFin, POSITIFS, NEGATIFS } from "./quart.js";
-import { clePhotos } from "./quart-details.js";
 
 const heure = (ms) => new Date(ms).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 const ORDRE = ["preventive", "corrective", "inspection", "projet", "depannage", "autre"];
@@ -24,6 +23,7 @@ async function donnees() {
 /** Une ligne d'activité : heure · icône · titre · WO · statut · collègues. */
 function ligne(x) {
   const morceaux = [`${heure(x.date)} ${CATEGORIES[x.categorie] || ""} ${x.titre}`];
+  if (x.frequence) morceaux.push(t(`frequence.${x.frequence}`));
   if (numeroWo(x)) morceaux.push(`WO ${x.wo?.numero || ""}${x.wo?.nouveauNumero ? ` → ${x.wo.nouveauNumero}` : ""}${prioriteCourte(x)}`);
   morceaux.push(t(`statut.${x.statut}`));
   if (x.origineNom) morceaux.push(`${t(`origine.nom.${x.origine}`)} : ${x.origineNom}`);
@@ -77,9 +77,6 @@ export async function generer() {
   if (collegues.length) blocs.push(`${titre(t("rapport.collegues"))}\n${collegues.join(", ")}`);
   const refs = [...new Set(duQuart.flatMap((x) => (x.references || []).map((r) => (r.manuel ? `${r.manuel.replace(/\.pdf$/i, "").replace(/_/g, " ")}${r.page ? ` — p. ${r.page}` : ""}` : r.texte))))];
   if (refs.length) blocs.push(`${titre(t("rapport.references"))}\n${refs.map((r) => `- ${r}`).join("\n")}`);
-
-  const nbPhotosQuart = (await db.photosDe(clePhotos(q.id))).length;
-  if (nbPhotosQuart) blocs.push(`${titre(t("quart.section.photos"))}\n📷 ${t("rapport.photos", { n: String(nbPhotosQuart) })}`);
 
   // Checklist du quart (✓ fait · ✗ pas fait)
   const checklist = lignesChecklist(q);
@@ -155,8 +152,6 @@ $("#rapport-envoyer").onclick = async () => {
   const fichiers = [];
   if ($("#rapport-photos").checked) {
     const { duQuart } = await donnees();
-    // Photos du quart d'abord, puis celles des tâches.
-    for (const p of await db.photosDe(clePhotos(q.id))) fichiers.push(new File([p.blob], `quart-${p.id}.jpg`, { type: "image/jpeg" }));
     for (const x of duQuart) {
       for (const p of await db.photosDe(x.id)) {
         fichiers.push(new File([p.blob], `${(numeroWo(x) || x.titre).replace(/[^\w-]+/g, "_").slice(0, 40)}-${p.id}.jpg`, { type: "image/jpeg" }));
