@@ -181,7 +181,6 @@ $("#form-carnet").onsubmit = async (ev) => {
     date: $("#carnet-date").value || aujourdhui(), texte });
   $("#feuille-carnet").hidden = true;
   toast(t("carnet.enregistre"));
-  if (!avant && onglet === "quarts") onglet = "note"; // montrer la note qu'on vient d'écrire
   rendre();
 };
 $("#carnet-supprimer").onclick = async () => {
@@ -190,7 +189,7 @@ $("#carnet-supprimer").onclick = async () => {
   $("#feuille-carnet").hidden = true;
   rendre();
 };
-$("#carnet-ajouter").onclick = () => ouvrirEditeur();
+// Pas d'ajout de note depuis le Carnet : on y garde les quarts passés et les notes existantes (modifiables).
 
 // Appui long. Note : Modifier · Favori · Partager · Dupliquer · Supprimer. Quart passé : Ouvrir · Favori · Partager.
 appuiLongSur($("#carnet-liste"), ".entree-carnet", async (el, x, y) => {
@@ -212,10 +211,6 @@ appuiLongSur($("#carnet-liste"), ".entree-carnet", async (el, x, y) => {
     [e.favori ? "☆" : "⭐", t(e.favori ? "appui.retirerFavoris" : "appui.ajouterFavoris"), async () => { await db.sauverEntree({ ...e, favori: !e.favori }); rendre(); }],
   ];
   if (navigator.share) actions.push(["📤", t("commun.partager"), () => navigator.share({ text: `${dateLisible(e.date)}\n\n${e.texte}` }).catch(() => {})]);
-  if (e.type === "note") actions.push(["⧉", t("carnet.dupliquer"), async () => {
-    await db.sauverEntree({ type: "note", date: aujourdhui(), texte: e.texte, cree: Date.now() });
-    rendre();
-  }]);
   actions.push(["🗑", t("commun.supprimer"), async () => {
     if (!confirm(t("carnet.supprimerConfirm"))) return;
     await db.supprimerEntrees([id]);

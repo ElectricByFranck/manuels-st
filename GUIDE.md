@@ -113,8 +113,8 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 - **🗂 Quarts passés** (onglet ouvert par défaut) : chaque fois que tu termines un quart, il est rangé
   ici avec son rapport (ou, sans rapport, le résumé de ses tâches, observations et note). Touche-le pour le relire (avec ses photos) ;
   **📤 Partager** pour le renvoyer. Appui long : 📖 Ouvrir · ⭐ Favori · 📤 Partager.
-- **🔧 Notes** : tes notes de dépannage (ce que tu veux retrouver dans 6 mois). **＋** : nouvelle note.
-  Appui long : ✎ Modifier · ⭐ Favori · 📤 Partager · ⧉ Dupliquer pour aujourd'hui · 🗑 Supprimer.
+- **🔧 Notes** : tes notes de dépannage déjà enregistrées (et les réponses de l'agent IA que tu sauvegardes).
+  On n'ajoute plus de note depuis le Carnet. Appui long : ✎ Modifier · ⭐ Favori · 📤 Partager · 🗑 Supprimer.
 - **🔎 Chercher** (c'est ici que se fait la recherche, pas dans le Quart) : un mot clé ou un **n° de WO** retrouve le
   quart passé où il apparaît (rapport, tâches, descriptions, notes, collègues) et tes notes.
 - **⭐ Favoris** et **🕘 Historique** des recherches ; **⊞ / ☰** grille ou liste.
