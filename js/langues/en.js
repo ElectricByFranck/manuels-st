@@ -218,6 +218,7 @@ export default {
   "sauvegarde.tout": "Back up everything",
   "sauvegarde.restaurer": "Restore a backup",
   "sauvegarde.rappel": "Backup reminder",
+  "sauvegarde.frequence.heure": "Every hour",
   "sauvegarde.frequence.quart": "After each shift",
   "sauvegarde.frequence.jour": "Every day",
   "sauvegarde.frequence.semaine": "Every week",

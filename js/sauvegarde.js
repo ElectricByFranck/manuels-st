@@ -74,20 +74,23 @@ export async function restaurer(fichier) {
 }
 
 // ---------- Rappel : bandeau sur la page du quart ----------
-const FREQUENCES = { quart: 0, jour: 1, semaine: 7 }; // « quart » : après chaque quart terminé (et au moins chaque semaine)
+// Délai entre deux rappels, en heures. « quart » : après chaque quart terminé (et au moins chaque semaine).
+const HEURES = { heure: 1, quart: 0, jour: 24, semaine: 168 };
 export const frequence = () => lireLocal("rappel-sauvegarde", "quart");
 export const derniere = () => lireLocal("derniere-sauvegarde", 0);
 /** Faut-il proposer une sauvegarde maintenant ? */
 async function aProposer() {
   const der = derniere();
-  if (lireLocal("sauvegarde-ignoree", 0) > Date.now() - 12 * 3600e3) return false; // « plus tard » : 12 h de répit
+  // « Plus tard » : répit de 12 h (1 h si le rappel est « chaque heure »).
+  const repit = frequence() === "heure" ? 1 : 12;
+  if (lireLocal("sauvegarde-ignoree", 0) > Date.now() - repit * 3600e3) return false;
   const quarts = (await db.toutEspace("quarts")).filter((q) => q.fin);
   const rien = !quarts.length && !(await db.toutEspace("coffre")).length && !(await db.toutEspace("carnet")).length;
   if (rien) return false;                                                          // rien à sauvegarder
-  const jours = FREQUENCES[frequence()] ?? 0;
+  const heures = HEURES[frequence()] ?? 0;
   const quartDepuis = quarts.some((q) => q.fin > der);
   if (frequence() === "quart") return quartDepuis || Date.now() - der > 7 * 86400e3;
-  return Date.now() - der > jours * 86400e3;
+  return Date.now() - der > heures * 3600e3;
 }
 export async function majRappel() {
   const zone = $("#bandeau-sauvegarde");
@@ -108,3 +111,5 @@ $("#bandeau-sauvegarde-plus-tard").onclick = () => { ecrireLocal("sauvegarde-ign
 export async function proteger() {
   try { return (await navigator.storage?.persisted?.()) || (await navigator.storage?.persist?.()) || false; } catch { return false; }
 }
+// Rappel « chaque heure » : on revérifie toutes les 5 minutes, même si l'app reste ouverte (simple affichage du bandeau).
+setInterval(() => { if (!document.hidden) majRappel(); }, 5 * 60000);

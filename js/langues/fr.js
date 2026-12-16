@@ -219,6 +219,7 @@ export default {
   "sauvegarde.tout": "Sauvegarder tout",
   "sauvegarde.restaurer": "Restaurer une sauvegarde",
   "sauvegarde.rappel": "Rappel de sauvegarde",
+  "sauvegarde.frequence.heure": "Chaque heure",
   "sauvegarde.frequence.quart": "Après chaque quart",
   "sauvegarde.frequence.jour": "Chaque jour",
   "sauvegarde.frequence.semaine": "Chaque semaine",
