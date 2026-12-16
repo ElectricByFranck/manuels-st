@@ -807,21 +807,30 @@ body:not(.ia-active) #onglets-carnet [data-onglet="note"] { display:none; }
 .reglages-ligne select { flex:0 1 auto; width:auto; max-width:50%; margin-left:auto; padding:6px 8px; }
 .reglages-ligne:has(select) .ligne-nom { flex:1 1 auto; min-width:0; }
 
-/* v63 — Page tâche et checklist du quart plus compactes (cibles tactiles d'au moins 36 px) */
-#form-tache .champs { gap:8px; padding:8px 12px 28px; }
-#form-tache .champs label, #form-tache .etiquette { gap:2px; font-size:calc(13px * var(--echelle)); }
-#form-tache input:not([type=checkbox]):not([type=file]), #form-tache select, #form-tache textarea { padding:8px 10px; min-height:38px; }
-#form-tache textarea { field-sizing:content; min-height:52px; max-height:40vh; }   /* s'agrandit en écrivant */
-#form-tache .deux { gap:8px; margin-bottom:0; }
-#form-tache details.pliable-champ { gap:6px; }
-#form-tache details.pliable-champ > summary { min-height:36px; }
-#form-tache .bloc-wo { padding:8px 10px; gap:8px; }
-#form-tache .bouton-plus { width:34px; height:34px; font-size:20px; margin-top:2px; }
-#feuille-tache .barre { padding:6px 10px; }
-/* Checklist du quart : puces plus petites */
-#checklist-prevue .puce, #checklist-prevue .puces-a-ajouter .puce { padding:4px 9px; font-size:calc(13px * var(--echelle)); border-radius:12px; }
-#checklist-prevue .puce-x { padding:0 4px; font-size:12px; }
-#checklist-prevue.selection, #checklist-prevue .puces { gap:5px; }
-/* Fin de quart : lignes de checklist plus serrées */
-#checklist-liste .element-checklist { padding:8px 12px; gap:10px; min-height:38px; }
-#checklist-liste .element-checklist .case { width:20px; height:20px; font-size:12px; }
+/* v64 — Page tâche, checklist et notes du quart : compactes, sans être serrées (cibles tactiles ≥ 40 px) */
+#form-tache .champs { gap:10px; padding:10px 14px 30px; }
+#form-tache .champs label, #form-tache .etiquette { gap:3px; font-size:calc(14px * var(--echelle)); }
+#form-tache input:not([type=checkbox]):not([type=file]), #form-tache select, #form-tache textarea { padding:9px 11px; min-height:42px; }
+#form-tache textarea { field-sizing:content; min-height:58px; max-height:40vh; }   /* s'agrandit en écrivant */
+#form-tache .deux { gap:10px; margin-bottom:0; }
+#form-tache details.pliable-champ { gap:8px; }
+#form-tache details.pliable-champ > summary { min-height:40px; }
+#form-tache .bloc-wo { padding:10px 12px; gap:10px; }
+#form-tache .bouton-plus { width:36px; height:36px; font-size:22px; margin-top:4px; }
+#feuille-tache .barre { padding:7px 12px; }
+/* Checklist du quart : puces moyennes */
+#checklist-prevue .puce, #checklist-prevue .puces-a-ajouter .puce { padding:6px 11px; font-size:calc(14px * var(--echelle)); border-radius:14px; }
+#checklist-prevue .puce-x { padding:0 5px; font-size:13px; }
+#checklist-prevue.selection, #checklist-prevue .puces { gap:6px; }
+/* Fin de quart : lignes de checklist */
+#checklist-liste .element-checklist { padding:10px 12px; gap:10px; min-height:42px; }
+#checklist-liste .element-checklist .case { width:22px; height:22px; font-size:13px; }
+/* Notes spéciales du quart : fiches et éditeur plus compacts */
+#observations-liste .fiche.observation { margin:6px 0; padding:9px 12px; }
+#observations-liste .observation .entete b { font-size:calc(14px * var(--echelle)); }
+#observations-liste .observation span + span { margin-top:2px; }
+#bloc-observation { display:grid; gap:8px; padding:10px 12px; }
+#bloc-observation label { display:grid; gap:3px; font-size:calc(14px * var(--echelle)); }
+#bloc-observation select, #bloc-observation textarea { padding:9px 11px; min-height:42px; }
+#bloc-observation textarea { field-sizing:content; min-height:58px; max-height:40vh; }
+#bloc-observation .deux { margin-bottom:0; }

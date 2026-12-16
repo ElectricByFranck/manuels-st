@@ -1,7 +1,7 @@
 // S&C ElectricByFranck (c) 2026 ElectricByFranck — origine EBF-24AD-74AA-AFC7
 // Service worker : l'application entière reste disponible sans réseau.
 // Les manuels, eux, sont dans la base du téléphone (IndexedDB), pas ici.
-const VERSION = "v63";
+const VERSION = "v64";
 const FICHIERS = ["./", "index.html", "style.css", "manifest.webmanifest",
   "js/app.js", "js/db.js", "js/lecteur-pdf.js", "js/recherche.js", "js/glossaire.js", "js/agent-local.js", "js/theme.js", "js/apparence.js", "js/conversations.js", "js/sens.js", "js/passages.js", "js/rag.js", "js/agent-cloud.js", "js/i18n.js", "js/interface.js", "js/lecteur.js", "js/manuels.js", "js/carnet.js", "js/reglages.js", "js/agent-ui.js", "js/taches.js", "js/quart.js", "js/quart-details.js", "js/priorites.js", "js/myplace.js", "js/coffre-crypto.js", "js/sauvegarde.js", "js/rapport.js", "js/alarmes.js", "js/langues/fr.js", "js/langues/en.js",
   "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs",

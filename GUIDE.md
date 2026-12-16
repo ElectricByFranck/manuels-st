@@ -1,6 +1,6 @@
 # Guide « S&C ElectricByFranck » : installation et utilisation
 
-*Version de l'app décrite : **v63** (la version installée s'affiche dans Réglages › À propos).*
+*Version de l'app décrite : **v64** (la version installée s'affiche dans Réglages › À propos).*
 
 ## Ce que fait l'app, et ce qui sort du téléphone
 
