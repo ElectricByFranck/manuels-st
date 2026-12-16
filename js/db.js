@@ -6,8 +6,9 @@
 //  - reglages: valeurs diverses (clé → valeur)
 //  - passages / vecteurs : index de la recherche par le sens (agent IA, optionnel)
 //  - suivis  : ancienne Mémoire, migrée dans le carnet
+//  - coffre  : « My Place » — {id, type, iv, donnees} : contenu CHIFFRÉ (AES-GCM), illisible sans le mot de passe maître
 const NOM_BASE = "manuels-st";
-const VERSION_BASE = 8;
+const VERSION_BASE = 9;
 let basePromise;
 
 function ouvrir() {
@@ -46,6 +47,8 @@ function ouvrir() {
         db.createObjectStore("quarts", { keyPath: "id", autoIncrement: true });
         db.createObjectStore("notesPages", { keyPath: "id", autoIncrement: true });
       }
+      // My Place : procédures, mots de passe de systèmes, photos — tout chiffré avant d'être enregistré.
+      if (e.oldVersion < 9) db.createObjectStore("coffre", { keyPath: "id" });
     };
     req.onsuccess = () => ok(req.result);
     req.onerror = () => ko(req.error);
@@ -266,3 +269,16 @@ export const listeQuarts = async () => (await tout("quarts")).sort((a, b) => b.d
 export const sauverNotePage = (n) => mettre("notesPages", n);
 export const listeNotesPages = async () => (await tout("notesPages")).sort((a, b) => b.cree - a.cree);
 export const supprimerNotesPages = (ids) => enlever("notesPages", ids);
+
+// ---------- My Place (coffre chiffré) : on n'y enregistre que des données déjà chiffrées ----------
+export const sauverCoffre = (element) => mettre("coffre", element);
+export const lireCoffre = (id) => lire("coffre", id);
+export const listeCoffre = () => tout("coffre");
+export const supprimerCoffre = (ids) => enlever("coffre", ids);
+
+/** Pages (texte) d'un manuel, dans l'ordre. */
+export async function pagesDe(nom) {
+  const db = await ouvrir();
+  const liste = await attendre(db.transaction("pages").objectStore("pages").index("manuel").getAll(IDBKeyRange.only(nom)));
+  return liste.sort((a, b) => a.page - b.page);
+}

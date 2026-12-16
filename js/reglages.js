@@ -8,6 +8,7 @@ import * as carnet from "./carnet.js";
 import { exporterSources } from "./manuels.js";
 import { collegues } from "./taches.js";
 import * as priorites from "./priorites.js";
+import * as myplace from "./myplace.js";
 import { elements as elementsChecklist, texteDe, sauverElements } from "./quart.js";
 import { autoriserNotifications } from "./alarmes.js";
 import { menuContextuel, appuiLongSur, lireLocal, ecrireLocal } from "./interface.js";
@@ -27,6 +28,7 @@ export function ouvrirPage(nom) {
   if (nom === "collegues") rendreCollegues();
   if (nom === "priorites") rendrePriorites();
   if (nom === "checklist") rendreChecklistReglages();
+  if (nom === "myplace") myplace.rendreReglages();
   if (nom === "feedback") rendreFeedback();
   const titre = document.querySelector(`.reglages-page[data-page="${nom}"] h2`);
   if (titre && nom !== "accueil") { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
@@ -44,6 +46,7 @@ async function majValeurs() {
   $("#valeur-collegues").textContent = String(collegues.liste().length);
   $("#valeur-priorites").textContent = String(priorites.liste().length);
   $("#valeur-checklist").textContent = String(elementsChecklist().length);
+  myplace.etatReglages().then((e) => { $("#valeur-myplace").textContent = e; });
   const ouvertes = feedback.liste().filter((x) => !x.regle).length;
   $("#valeur-feedback").textContent = ouvertes ? String(ouvertes) : "";
   $("#valeur-notifications").textContent = !("Notification" in window) ? t("notifications.indisponibles")
@@ -134,6 +137,9 @@ async function majSens() {
   $("#sens-etat").textContent = actif
     ? (passages ? t("sens.activeAvec", { n: passages }) : t("sens.activeSans"))
     : t(localStorage.getItem("sens-coupe") === "1" ? "sens.coupe" : "sens.nonActive");
+  const manquants = actif ? (await sens.manuelsManquants()).length : 0;
+  $("#sens-indexer").hidden = !manquants || indexationEnCours;
+  $("#sens-indexer").textContent = t("sens.indexerManquants", { n: String(manquants) });
 }
 $("#sens-activer").onclick = async () => {
   const barre = $("#sens-progression"), etat = $("#sens-etat");
@@ -148,8 +154,35 @@ $("#sens-activer").onclick = async () => {
   }
   barre.hidden = true;
   $("#sens-activer").disabled = false;
-  if (!etat.classList.contains("ko")) majSens();
+  if (!etat.classList.contains("ko")) { await majSens(); indexerAuto(); } // les manuels déjà là sont indexés tout seuls
 };
+/** Indexe automatiquement les manuels qui ne le sont pas encore (garde l'écran allumé, montre l'avancement). */
+let indexationEnCours = false;
+async function indexerAuto() {
+  if (indexationEnCours || !(await sens.actif())) return;
+  const manquants = await sens.manuelsManquants();
+  if (!manquants.length) return;
+  indexationEnCours = true;
+  const barre = $("#sens-progression"), etat = $("#sens-etat");
+  barre.hidden = false;
+  try {
+    await navigator.wakeLock?.request("screen").catch(() => null);
+    await sens.indexerManquants((i, total, nom, p) => {
+      etat.className = "reglages-note";
+      etat.textContent = t("sens.indexation", { i: String(i + 1), total: String(total), nom: nom.replace(/\.pdf$/i, "").replace(/_/g, " ") });
+      barre.value = (i + p) / total;
+    });
+  } catch (err) {
+    console.error(err);
+    etat.className = "reglages-note ko";
+    etat.textContent = t("sens.erreur", { erreur: String(err?.message || err).slice(0, 100) });
+  }
+  barre.hidden = true;
+  indexationEnCours = false;
+  if (!etat.classList.contains("ko")) majSens();
+}
+export { indexerAuto };
+$("#sens-indexer").onclick = () => indexerAuto();
 $("#sens-supprimer").onclick = async () => {
   if (!confirm(t("sens.supprimerConfirm"))) return;
   await sens.desinstaller();
@@ -164,6 +197,7 @@ $("#fichier-index").addEventListener("change", async (e) => {
     const r = await sens.importerIndex(fichier, (_texte, p) => { etat.textContent = `${t("import.index")} ${p != null ? Math.round(p * 100) + " %" : ""}`; });
     etat.className = "reglages-note ok";
     etat.textContent = t("import.indexOk", { passages: r.passages, manuels: r.manuels });
+    indexerAuto(); // manuels du téléphone absents de l'index du PC : calculés ici
   } catch (err) {
     etat.className = "reglages-note ko";
     etat.textContent = t("import.indexErreur", { erreur: String(err?.message || err).slice(0, 120) });

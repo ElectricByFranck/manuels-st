@@ -219,3 +219,19 @@ export async function indexerManuel(nom, pages, progression = () => {}) {
   memoire = null;
   return liste.length;
 }
+
+/** Manuels du téléphone pas encore indexés pour la recherche par le sens. */
+export async function manuelsManquants() {
+  const { manuels } = await index();
+  const faits = new Set(manuels.filter((m) => m.ids.length).map((m) => m.manuel));
+  return (await db.listeManuels()).map((m) => m.nom).filter((nom) => !faits.has(nom));
+}
+/** Indexe ici, l'un après l'autre, les manuels qui manquent (à l'activation et après l'import d'un index). */
+export async function indexerManquants(progression = () => {}) {
+  const manquants = await manuelsManquants();
+  for (const [i, nom] of manquants.entries()) {
+    const pages = await db.pagesDe(nom);
+    if (pages.length) await indexerManuel(nom, pages, (p) => progression(i, manquants.length, nom, p));
+  }
+  return manquants.length;
+}

@@ -780,3 +780,16 @@ button.lien.lien-danger { color:var(--ko); }
 
 /* v52 — Onglet « Notes » du Carnet seulement quand l'agent IA est activé (les notes = réponses IA sauvegardées) */
 body:not(.ia-active) #onglets-carnet [data-onglet="note"] { display:none; }
+
+/* v55 — 🔒 My Place */
+#form-mp-ouvrir { display:grid; gap:10px; width:100%; max-width:420px; }
+#mp-verrou h2 { margin:0; }
+.etape-mp { display:grid; gap:8px; background:var(--carte); border-radius:14px; padding:10px 12px; margin-bottom:10px; }
+.etape-entete { display:flex; align-items:center; justify-content:space-between; }
+.etape-actions { display:flex; gap:4px; }
+.etape-bouton { background:var(--fond); color:var(--texte); padding:4px 10px; font-weight:500; border-radius:8px; }
+.champ-secret { display:flex; gap:6px; align-items:center; }
+.champ-secret input { flex:1; }
+.question-mp { display:grid; gap:6px; margin-bottom:10px; }
+.question-mp small { color:var(--pale); }
+#mp-form-effacer input { text-transform:uppercase; }

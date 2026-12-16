@@ -150,6 +150,36 @@
   </section>
 
   <!-- 📓 Carnet personnel (reste sur le téléphone) -->
+  <!-- 🔒 My Place : espace privé, chiffré, protégé par le mot de passe maître (réglé dans Réglages › My Place) -->
+  <section id="vue-myplace" class="vue" hidden>
+    <div id="mp-verrou" class="accueil-quart">
+      <p class="grand-icone" aria-hidden="true">🔒</p>
+      <h2>My Place</h2>
+      <div id="mp-pas-configure" hidden>
+        <p class="reglages-note" data-i18n="mp.pasConfigure">Définis d'abord ton mot de passe maître et tes questions de sécurité dans Réglages › My Place.</p>
+        <button id="mp-aller-reglages" type="button" class="pleine" data-i18n="mp.allerReglages">Ouvrir Réglages › My Place</button>
+      </div>
+      <form id="form-mp-ouvrir" hidden>
+        <input id="mp-mdp" type="password" autocomplete="current-password" data-i18n-placeholder="mp.motDePasseMaitre" placeholder="Mot de passe maître" data-i18n-aria-label="mp.motDePasseMaitre" aria-label="Mot de passe maître">
+        <button type="submit" class="pleine" data-i18n="mp.deverrouiller">Déverrouiller</button>
+        <p id="mp-ouvrir-etat" class="reglages-note" role="status"></p>
+        <button id="mp-oublie" type="button" class="lien" data-i18n="mp.oublie">Mot de passe oublié ?</button>
+      </form>
+    </div>
+    <div id="mp-contenu" hidden>
+      <div class="barre-outils">
+        <input id="mp-recherche" type="search" data-i18n-placeholder="mp.recherche" placeholder="🔎 Chercher dans My Place" data-i18n-aria-label="mp.recherche" aria-label="Chercher dans My Place" autocomplete="off">
+        <button id="mp-verrouiller" type="button" class="icone" data-i18n-aria-label="mp.verrouiller" aria-label="Verrouiller">🔒</button>
+      </div>
+      <div class="onglets" role="tablist" id="onglets-mp">
+        <button type="button" role="tab" data-onglet="procedures" aria-selected="true" data-i18n="mp.procedures">📋 Procédures</button>
+        <button type="button" role="tab" data-onglet="secrets" aria-selected="false" data-i18n="mp.secrets">🔑 Mots de passe</button>
+      </div>
+      <div id="mp-liste"></div>
+      <button id="mp-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="mp.ajouter" aria-label="Ajouter">＋</button>
+    </div>
+  </section>
+
   <section id="vue-carnet" class="vue" hidden>
     <div class="barre-outils">
       <input id="carnet-recherche" type="search" data-i18n-placeholder="carnet.recherche" placeholder="🔎 Chercher : quarts, tâches, n° de WO, notes" data-i18n-aria-label="carnet.recherche" aria-label="Chercher : quarts, tâches, n° de WO, notes" enterkeyhint="search" autocomplete="off">
@@ -193,6 +223,9 @@
         <li><button type="button" class="reglages-ligne" data-ouvrir="priorites">
           <span class="ligne-icone" aria-hidden="true">⏱</span><span class="ligne-nom" data-i18n="reglages.priorites">Priorités des WO</span>
           <span class="ligne-valeur" id="valeur-priorites"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+        <li><button type="button" class="reglages-ligne" data-ouvrir="myplace">
+          <span class="ligne-icone" aria-hidden="true">🔒</span><span class="ligne-nom">My Place</span>
+          <span class="ligne-valeur" id="valeur-myplace"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
         <li><button type="button" class="reglages-ligne" data-ouvrir="checklist">
           <span class="ligne-icone" aria-hidden="true">☑</span><span class="ligne-nom" data-i18n="reglages.checklist">Checklist du quart</span>
           <span class="ligne-valeur" id="valeur-checklist"></span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
@@ -258,6 +291,58 @@
       <p class="reglages-note" data-i18n="priorites.aide">Format : réponse/rectification (ex. Immédiate/30 min, 2 h/8 h). Sans échéance saisie, l'échéance d'un WO = date et heure de la tâche + rectification. Touche une priorité pour la modifier ; appui long pour la supprimer.</p>
       <ul class="reglages-liste" id="liste-priorites"></ul>
       <button id="priorite-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="priorites.ajouter" aria-label="Ajouter une priorité">＋</button>
+    </div>
+
+    <!-- My Place : mot de passe maître, questions de sécurité, verrouillage automatique -->
+    <div class="reglages-page" data-page="myplace" hidden>
+      <div class="reglages-entete"><button type="button" class="reglages-retour" data-retour><span aria-hidden="true">‹</span> <span data-i18n="reglages.titre">Réglages</span></button>
+        <h2>My Place</h2></div>
+      <p class="reglages-note" data-i18n="mp.reglagesAide">My Place est chiffré sur le téléphone (AES-256) avec une clé protégée par ton mot de passe maître et par tes réponses aux questions de sécurité. Ni l'un ni les autres ne sont enregistrés : si tu oublies le mot de passe ET les réponses, le contenu est perdu (aucune porte dérobée). Rien n'est jamais envoyé.</p>
+      <div id="mp-creer" class="reglages-carte" hidden>
+        <h3 class="reglages-groupe" data-i18n="mp.creerTitre">Créer ton mot de passe maître</h3>
+        <label><span data-i18n="mp.nouveau">Mot de passe (12 caractères ou plus)</span><input id="mp-nouveau" type="password" autocomplete="new-password"></label>
+        <label><span data-i18n="mp.confirmer">Confirmer le mot de passe</span><input id="mp-nouveau2" type="password" autocomplete="new-password"></label>
+        <h3 class="reglages-groupe" data-i18n="mp.questionsTitre">Questions de sécurité</h3>
+        <p class="reglages-note" data-i18n="mp.questionsAide">Elles servent si tu oublies le mot de passe. Choisis des réponses que toi seul connais (accents et majuscules ignorés).</p>
+        <div id="mp-creer-questions"></div>
+        <button id="mp-creer-valider" type="button" class="pleine" data-i18n="mp.creer">Créer My Place</button>
+        <p id="mp-creer-etat" class="reglages-note etat-mp" role="status"></p>
+      </div>
+      <ul id="mp-options" class="reglages-liste" hidden>
+        <li><button type="button" class="reglages-ligne" id="mp-opt-mdp"><span class="ligne-icone" aria-hidden="true">🔑</span><span class="ligne-nom" data-i18n="mp.changerMdp">Changer le mot de passe</span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+        <li><button type="button" class="reglages-ligne" id="mp-opt-questions"><span class="ligne-icone" aria-hidden="true">❓</span><span class="ligne-nom" data-i18n="mp.questionsTitre">Questions de sécurité</span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+        <li><div class="reglages-ligne statique"><span class="ligne-icone" aria-hidden="true">⏱</span><span class="ligne-nom" data-i18n="mp.delai">Verrouillage automatique</span>
+          <select id="mp-delai" data-i18n-aria-label="mp.delai" aria-label="Verrouillage automatique"><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option></select></div></li>
+        <li><button type="button" class="reglages-ligne" id="mp-opt-oubli"><span class="ligne-icone" aria-hidden="true">🆘</span><span class="ligne-nom" data-i18n="mp.oublie">Mot de passe oublié ?</span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+        <li><button type="button" class="reglages-ligne" id="mp-opt-effacer"><span class="ligne-icone" aria-hidden="true">🗑</span><span class="ligne-nom" data-i18n="mp.effacerTitre">Tout effacer</span><span class="ligne-chevron" aria-hidden="true">›</span></button></li>
+      </ul>
+      <div id="mp-form-mdp" class="reglages-carte" hidden>
+        <label><span data-i18n="mp.actuel">Mot de passe actuel</span><input id="mp-mdp-actuel" type="password" autocomplete="current-password"></label>
+        <label><span data-i18n="mp.nouveau">Mot de passe (12 caractères ou plus)</span><input id="mp-mdp-nouveau" type="password" autocomplete="new-password"></label>
+        <label><span data-i18n="mp.confirmer">Confirmer le mot de passe</span><input id="mp-mdp-nouveau2" type="password" autocomplete="new-password"></label>
+        <div class="deux"><button type="button" class="secondaire mp-annuler" data-i18n="commun.annuler">Annuler</button><button id="mp-mdp-valider" type="button" data-i18n="commun.enregistrer">Enregistrer</button></div>
+        <p id="mp-mdp-etat" class="reglages-note etat-mp" role="status"></p>
+      </div>
+      <div id="mp-form-questions" class="reglages-carte" hidden>
+        <label><span data-i18n="mp.actuel">Mot de passe actuel</span><input id="mp-questions-actuel" type="password" autocomplete="current-password"></label>
+        <div id="mp-questions-champs"></div>
+        <div class="deux"><button type="button" class="secondaire mp-annuler" data-i18n="commun.annuler">Annuler</button><button id="mp-questions-valider" type="button" data-i18n="commun.enregistrer">Enregistrer</button></div>
+        <p id="mp-questions-etat" class="reglages-note etat-mp" role="status"></p>
+      </div>
+      <div id="mp-form-oubli" class="reglages-carte" hidden>
+        <p class="reglages-note" data-i18n="mp.oubliAide">Réponds à tes questions de sécurité, puis choisis un nouveau mot de passe. Ton contenu est gardé.</p>
+        <div id="mp-oubli-questions"></div>
+        <label><span data-i18n="mp.nouveau">Mot de passe (12 caractères ou plus)</span><input id="mp-oubli-nouveau" type="password" autocomplete="new-password"></label>
+        <label><span data-i18n="mp.confirmer">Confirmer le mot de passe</span><input id="mp-oubli-nouveau2" type="password" autocomplete="new-password"></label>
+        <div class="deux"><button type="button" class="secondaire mp-annuler" data-i18n="commun.annuler">Annuler</button><button id="mp-oubli-valider" type="button" data-i18n="mp.valider">Valider</button></div>
+        <p id="mp-oubli-etat" class="reglages-note etat-mp" role="status"></p>
+      </div>
+      <div id="mp-form-effacer" class="reglages-carte" hidden>
+        <p class="reglages-note ko" data-i18n="mp.effacerAide">Dernier recours si tu as oublié le mot de passe ET les réponses : tout le contenu de My Place est effacé définitivement, puis tu pourras recommencer. Tape EFFACER pour confirmer.</p>
+        <input id="mp-effacer-confirmation" autocomplete="off" autocapitalize="characters" data-i18n-aria-label="mp.effacerTitre" aria-label="Tout effacer">
+        <div class="deux"><button type="button" class="secondaire mp-annuler" data-i18n="commun.annuler">Annuler</button><button id="mp-effacer-valider" type="button" class="danger" data-i18n="mp.effacerTitre">Tout effacer</button></div>
+        <p id="mp-effacer-etat" class="reglages-note etat-mp" role="status"></p>
+      </div>
     </div>
 
     <!-- Feedback : idées d'amélioration notées pendant l'utilisation (restent sur le téléphone ; partage au choix) -->
@@ -345,6 +430,7 @@
           <button id="sens-activer" type="button" class="pleine" data-i18n="sens.activer">Activer</button>
           <progress id="sens-progression" max="1" value="0" hidden></progress>
           <p id="sens-etat" class="reglages-note" role="status"></p>
+          <button id="sens-indexer" type="button" class="pleine" hidden></button>
           <label id="bloc-index" class="bouton secondaire" hidden><span data-i18n="manuels.importerIndex">Importer l'index de recherche</span>
             <input id="fichier-index" type="file" accept="application/json,.json" hidden></label>
           <button id="sens-supprimer" type="button" class="secondaire pleine danger" data-i18n="sens.supprimer" hidden>Désactiver et supprimer</button>
@@ -373,6 +459,7 @@
       <button type="button" data-vue="quart"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1 1 2-2M4 12l1 1 2-2M4 19l1 1 2-2"/></svg><span data-i18n="vue.quart">Quart</span></button>
       <button type="button" data-vue="manuels"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg><span data-i18n="vue.manuels">Manuels</span></button>
       <button type="button" data-vue="carnet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6zM6 3v18M10 8h5M10 12h5"/></svg><span data-i18n="vue.carnet">Carnet</span></button>
+      <button type="button" data-vue="myplace"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span data-i18n="vue.myplace">My Place</span></button>
       <button type="button" data-vue="questions" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg><span data-i18n="vue.questions">Agent IA</span></button>
       <button type="button" data-vue="reglages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span data-i18n="vue.reglages">Réglages</span></button>
     </nav>
@@ -551,6 +638,47 @@
       </div>
       <button id="fin-confirmer" type="button" class="pleine" data-i18n="fin.confirmer">🏁 Terminer le quart</button>
     </div>
+  </div>
+
+  <!-- My Place : procédure (étapes + note + photos pour chaque étape) -->
+  <div id="feuille-mp-procedure" class="feuille" role="dialog" aria-modal="true" aria-labelledby="mp-proc-titre" hidden>
+    <form id="form-mp-procedure">
+      <div class="barre">
+        <button type="button" id="mp-proc-annuler" class="secondaire" data-i18n="commun.annuler">Annuler</button>
+        <span id="mp-proc-titre"></span>
+        <button type="submit" data-i18n="commun.enregistrer">Enregistrer</button>
+      </div>
+      <div class="champs">
+        <label><span data-i18n="mp.procNom">Nom de la procédure</span><input id="mp-proc-nom" autocomplete="off"></label>
+        <label><span data-i18n="taches.champ.description">Description</span><textarea id="mp-proc-description" rows="2"></textarea></label>
+        <span class="etiquette" data-i18n="mp.etapes">Étapes</span>
+        <div id="mp-etapes"></div>
+        <button id="mp-etape-ajouter" type="button" class="bouton-plus" data-i18n-aria-label="mp.etapeAjouter" aria-label="Ajouter une étape">＋</button>
+        <button type="button" id="mp-proc-supprimer" class="secondaire danger" data-i18n="commun.supprimer" hidden>Supprimer</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- My Place : mot de passe d'un système -->
+  <div id="feuille-mp-secret" class="feuille" role="dialog" aria-modal="true" aria-labelledby="mp-secret-titre" hidden>
+    <form id="form-mp-secret" autocomplete="off">
+      <div class="barre">
+        <button type="button" id="mp-secret-annuler" class="secondaire" data-i18n="commun.annuler">Annuler</button>
+        <span id="mp-secret-titre"></span>
+        <button type="submit" data-i18n="commun.enregistrer">Enregistrer</button>
+      </div>
+      <div class="champs">
+        <label><span data-i18n="mp.secretNom">Système</span><input name="nom" autocomplete="off"></label>
+        <label><span data-i18n="mp.identifiant">Identifiant</span><input name="identifiant" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label><span data-i18n="mp.motDePasse">Mot de passe</span>
+          <span class="champ-secret"><input name="motDePasse" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+            <button type="button" id="mp-secret-voir" class="icone" data-i18n-aria-label="mp.afficher" aria-label="Afficher">👁</button>
+            <button type="button" id="mp-secret-copier" class="icone" data-i18n-aria-label="commun.copier" aria-label="Copier">⧉</button></span></label>
+        <label><span data-i18n="mp.adresse">Adresse (IP, URL, emplacement)</span><input name="adresse" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label><span data-i18n="taches.champ.notes">Notes</span><textarea name="notes" rows="3"></textarea></label>
+        <button type="button" id="mp-secret-supprimer" class="secondaire danger" data-i18n="commun.supprimer" hidden>Supprimer</button>
+      </div>
+    </form>
   </div>
 
   <!-- Quart passé (lecture seule : son rapport ou son résumé) -->

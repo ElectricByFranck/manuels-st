@@ -14,12 +14,13 @@ import * as taches from "./taches.js";
 import * as quart from "./quart.js";
 import * as details from "./quart-details.js";
 import "./rapport.js"; // 🏁 fin du quart et rapport
+import * as myplace from "./myplace.js"; // 🔒 My Place (chiffré)
 import { initAlarmes, verifier as verifierRetards } from "./alarmes.js";
 // Identifiant d'origine de l'app (sans effet sur son fonctionnement).
 document.documentElement.dataset.origine = "EBF-24AD-74AA-AFC7";
 
 // ---------- Navigation : menu latéral (☰) ----------
-const TITRES = { quart: "vue.quart", manuels: "vue.manuels", carnet: "vue.carnet", questions: "vue.questions", reglages: "vue.reglages" };
+const TITRES = { quart: "vue.quart", manuels: "vue.manuels", carnet: "vue.carnet", myplace: "vue.myplace", questions: "vue.questions", reglages: "vue.reglages" };
 let vueCourante = "quart";
 
 function majTitre() {
@@ -27,6 +28,8 @@ function majTitre() {
 }
 function afficher(vue) {
   if (vue === "questions" && !iaActive()) vue = "quart";
+  // On quitte My Place : il se verrouille tout de suite.
+  if (vueCourante === "myplace" && vue !== "myplace") myplace.verrouiller();
   for (const v of document.querySelectorAll(".vue")) v.hidden = v.id !== `vue-${vue}`;
   for (const b of document.querySelectorAll("#menu-principal button")) {
     b.classList.toggle("actif", b.dataset.vue === vue);
@@ -40,6 +43,7 @@ function afficher(vue) {
   if (vue === "quart") rendreQuart();
   if (vue === "manuels") manuels.rendre();
   if (vue === "carnet") carnet.rendre();
+  if (vue === "myplace") myplace.rendre();
   if (vue === "reglages") ouvrirReglages("accueil");
 }
 
@@ -178,6 +182,8 @@ taches.initTaches({ changement: () => verifierRetards() });
 initAlarmes({ ouvrirTache: (id) => { afficher("quart"); taches.ouvrirFormulaire(id); } });
 afficher("quart");
 window.addEventListener("langue", majTitre);
+// My Place demande d'ouvrir ses réglages (mot de passe, questions de sécurité).
+window.addEventListener("ouvrir-reglages", (e) => { afficher("reglages"); ouvrirReglages(e.detail); });
 // Une seule fois : l'ancienne Mémoire devient des notes du carnet ; ses pages quittent la recherche (et l'IA).
 carnet.migrerMemoire()
   .then(() => Promise.all([db.supprimerManuel("Mes résolutions"), db.supprimerPassages("Mes résolutions")]))

@@ -167,6 +167,8 @@ Si l'icône de l'app est supprimée, iOS efface tout ce qu'elle contient.
 │   ├── quart.js          Commencer / terminer un quart, checklist choisie, notes spéciales, note du quart
 │   ├── quart-details.js  Personnes impliquées dans le quart
 │   ├── priorites.js      Priorités des WO (réponse, rectification) et échéance calculée
+│   ├── myplace.js        🔒 My Place : procédures (étapes, notes, photos) et mots de passe, verrouillage
+│   ├── coffre-crypto.js  Chiffrement de My Place (AES-GCM 256, PBKDF2 600 000 itérations, Web Crypto)
 │   ├── rapport.js        Fin du quart : tâches en attente, rapport (génération, approbation, envoi)
 │   ├── manuels.js        Ajout guidé, doublons, langue, recherche dans tous les manuels, favoris, sélection
 │   ├── lecteur.js        Lecteur PDF : recherche surlignée, pages, signets, sommaire, reprise

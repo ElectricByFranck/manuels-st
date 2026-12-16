@@ -1,6 +1,6 @@
 # Guide « S&C ElectricByFranck » : installation et utilisation
 
-*Version de l'app décrite : **v54** (la version installée s'affiche dans Réglages › À propos).*
+*Version de l'app décrite : **v55** (la version installée s'affiche dans Réglages › À propos).*
 
 ## Ce que fait l'app, et ce qui sort du téléphone
 
@@ -42,9 +42,9 @@ Donne des noms clairs (`Fabricant_Modele_Type.pdf`) : ils s'affichent dans la li
 **Manuels préparés sur l'ordinateur** : chaque lot de nouveaux manuels est rangé dans un dossier daté
 (`manuels-pdf/AAAA-MM-JJ`) avec ses PDF, l'**index de recherche** à jour (`index-sens.json`) et le **registre des sources**
 (Excel + PDF). Copie ce dossier sur le téléphone (iCloud Drive, OneDrive…) et importe les PDF comme ci-dessus.
-L'index ne sert qu'à l'**agent IA** (recherche par le sens) : si tu l'utilises, va dans **Réglages › Agent IA ›
-Recherche par le sens › Importer l'index de recherche** et choisis `index-sens.json`. La recherche par mot clé dans les
-manuels n'en a pas besoin.
+La **recherche par mot clé** dans les manuels est prête dès l'import des PDF (rien d'autre à faire). L'index ne sert
+qu'à l'**agent IA** (recherche par le sens) : l'app le calcule elle-même, mais importer `index-sens.json` (**Réglages ›
+Agent IA › Recherche par le sens › Importer l'index de recherche**) est bien plus rapide.
 
 ## 3. (Optionnel) Activer l'agent IA
 
@@ -53,8 +53,10 @@ manuels n'en a pas besoin.
   Google peut utiliser les échanges pour améliorer ses modèles).
 - **Payante** (meilleurs résultats) : OpenAI, Anthropic (Claude), Mistral, OpenRouter, Groq. Le service est reconnu tout seul ;
   choisis ensuite le **modèle**.
-- **Recherche par le sens** (≈ 140 Mo, Wi-Fi) : aide l'agent à trouver les bons passages. Une fois activée,
-  **Importer l'index de recherche** (préparé sur l'ordinateur, voir plus haut) évite de tout recalculer sur le téléphone.
+- **Recherche par le sens** (≈ 140 Mo, Wi-Fi) : aide l'agent à trouver les bons passages. Une fois activée, l'app
+  **indexe toute seule** tes manuels (ceux déjà là, puis chaque nouveau PDF ajouté) ; garde l'app ouverte pendant ce temps.
+  **Importer l'index de recherche** (préparé sur l'ordinateur) est un raccourci plus rapide ; les manuels qui n'y sont pas
+  sont ensuite indexés automatiquement. S'il en reste, le bouton « Indexer les … manuel(s) » apparaît.
 
 L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. ⚠ La clé est personnelle : ne la partage pas.
 
@@ -63,7 +65,7 @@ L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. 
 ## Utilisation
 
 ### Se déplacer
-- **Menu ☰** (en haut à gauche, ou glisse le doigt depuis le bord gauche) : Quart, Manuels, Carnet, Agent IA (si activé), Réglages.
+- **Menu ☰** (en haut à gauche, ou glisse le doigt depuis le bord gauche) : Quart, Manuels, Carnet, My Place, Agent IA (si activé), Réglages.
 - Une fenêtre (lecteur, tâche, entrée du carnet…) se ferme en glissant vers la droite, sauf si tu y as modifié quelque chose.
 - **Appui long** sur un élément (tâche, photo, manuel, quart passé, message…) : ses actions.
 - **＋** ajoute partout (tâche, note, WO, référence, photo, collègue…) ; **✕** retire un élément d'une liste.
@@ -138,6 +140,25 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 - Tes anciennes entrées « Tâches » et « Rapport » (avant l'écran Quart) sont gardées dans **Quarts passés** (archive).
 - Tes anciennes résolutions de la Mémoire y sont devenues des **notes** (visibles quand l'agent IA est activé).
 
+### 🔒 My Place (espace privé, chiffré)
+- **D'abord, dans Réglages › 🔒 My Place** : crée ton **mot de passe maître** (12 caractères ou plus ; une phrase facile
+  à retenir est idéale) et réponds à **deux questions de sécurité** (de la liste ou les tiennes).
+- **Ouvrir** : menu ☰ › **My Place** › mot de passe maître. Il se **verrouille tout seul** quand tu le quittes, quand l'app
+  passe en arrière-plan, et après le délai choisi sans toucher l'écran (Réglages › My Place › Verrouillage automatique).
+- **📋 Procédures** : **＋** › nom, description, puis les **étapes** : pour chaque étape, ce qu'il faut faire, une **note**
+  (précautions, valeurs, outils) et des **photos** (**＋**). ⬆ ⬇ pour réordonner, ✕ pour retirer une étape ; appui long
+  sur une photo pour la supprimer.
+- **🔑 Mots de passe** : système, identifiant, mot de passe (👁 afficher, ⧉ copier), adresse, notes. Appui long sur un
+  élément : copier l'identifiant ou le mot de passe, supprimer.
+- **🔎** chercher dans My Place (jamais dans les mots de passe eux-mêmes).
+- **Sécurité** : tout est **chiffré sur le téléphone (AES-256)** ; la clé est protégée par ton mot de passe et par tes
+  réponses, qui ne sont jamais enregistrés. Rien n'est envoyé (ni à l'IA, ni ailleurs). Après 5 erreurs, l'attente
+  augmente. **Mot de passe oublié** : Réglages › My Place › 🆘 (tes réponses permettent d'en choisir un nouveau, le contenu
+  est gardé). **Mot de passe ET réponses oubliés** : le contenu est perdu — personne ne peut l'ouvrir, même pas le
+  créateur de l'app ; « Tout effacer » permet alors de recommencer.
+- ⚠ Si quelqu'un a ton téléphone **déverrouillé avec My Place ouvert**, il voit ce qui est affiché : verrouille (🔒) avant
+  de prêter ton téléphone.
+
 ### 💬 Agent IA (si activé)
 - Écris ou dicte ta question ; l'agent répond à partir de tes manuels, avec les **Sources** (touche-les pour ouvrir la page).
 - Pendant une réponse, le bouton devient **■ Stop**. **Appui long** sur une réponse : 🔤 Sélectionner le texte,
@@ -146,6 +167,7 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 
 ### ⚙️ Réglages
 - **Langue** : français ou English (toute l'interface).
+- **🔒 My Place** : mot de passe maître, questions de sécurité, verrouillage automatique, mot de passe oublié, tout effacer.
 - **⏱ Priorités des WO** : délais réponse/rectification (toucher = modifier, ＋ = ajouter, appui long = supprimer).
 - **☑ Checklist du quart** : les éléments proposés dans chaque quart (toucher = modifier, appui long = déplacer ou
   supprimer, ＋ = ajouter).
