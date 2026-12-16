@@ -82,7 +82,8 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
   - **📋 Tâches** : chaque tâche a ses détails : titre, description, **date et heure** (remplies toutes seules),
     **type** (préventive, corrective, inspection, projet, dépannage, autre) — pour **préventive** et **inspection**, la
     **fréquence** est demandée (quotidienne → annuelle) —, statut, **provenance** (une fois choisie, le **nom** est obligatoire),
-    notes. Dans la tâche, **🧾 Work Order**, **Collègues impliqués**, **Références** et **Photos** sont repliés aussi :
+    notes (description et notes s'agrandissent quand tu écris). Toute la tâche tient sur un écran : catégorie et
+    statut, provenance et date sont côte à côte. **🧾 Work Order**, **Collègues impliqués**, **Références** et **Photos** sont repliés :
     touche le titre, puis **＋** (ou les éléments déjà là : ✎ modifier, ✕ retirer).
     **WO** : n°, **priorité** (format réponse/rectification, ex. **P0 · Immédiate/30 min**, **P1 · 2 h/8 h**),
     **échéance** (calculée depuis la priorité si tu n'en saisis pas ; une échéance saisie à la main n'est jamais
@@ -91,7 +92,7 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
   - **📝 Notes spéciales du quart** (type au choix : note, complication, sécurité, à l'attention du prochain quart…).
   - **👥 Personnes impliquées** : les personnes retenues avec **✕** ; **＋** propose tes collègues (gérés dans Réglages › Collègues).
     Même principe pour les **collègues d'une tâche**.
-  - **☑ Checklist du quart** : seuls les éléments **applicables à ce quart** restent affichés ; **✕** enlève un élément,
+  - **☑ Checklist du quart** (petites puces) : seuls les éléments **applicables à ce quart** restent affichés ; **✕** enlève un élément,
     **＋** montre les éléments enlevés pour les remettre (ton choix est gardé pour le quart suivant). Ils se cochent à la
     fin du quart. Les éléments eux-mêmes se gèrent dans **Réglages › ☑ Checklist du quart**.
   - **⭐ Noter le quart** : 1 à 10, ce qui était bien / pas bien.
