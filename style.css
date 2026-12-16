@@ -777,3 +777,6 @@ button.lien.lien-danger { color:var(--ko); }
 .puce-x { background:none; color:inherit; padding:0 6px; font-size:14px; font-weight:700; line-height:1; opacity:.8; }
 .puces-a-ajouter .puce { background:var(--fond); color:var(--texte); }
 .reglages-ligne.regle .ligne-nom { color:var(--pale); text-decoration:line-through; }
+
+/* v52 — Onglet « Notes » du Carnet seulement quand l'agent IA est activé (les notes = réponses IA sauvegardées) */
+body:not(.ia-active) #onglets-carnet [data-onglet="note"] { display:none; }

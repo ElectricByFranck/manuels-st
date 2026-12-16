@@ -16,6 +16,8 @@ export const TYPES = {
   note: { icone: "🔧", cle: "carnet.type.note" },
 };
 let onglet = "quarts"; // quarts · note · favoris · historique
+// Les notes du Carnet viennent des réponses de l'agent IA sauvegardées : sans IA, le Carnet = les quarts passés.
+const iaActive = () => localStorage.getItem("ia-active") === "1";
 let enEdition = null; // id de la note ouverte (null = nouvelle)
 
 const jourDe = (ms) => {
@@ -70,15 +72,17 @@ export async function rendre() {
   for (const b of document.querySelectorAll("#onglets-carnet [role=tab]")) b.setAttribute("aria-selected", String(b.dataset.onglet === onglet));
   $("#carnet-affichage").textContent = enGrille() ? "☰" : "⊞";
   $("#carnet-affichage").setAttribute("aria-label", t(enGrille() ? "affichage.liste" : "affichage.grille"));
+  if (onglet === "note" && !iaActive()) onglet = "quarts";
+  for (const b of document.querySelectorAll("#onglets-carnet [role=tab]")) b.setAttribute("aria-selected", String(b.dataset.onglet === onglet));
   const zone = $("#carnet-liste");
   zone.classList.toggle("grille", enGrille());
   if (onglet === "historique") return rendreHistorique(zone, motifs);
 
   const entrees = (await db.listeEntrees()).map((e) => ({ sorte: "entree", id: e.id, jour: e.date, moment: e.cree || Date.parse(`${e.date}T12:00`), favori: !!e.favori, texte: e.texte, e }));
   const archives = entrees.filter((x) => x.e.type !== "note"); // anciennes « Tâches » / « Rapport »
-  const notes = entrees.filter((x) => x.e.type === "note");
+  const notes = iaActive() ? entrees.filter((x) => x.e.type === "note") : []; // sans IA : pas de notes
   const quarts = onglet === "note" ? [] : await quartsPasses();
-  const source = onglet === "quarts" ? [...quarts, ...archives] : onglet === "note" ? notes : [...quarts, ...entrees].filter((x) => x.favori);
+  const source = onglet === "quarts" ? [...quarts, ...archives] : onglet === "note" ? notes : [...quarts, ...archives, ...notes].filter((x) => x.favori);
   const elements = source.filter((x) => motifs.every((re) => re.test(x.cherche || x.texte))).sort((a, b) => b.moment - a.moment);
   // Pas de texte d'attente sur une page vide ; « aucun résultat » seulement pendant une recherche.
   if (!elements.length) {

@@ -51,6 +51,7 @@ function majIa() {
   $("#bloc-conversations").hidden = !actif;
   $("#conv-nouvelle").hidden = !actif;
   if (!actif && vueCourante === "questions") afficher("quart");
+  if (vueCourante === "carnet") carnet.rendre(); // l'onglet « Notes » suit l'IA
 }
 
 const tiroirOuvert = () => $("#tiroir").classList.contains("ouvert");
