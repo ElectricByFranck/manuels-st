@@ -109,6 +109,54 @@ export function motifsDe(mots) {
   return mots.map((m) => new RegExp([...m].map((ch) => (accents[ch] ? `[${accents[ch]}]` : ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join(""), "i"));
 }
 
+/**
+ * Recherche dans un texte, plus précise que « tous les mots n'importe où » :
+ *  - un mot très court (1 à 2 caractères : « e », « 5 », « A ») n'est pas cherché seul (il est partout) : il est
+ *    rattaché au mot d'avant, en mot isolé, à moins de 12 caractères (« micrologic e » → « MicroLogic 5.2 E ») ;
+ *  - chaque page reçoit une note : expression exacte ≫ mots entiers ≫ nombre d'occurrences (0 = ne correspond pas).
+ * → { mots, surligner (mots à mettre en évidence), note(texte), extrait(texte) }
+ */
+export function requete(saisie) {
+  const mots = motsDe(saisie);
+  const source = (m) => motifsDe([m])[0].source;
+  const isole = (src) => String.raw`(?<![\p{L}\p{N}])(?:${src})(?![\p{L}\p{N}])`;
+  const conditions = [];
+  for (const m of mots) {
+    if (m.length <= 2 && conditions.length) conditions[conditions.length - 1] = String.raw`${conditions.at(-1)}[^\n]{0,12}?${isole(source(m))}`;
+    else conditions.push(m.length <= 2 ? isole(source(m)) : source(m));
+  }
+  const obligatoires = conditions.map((c) => new RegExp(c, "iu"));
+  const comptes = conditions.map((c) => new RegExp(c, "giu"));
+  const longs = mots.filter((m) => m.length > 2);
+  const entiers = longs.map((m) => new RegExp(isole(source(m)), "giu"));
+  const phrase = mots.length > 1 ? new RegExp(mots.map(source).join("[\\s\\-–./:,]{0,3}"), "giu") : null;
+  const nb = (re, texte) => Math.min(10, (texte.match(re) || []).length);
+  const surligner = longs.length ? longs : mots;
+  return {
+    mots,
+    surligner,
+    note(texte) {
+      if (!texte || !mots.length || !obligatoires.every((re) => re.test(texte))) return 0;
+      let n = 1;
+      for (const re of comptes) n += 3 * nb(re, texte);
+      for (const re of entiers) n += nb(re, texte);
+      if (phrase) n += 25 * Math.min(5, nb(phrase, texte));
+      return n;
+    },
+    /** Extrait centré sur le meilleur endroit (expression exacte, sinon la condition la plus précise). */
+    extrait(texte, avant = 60, apres = 160) {
+      let pos = -1;
+      if (phrase) { phrase.lastIndex = 0; pos = texte.search(phrase); }
+      if (pos < 0) {
+        const precise = [...obligatoires].sort((a, b) => b.source.length - a.source.length)[0];
+        pos = precise ? texte.search(precise) : -1;
+      }
+      const debut = Math.max(0, pos - avant);
+      return (debut ? "…" : "") + extraitAutour(texte.slice(debut), surligner, avant, apres);
+    },
+  };
+}
+
 /** Extrait autour du premier mot trouvé, mots en gras (HTML sûr). */
 export function extraitAutour(texte, mots, avant = 60, apres = 120) {
   const plat = sansAccents(texte);

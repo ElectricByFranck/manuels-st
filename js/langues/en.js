@@ -82,6 +82,7 @@ export default {
   "recherche.encours": "Searching your manuals…",
   "recherche.pagesLues": "Searching your manuals… {n} pages read",
   "recherche.resume": "{total} page(s) in {manuels} manual(s)",
+  "recherche.resumeMeilleures": "{total} pages found in {manuels} manual(s) — the 300 most relevant first",
   "recherche.aucune": "No manual contains these words.",
   "recherche.recentes": "Recent searches",
   "recherche.effacerHistorique": "Clear history",

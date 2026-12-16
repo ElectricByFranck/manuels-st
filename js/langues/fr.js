@@ -83,6 +83,7 @@ export default {
   "recherche.encours": "Recherche dans tes manuels…",
   "recherche.pagesLues": "Recherche dans tes manuels… {n} pages lues",
   "recherche.resume": "{total} page(s) dans {manuels} manuel(s)",
+  "recherche.resumeMeilleures": "{total} pages trouvées dans {manuels} manuel(s) — les 300 plus pertinentes en premier",
   "recherche.aucune": "Aucun manuel ne contient ces mots.",
   "recherche.recentes": "Recherches récentes",
   "recherche.effacerHistorique": "Effacer l'historique",

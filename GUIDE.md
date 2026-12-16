@@ -1,6 +1,6 @@
 # Guide « S&C ElectricByFranck » : installation et utilisation
 
-*Version de l'app décrite : **v59** (la version installée s'affiche dans Réglages › À propos).*
+*Version de l'app décrite : **v62** (la version installée s'affiche dans Réglages › À propos).*
 
 ## Ce que fait l'app, et ce qui sort du téléphone
 
@@ -112,6 +112,9 @@ Un quart se déroule en trois temps : **▶ Commencer → la page du quart → �
 - **Un seul champ** : tape un **mot clé** ou un **nom de manuel**. Les noms se filtrent tout de suite ; après une petite
   pause (3 lettres et plus), le mot est cherché **dans le contenu de tous tes manuels** (accents et majuscules ignorés).
   Touche un résultat : la page s'ouvre, mots **surlignés**.
+  Les résultats sont **classés par pertinence** (expression exacte d'abord, puis mots entiers), le manuel le plus pertinent
+  en premier. Un mot très court (« e », « 5 », « A ») est rattaché au mot d'avant : « micrologic e » trouve
+  « MicroLogic E » et « MicroLogic 5.2 E », pas toutes les pages qui contiennent la lettre e. Même chose dans le lecteur (🔍).
 - **🕘 Historique** : tes recherches ; touche pour relancer, appui long pour oublier.
 - **Appui long sur un manuel** : 📖 Ouvrir · ⭐ Favori (en haut de la liste) · 🔗 Lien d'origine · 📤 Partager ·
   ☑ Sélectionner · 🗑 Supprimer.

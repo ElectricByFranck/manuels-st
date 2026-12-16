@@ -6,7 +6,7 @@ import { extraireTexte } from "./lecteur-pdf.js";
 import * as recherche from "./recherche.js";
 import * as sens from "./sens.js";
 import { t, locale } from "./i18n.js";
-import { $, echapper, lireLocal, ecrireLocal, toast, menuContextuel, appuiLongSur, motsDe, motifsDe, extraitAutour,
+import { $, echapper, lireLocal, ecrireLocal, toast, menuContextuel, appuiLongSur, motsDe, motifsDe, extraitAutour, requete,
   historique } from "./interface.js";
 import { ouvrirManuel, signets, quandFerme } from "./lecteur.js";
 
@@ -401,38 +401,44 @@ async function chercherPartout(auto = false) {
   const zone = $("#resultats-tous");
   if (!saisie || onglet !== "tous") { zone.hidden = true; return; }
   if (!auto) historique.ajouter(saisie, "*");
-  const mots = motsDe(saisie), motifs = motifsDe(mots);
+  const q = requete(saisie);
   const monJeton = ++jeton; // une nouvelle recherche remplace la précédente
   if (!auto) $("#filtre").blur();
   zone.hidden = false;
   zone.innerHTML = `<p class="aide">${echapper(t("recherche.encours"))}</p>`;
-  const parManuel = new Map();
-  let total = 0, lues = 0;
+  // Toutes les pages qui correspondent reçoivent une note ; on garde les 300 meilleures, les plus pertinentes d'abord.
+  const trouvees = [];
+  let lues = 0;
   await db.toutesLesPages((p) => {
     lues++;
     if (lues % 2000 === 0 && monJeton === jeton) zone.innerHTML = `<p class="aide">${echapper(t("recherche.pagesLues", { n: lues }))}</p>`;
-    if (total >= 400 || !p.texte || p.manuel === "Mes résolutions") return;
-    if (!motifs.every((re) => re.test(p.texte))) return;
-    if (!parManuel.has(p.manuel)) parManuel.set(p.manuel, []);
-    parManuel.get(p.manuel).push({ page: p.page, extrait: extraitAutour(p.texte, mots) });
-    total++;
+    if (!p.texte || p.manuel === "Mes résolutions") return;
+    const note = q.note(p.texte);
+    if (note) trouvees.push({ manuel: p.manuel, page: p.page, note, texte: p.texte });
   });
   if (monJeton !== jeton) return;
+  const total = trouvees.length;
+  trouvees.sort((a, b) => b.note - a.note);
+  const parManuel = new Map();
+  for (const r of trouvees.slice(0, 300)) {
+    if (!parManuel.has(r.manuel)) parManuel.set(r.manuel, []);
+    parManuel.get(r.manuel).push({ page: r.page, note: r.note, extrait: q.extrait(r.texte) });
+  }
   if (!parManuel.size) { zone.innerHTML = `<p class="aide">${echapper(t("recherche.aucune"))}</p>`; return; }
   const resumeRes = document.createElement("p");
   resumeRes.className = "aide";
-  resumeRes.textContent = t("recherche.resume", { total: `${total}${total >= 400 ? "+" : ""}`, manuels: parManuel.size });
-  zone.replaceChildren(resumeRes, ...[...parManuel].sort((a, b) => b[1].length - a[1].length).map(([nom, pages]) => {
-    pages.sort((a, b) => a.page - b.page);
+  resumeRes.textContent = t(total > 300 ? "recherche.resumeMeilleures" : "recherche.resume", { total: String(total), manuels: parManuel.size });
+  // Manuels classés par leur meilleure page ; dans chaque manuel, les pages les plus pertinentes d'abord.
+  zone.replaceChildren(resumeRes, ...[...parManuel].sort((a, b) => b[1][0].note - a[1][0].note).map(([nom, pages]) => {
     const groupe = document.createElement("details");
     groupe.className = "groupe-resultats";
-    groupe.open = parManuel.size <= 3;
+    groupe.open = parManuel.size <= 3 || nom === [...parManuel.keys()][0]; // le plus pertinent : ouvert
     groupe.innerHTML = `<summary><b>${echapper(nomLisible(nom))}</b><small>${pages.length} p.</small></summary>`;
     pages.forEach((r, i) => {
       const b = document.createElement("button");
       b.type = "button";
       b.innerHTML = `<b class="num">p. ${r.page}</b><span>${r.extrait}</span>`;
-      b.onclick = () => { historique.ajouter(saisie, "*"); ouvrirManuel(nom, r.page, { saisie, mots, pages, i }); };
+      b.onclick = () => { historique.ajouter(saisie, "*"); ouvrirManuel(nom, r.page, { saisie, mots: q.surligner, pages, i }); };
       groupe.append(b);
     });
     return groupe;

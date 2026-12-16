@@ -4,7 +4,7 @@
 import * as db from "./db.js";
 import { dessinerPage, fermerPdf, ouvrirPdf } from "./lecteur-pdf.js";
 import { t } from "./i18n.js";
-import { $, echapper, lireLocal, ecrireLocal, motsDe, motifsDe, extraitAutour, historique, brancherHistorique } from "./interface.js";
+import { $, echapper, lireLocal, ecrireLocal, motsDe, motifsDe, extraitAutour, historique, brancherHistorique, requete } from "./interface.js";
 
 const vue = { doc: null, nom: null, page: 1, zoom: 1 };
 const recherche = { mots: [], pages: [], i: -1 };
@@ -266,14 +266,14 @@ async function chercherDansManuel() {
   const saisie = $("#v-mots").value.trim();
   if (!saisie || !vue.doc) return;
   historique.ajouter(saisie, vue.nom);
-  // Tous les mots doivent être sur la page (dans n'importe quel ordre, majuscules et accents ignorés).
-  const mots = motsDe(saisie), motifs = motifsDe(mots);
+  // Même recherche que « Tous » : mots courts rattachés au mot d'avant (« micrologic e »), accents et majuscules ignorés.
+  const q = requete(saisie);
   const pages = [];
   for (let n = 1; n <= vue.doc.numPages; n++) {
     const texte = (await db.lirePage(`${vue.nom}#${n}`))?.texte || "";
-    if (motifs.every((re) => re.test(texte))) pages.push({ page: n, extrait: extraitAutour(texte, mots) });
+    if (q.note(texte)) pages.push({ page: n, extrait: q.extrait(texte) });
   }
-  montrerRecherche({ saisie, mots, pages });
+  montrerRecherche({ saisie, mots: q.surligner, pages });
   $("#v-mots").blur();
   dessiner(); // surlignage sur la page affichée
 }
