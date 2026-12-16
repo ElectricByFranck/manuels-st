@@ -96,7 +96,6 @@
       <details class="section-quart pliable">
         <summary class="titre-quart"><h3 data-i18n="quart.section.checklist">☑ Checklist du quart</h3><span id="resume-checklist" class="resume-pli"></span></summary>
         <div class="contenu-pli">
-          <p class="reglages-note" data-i18n="checklist.aideQuart">Garde les éléments applicables à ce quart (✕ pour enlever, ＋ pour remettre). Tu les coches à la fin du quart.</p>
           <div id="checklist-prevue" class="selection"></div>
         </div>
       </details>
@@ -498,7 +497,7 @@
       </div>
       <div class="champs">
         <label><span data-i18n="taches.champ.titre">Titre</span><input name="titre" autocomplete="off" required></label>
-        <label><span data-i18n="taches.champ.description">Description</span><textarea name="description" rows="3"></textarea></label>
+        <label><span data-i18n="taches.champ.description">Description</span><textarea name="description" rows="2"></textarea></label>
         <div class="deux">
           <label><span data-i18n="taches.champ.categorie">Catégorie</span><select name="categorie">
             <option value="preventive" data-i18n="categorie.option.preventive">🛠 Maintenance préventive</option>
@@ -523,16 +522,18 @@
             <option value="trimestrielle" data-i18n="frequence.trimestrielle">Trimestrielle</option>
             <option value="semestrielle" data-i18n="frequence.semestrielle">Semestrielle</option>
             <option value="annuelle" data-i18n="frequence.annuelle">Annuelle</option></select></label>
+        <div class="deux">
         <label><span data-i18n="taches.champ.origine">Provenance</span><select name="origine">
           <option value="" data-i18n="origine.option.aucune">— Choisir —</option>
           <option value="assignee" data-i18n="origine.option.assignee">Assignée par le superviseur</option>
           <option value="recue" data-i18n="origine.option.recue">Reçue pendant mon quart</option>
           <option value="autreQuart" data-i18n="origine.option.autreQuart">Suivie d'un quart précédent</option></select></label>
+        <label><span data-i18n="taches.champ.date">Date et heure</span><input name="date" type="datetime-local"></label>
+        </div>
         <!-- Provenance choisie : le nom est obligatoire (superviseur, qui l'a envoyée, technicien du quart précédent). -->
         <label id="bloc-origine-nom" hidden><span id="origine-nom-etiquette"></span>
           <input name="origineNom" autocomplete="off" list="liste-noms-origine"></label>
         <datalist id="liste-noms-origine"></datalist>
-        <label><span data-i18n="taches.champ.date">Date et heure</span><input name="date" type="datetime-local"></label>
         <details class="bloc-champ pliable-champ" id="pli-wo">
           <summary><span class="etiquette" data-i18n="wo.titre">🧾 Work Order</span><span id="resume-wo" class="resume-pli"></span></summary>
           <input name="woAssocie" type="checkbox" hidden>
@@ -578,7 +579,7 @@
           <label class="bouton-plus" data-i18n-aria-label="photos.ajouter" aria-label="Ajouter une photo">＋<input id="photo-galerie" type="file" accept="image/*" multiple hidden></label>
           <input id="photo-remplacer" type="file" accept="image/*" hidden>
         </details>
-        <label><span data-i18n="taches.champ.notes">Notes</span><textarea name="notes" rows="3"></textarea></label>
+        <label><span data-i18n="taches.champ.notes">Notes</span><textarea name="notes" rows="2"></textarea></label>
         <button type="button" id="tache-supprimer" class="secondaire danger" data-i18n="commun.supprimer" hidden>Supprimer</button>
       </div>
     </form>

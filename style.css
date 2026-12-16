@@ -806,3 +806,22 @@ body:not(.ia-active) #onglets-carnet [data-onglet="note"] { display:none; }
 /* v58 — Listes de choix dans une ligne de Réglages (rappel de sauvegarde, verrouillage) : à droite, sans recouvrir le libellé */
 .reglages-ligne select { flex:0 1 auto; width:auto; max-width:50%; margin-left:auto; padding:6px 8px; }
 .reglages-ligne:has(select) .ligne-nom { flex:1 1 auto; min-width:0; }
+
+/* v63 — Page tâche et checklist du quart plus compactes (cibles tactiles d'au moins 36 px) */
+#form-tache .champs { gap:8px; padding:8px 12px 28px; }
+#form-tache .champs label, #form-tache .etiquette { gap:2px; font-size:calc(13px * var(--echelle)); }
+#form-tache input:not([type=checkbox]):not([type=file]), #form-tache select, #form-tache textarea { padding:8px 10px; min-height:38px; }
+#form-tache textarea { field-sizing:content; min-height:52px; max-height:40vh; }   /* s'agrandit en écrivant */
+#form-tache .deux { gap:8px; margin-bottom:0; }
+#form-tache details.pliable-champ { gap:6px; }
+#form-tache details.pliable-champ > summary { min-height:36px; }
+#form-tache .bloc-wo { padding:8px 10px; gap:8px; }
+#form-tache .bouton-plus { width:34px; height:34px; font-size:20px; margin-top:2px; }
+#feuille-tache .barre { padding:6px 10px; }
+/* Checklist du quart : puces plus petites */
+#checklist-prevue .puce, #checklist-prevue .puces-a-ajouter .puce { padding:4px 9px; font-size:calc(13px * var(--echelle)); border-radius:12px; }
+#checklist-prevue .puce-x { padding:0 4px; font-size:12px; }
+#checklist-prevue.selection, #checklist-prevue .puces { gap:5px; }
+/* Fin de quart : lignes de checklist plus serrées */
+#checklist-liste .element-checklist { padding:8px 12px; gap:10px; min-height:38px; }
+#checklist-liste .element-checklist .case { width:20px; height:20px; font-size:12px; }

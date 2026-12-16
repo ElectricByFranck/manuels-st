@@ -431,7 +431,6 @@ export default {
   "quart.commencer": "▶ Commencer un quart",
   "quart.terminer": "🏁 Terminer le quart",
   "quart.enAttente": "📋 {n} tâche(s) encore en attente des quarts précédents.",
-  "checklist.aideQuart": "Garde les éléments applicables à ce quart (✕ pour enlever, ＋ pour remettre). Tu les coches à la fin du quart.",
   "fin.titre": "Terminer le quart",
   "fin.etapeChecklist": "1. Checklist du quart",
   "fin.etapeRapport": "2. Rapport de fin de quart (optionnel)",

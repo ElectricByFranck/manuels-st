@@ -430,7 +430,6 @@ export default {
   "quart.commencer": "▶ Start a shift",
   "quart.terminer": "🏁 End shift",
   "quart.enAttente": "📋 {n} task(s) still pending from previous shifts.",
-  "checklist.aideQuart": "Keep the items that apply to this shift (✕ to remove, ＋ to put back). You tick them at the end of the shift.",
   "fin.titre": "End shift",
   "fin.etapeChecklist": "1. Shift checklist",
   "fin.etapeRapport": "2. End-of-shift report (optional)",
