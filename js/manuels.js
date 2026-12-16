@@ -78,7 +78,7 @@ export async function importer(fichiers, source = "") {
   const noms = new Set(existants.map((m) => m.nom));
   const empreintes = new Map(existants.filter((m) => m.empreinte).map((m) => [m.empreinte, m.nom]));
   const avecSens = await sens.actif().catch(() => false);
-  const bilan = { ajoutes: 0, doublons: [], langues: [], scans: 0, illisibles: [] };
+  const bilan = { ajoutes: 0, doublons: [], langues: [], illisibles: [] };
   for (const [i, f] of fichiers.entries()) {
     const etape = (fraction) => progression(t("import.progression", { i: i + 1, total: fichiers.length }), (i + fraction) / fichiers.length);
     etape(0);
@@ -96,7 +96,6 @@ export async function importer(fichiers, source = "") {
       if (avecSens) { try { await sens.indexerManuel(f.name, pages, (p) => etape(0.5 + 0.5 * p)); } catch (err) { console.error(err); } }
       noms.add(f.name);
       empreintes.set(marque, f.name);
-      if (vides) bilan.scans++;
       bilan.ajoutes++;
     } catch (err) {
       console.error(err);
@@ -107,7 +106,6 @@ export async function importer(fichiers, source = "") {
   resume((bilan.ajoutes ? t("import.importes", { n: bilan.ajoutes }) : t("import.aucun")) +
     (bilan.doublons.length ? t("import.doublons", { n: String(bilan.doublons.length) }) : "") +
     (bilan.langues.length ? t("import.langues", { n: String(bilan.langues.length) }) : "") +
-    (bilan.scans ? t("import.scans", { n: String(bilan.scans) }) : "") +
     (bilan.illisibles.length ? t("import.illisibles", { noms: bilan.illisibles.join(", ") }) : ""),
   bilan.ajoutes > 0);
   rendre();
@@ -212,7 +210,7 @@ export async function rendre() {
       (enGrille() ? `<span class="vignette-manuel" aria-hidden="true">${favoris.has(m.nom) ? "⭐" : "📘"}</span>` : "") +
       `<span class="corps">${!enGrille() && favoris.has(m.nom) ? "⭐ " : ""}${echapper(nomLisible(m.nom))}` +
       `<small>${t("manuels.pages", { nb: m.nbPages })} · ${taille(m.taille || 0)}` +
-      (m.pagesSansTexte && !enGrille() ? ` · ${t("manuels.sansTexte", { nb: m.pagesSansTexte })}` : "") + "</small></span>";
+      "</small></span>";
     if (selection) bouton.setAttribute("aria-pressed", String(!!coche));
     bouton.onclick = () => {
       if (!selection) return ouvrirManuel(m.nom, null);
