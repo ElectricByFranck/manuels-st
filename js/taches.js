@@ -69,6 +69,7 @@ export async function rendre() {
   const visibles = toutes.filter((tache) => ((q && tache.quartId === q.id) || estEnAttente(tache))
     && (filtreCategorie === "tout" || (filtreCategorie === "avecWo" ? estWo(tache) : categorieDe(tache) === filtreCategorie)));
   for (const b of document.querySelectorAll("#taches-filtres button")) b.setAttribute("aria-pressed", String(b.dataset.categorie === filtreCategorie));
+  majResumeFiltre();
   const zone = $("#taches-liste");
   if (!visibles.length) {
     zone.replaceChildren(); // pas de texte d'attente sur une page vide (la recherche se fait dans le Carnet)
@@ -104,15 +105,19 @@ function carte(tache, maintenant) {
 }
 
 // Filtres : tout · avec WO · par catégorie (icônes + noms, en haut de la section).
+/** Filtres repliés : le résumé dit lequel est choisi (« Filtrer : Tout »). */
+const nomFiltre = (c) => (c === "tout" ? t("carnet.tout") : c === "avecWo" ? t("taches.filtreWo") : `${CATEGORIES[c]} ${t(`categorie.${c}`)}`);
+function majResumeFiltre() { $("#resume-filtre").textContent = `${t("taches.filtrer")} : ${nomFiltre(filtreCategorie)}`; }
 function rendreFiltres() {
+  majResumeFiltre();
   const zone = $("#taches-filtres");
   zone.replaceChildren(...["tout", "avecWo", ...Object.keys(CATEGORIES)].map((c) => {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.categorie = c;
     b.setAttribute("aria-pressed", String(c === filtreCategorie));
-    b.textContent = c === "tout" ? t("carnet.tout") : c === "avecWo" ? t("taches.filtreWo") : `${CATEGORIES[c]} ${t(`categorie.${c}`)}`;
-    b.onclick = () => { filtreCategorie = c; rendre(); };
+    b.textContent = nomFiltre(c);
+    b.onclick = () => { filtreCategorie = c; $("#pli-filtres").open = false; rendre(); };
     return b;
   }));
 }
@@ -145,6 +150,7 @@ async function ouvrirFormulaire(id = null, categorie = null) {
   $("#tache-feuille-titre").textContent = t(enEdition ? "taches.modifier" : "taches.nouvelle");
   majBlocWo();
   rendreCollegues(tache.collegues || []);
+  $("#tache-collegues").closest("details").open = false; // liste repliée : le résumé montre qui est choisi
   rendreReferences(tache.references || []);
   await rendrePhotos();
   $("#feuille-tache").hidden = false;
@@ -236,6 +242,9 @@ $("#tache-supprimer").onclick = async () => {
 $("#taches-ajouter").onclick = () => ouvrirFormulaire();
 
 // ---------- Collègues dans la tâche (puces à cocher + ajout rapide) ----------
+function majResumeCollegues() {
+  $("#resume-tache-collegues").textContent = [...document.querySelectorAll("#tache-collegues button[aria-pressed=true]")].map((b) => b.dataset.nom).join(", ");
+}
 function rendreCollegues(choisis) {
   const zone = $("#tache-collegues");
   const tous = [...new Set([...collegues.liste(), ...choisis])];
@@ -246,9 +255,10 @@ function rendreCollegues(choisis) {
     b.dataset.nom = nom;
     b.textContent = nom;
     b.setAttribute("aria-pressed", String(choisis.includes(nom)));
-    b.onclick = () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+    b.onclick = () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); majResumeCollegues(); };
     return b;
   }));
+  majResumeCollegues();
 }
 $("#tache-collegue-ajouter").onclick = () => {
   const nom = prompt(t("collegues.ajouterPrompt"));
@@ -310,7 +320,7 @@ $("#reference-annuler").onclick = () => { $("#bloc-reference").hidden = true; };
 
 // ---------- Photos de la tâche (galerie ou appareil photo ; jamais de section Photos séparée) ----------
 /** Réduit une photo (1600 px max) pour garder le téléphone léger. */
-async function reduire(fichier) {
+export async function reduire(fichier) {
   const image = await createImageBitmap(fichier);
   const ratio = Math.min(1, 1600 / Math.max(image.width, image.height));
   const canvas = document.createElement("canvas");
@@ -390,7 +400,7 @@ appuiLongSur($("#tache-photos"), ".vignette", (el, x, y) => {
   ], x, y);
 });
 /** Visionneuse de photo plein écran. */
-function voirPhoto(url, description) {
+export function voirPhoto(url, description) {
   $("#photo-grande").src = url;
   $("#photo-legende").textContent = description || "";
   $("#visionneuse-photo").hidden = false;

@@ -5,7 +5,8 @@
 import * as db from "./db.js";
 import { t, locale } from "./i18n.js";
 import { $, echapper, toast, menuContextuel, appuiLongSur, motsDe, motifsDe, extraitAutour, historique, lireLocal, ecrireLocal } from "./interface.js";
-import { CATEGORIES, numeroWo } from "./taches.js";
+import { CATEGORIES, numeroWo, voirPhoto } from "./taches.js";
+import { clePhotos } from "./quart-details.js";
 import { lignesChecklist } from "./quart.js";
 
 // Anciennes entrées « Tâches » et « Rapport » (avant l'écran Quart) : gardées, rangées avec les quarts passés.
@@ -41,6 +42,7 @@ function texteQuart(q, taches) {
     l.push("", t("rapport.observations").toUpperCase());
     for (const o of q.observations) l.push(`- ${heure(o.heure)} · ${t(`observation.${o.type}`)} : ${o.texte}`);
   }
+  if (q.personnes?.length) l.push("", `👥 ${q.personnes.join(", ")}`);
   if (q.note) l.push("", `${t("rapport.note")} : ${q.note}/10`);
   if (q.commentaireNote) l.push(q.commentaireNote);
   return l.join("\n");
@@ -122,6 +124,7 @@ function carte(x, mots) {
 
 // ---------- Quart passé : lecture seule ----------
 let quartOuvert = null;
+let urlsQuart = [];
 async function ouvrirQuart(id) {
   const q = await db.lireQuart(id);
   if (!q) return;
@@ -129,6 +132,22 @@ async function ouvrirQuart(id) {
   $("#quart-passe-titre").textContent = titreQuart(q);
   $("#quart-passe-texte").textContent = quartOuvert.texte;
   $("#quart-passe-partager").hidden = !navigator.share && !navigator.clipboard;
+  // Photos du quart, puis celles de ses tâches (toucher = agrandir).
+  urlsQuart.forEach((u) => URL.revokeObjectURL(u));
+  urlsQuart = [];
+  const siennes = (await db.listeTaches()).filter((x) => x.quartId === q.id);
+  const photos = [...await db.photosDe(clePhotos(q.id)), ...(await Promise.all(siennes.map((x) => db.photosDe(x.id)))).flat()];
+  $("#quart-passe-photos").replaceChildren(...photos.map((p) => {
+    const url = URL.createObjectURL(p.blob);
+    urlsQuart.push(url);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "vignette";
+    b.setAttribute("aria-label", p.description || t("photos.photo"));
+    b.innerHTML = `<img src="${url}" alt="">${p.description ? `<small>${echapper(p.description)}</small>` : ""}`;
+    b.onclick = () => voirPhoto(url, p.description);
+    return b;
+  }));
   $("#feuille-quart-passe").hidden = false;
 }
 async function partagerTexte(titre, texte) {

@@ -1,12 +1,13 @@
 // S&C ElectricByFranck · © 2026 ElectricByFranck · EBF-24AD-74AA-AFC7 · voir LICENSE.md
-// 🏁 Fin du quart : avertissement s'il reste des tâches en attente, checklist à cocher, note du quart, puis
+// 🏁 Fin du quart : avertissement s'il reste des tâches en attente, checklist à cocher, puis
 // rapport OPTIONNEL (généré à partir du quart, modifiable, à APPROUVER avant l'envoi, photos si souhaité).
 // Le quart terminé et son rapport sont rangés dans Carnet › Quarts passés.
 import * as db from "./db.js";
 import { t, locale } from "./i18n.js";
 import { $, echapper, toast } from "./interface.js";
 import { CATEGORIES, estWo, echeanceDe, numeroWo, quand, enRetard, estEnAttente } from "./taches.js";
-import { quartOuvert, terminerQuart, debutQuart, lignesChecklist, rendreChecklistFin, rendreNote, POSITIFS, NEGATIFS } from "./quart.js";
+import { quartOuvert, terminerQuart, debutQuart, lignesChecklist, rendreChecklistFin, POSITIFS, NEGATIFS } from "./quart.js";
+import { clePhotos } from "./quart-details.js";
 
 const heure = (ms) => new Date(ms).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 const ORDRE = ["preventive", "corrective", "inspection", "projet", "depannage", "autre"];
@@ -69,10 +70,13 @@ export async function generer() {
   if (ouverts.length) blocs.push(`${titre(t("rapport.woOuverts"))}\n${ouverts.sort((a, b) => (echeanceDe(a) || Infinity) - (echeanceDe(b) || Infinity)).map(ligne).join("\n")}`);
 
   // Collègues et références
-  const collegues = [...new Set(duQuart.flatMap((x) => x.collegues || []))].sort();
+  const collegues = [...new Set([...(q.personnes || []), ...duQuart.flatMap((x) => x.collegues || [])])].sort();
   if (collegues.length) blocs.push(`${titre(t("rapport.collegues"))}\n${collegues.join(", ")}`);
   const refs = [...new Set(duQuart.flatMap((x) => (x.references || []).map((r) => (r.manuel ? `${r.manuel.replace(/\.pdf$/i, "").replace(/_/g, " ")}${r.page ? ` — p. ${r.page}` : ""}` : r.texte))))];
   if (refs.length) blocs.push(`${titre(t("rapport.references"))}\n${refs.map((r) => `- ${r}`).join("\n")}`);
+
+  const nbPhotosQuart = (await db.photosDe(clePhotos(q.id))).length;
+  if (nbPhotosQuart) blocs.push(`${titre(t("quart.section.photos"))}\n📷 ${t("rapport.photos", { n: String(nbPhotosQuart) })}`);
 
   // Checklist du quart (✓ fait · ✗ pas fait)
   const checklist = lignesChecklist(q);
@@ -148,6 +152,8 @@ $("#rapport-envoyer").onclick = async () => {
   const fichiers = [];
   if ($("#rapport-photos").checked) {
     const { duQuart } = await donnees();
+    // Photos du quart d'abord, puis celles des tâches.
+    for (const p of await db.photosDe(clePhotos(q.id))) fichiers.push(new File([p.blob], `quart-${p.id}.jpg`, { type: "image/jpeg" }));
     for (const x of duQuart) {
       for (const p of await db.photosDe(x.id)) {
         fichiers.push(new File([p.blob], `${(numeroWo(x) || x.titre).replace(/[^\w-]+/g, "_").slice(0, 40)}-${p.id}.jpg`, { type: "image/jpeg" }));
@@ -181,7 +187,7 @@ async function rendrePendantes() {
 export async function ouvrirFin() {
   const q = await quartOuvert();
   if (!q) return;
-  await Promise.all([rendrePendantes(), rendreChecklistFin(), rendreNote()]);
+  await Promise.all([rendrePendantes(), rendreChecklistFin()]);
   $("#fin-avec-rapport").checked = !!q.rapport;
   $("#bloc-rapport").hidden = !q.rapport;
   await rendre();
@@ -212,4 +218,4 @@ $("#fin-confirmer").onclick = async () => {
   toast(t("fin.ok"));
   window.dispatchEvent(new CustomEvent("quart"));
 };
-window.addEventListener("langue", () => { if (!$("#feuille-fin-quart").hidden) { rendrePendantes(); rendreChecklistFin(); rendreNote(); } });
+window.addEventListener("langue", () => { if (!$("#feuille-fin-quart").hidden) { rendrePendantes(); rendreChecklistFin(); } });

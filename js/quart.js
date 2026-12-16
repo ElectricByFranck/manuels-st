@@ -1,9 +1,9 @@
 // S&C ElectricByFranck (c) 2026 ElectricByFranck — origine EBF-24AD-74AA-AFC7
 // Le quart, comme une vraie journée de travail :
 //   ▶ Commencer un quart → choisir la checklist du quart (rien n'est coché à ce moment-là) ;
-//   pendant le quart → tâches (avec ou sans WO associé) et observations ;
-//   🏁 Terminer le quart → avertissement s'il reste des tâches en attente, cocher la checklist, note du quart,
-//   rapport (optionnel). Le quart terminé, avec son rapport, est rangé dans Carnet › Quarts passés.
+//   pendant le quart, une seule page → tâches (avec ou sans WO associé, ajoutées à tout moment), notes spéciales,
+//   photos, personnes impliquées, checklist prévue, note du quart (ce qui était bien / pas bien) ;
+//   🏁 Terminer le quart → avertissement s'il reste des tâches en attente, cocher la checklist, rapport (optionnel). Le quart terminé, avec son rapport, est rangé dans Carnet › Quarts passés.
 import * as db from "./db.js";
 import { t, locale } from "./i18n.js";
 import { $, echapper, lireLocal, ecrireLocal, menuContextuel, appuiLongSur } from "./interface.js";
@@ -33,6 +33,8 @@ async function sauver(modif) {
   await db.sauverQuart(cache);
   return cache;
 }
+/** Enregistre une modification du quart en cours (photos, personnes… depuis la page du quart). */
+export const sauverQuart = (modif) => sauver(modif);
 /** Commence un quart avec les éléments de checklist choisis (aucun n'est coché). */
 async function commencerQuart(prevue) {
   const q = { v: 2, debut: Date.now(), checklistPrevue: prevue, checklist: {}, observations: [], aime: [], pasAime: [] };
@@ -76,6 +78,7 @@ export async function rendreChecklistPrevue() {
     return li;
   }));
   $("#checklist-prevue").hidden = !prevuesDe(q).length;
+  $("#resume-checklist").textContent = t("checklist.nElements", { n: String(prevuesDe(q).length) });
 }
 
 // Choix des éléments (au début du quart, ou pour modifier pendant le quart).
@@ -185,7 +188,7 @@ export async function rendreChecklistFin() {
 }
 
 // ---------- Observations marquantes du quart ----------
-export const TYPES_OBSERVATION = ["complication", "comportement", "operationnel", "retard", "securite", "communication", "nonResolu", "prochainQuart"];
+export const TYPES_OBSERVATION = ["general", "complication", "comportement", "operationnel", "retard", "securite", "communication", "nonResolu", "prochainQuart"];
 export async function rendreObservations() {
   const q = await quartOuvert();
   if (!q) return;
@@ -206,7 +209,7 @@ function modifierObservation(id) {
   $("#bloc-observation").hidden = false;
   $("#bloc-observation").dataset.id = id || "";
   const o = id ? cache?.observations?.find((x) => x.id === id) : null;
-  $("#observation-type").value = o?.type || "complication";
+  $("#observation-type").value = o?.type || "general";
   $("#observation-texte").value = o?.texte || "";
   $("#observation-texte").focus();
 }
@@ -272,6 +275,8 @@ export async function rendreNote() {
   puces("#note-positifs", POSITIFS, "aime");
   puces("#note-negatifs", NEGATIFS, "pasAime");
   $("#note-commentaire").value = q.commentaireNote || "";
+  // Section repliée : le résumé montre la note et ce qui a été choisi.
+  $("#resume-note").textContent = [q.note ? `${q.note}/10` : "", q.aime?.length ? `👍 ${q.aime.length}` : "", q.pasAime?.length ? `👎 ${q.pasAime.length}` : ""].filter(Boolean).join(" · ");
 }
 let pause = null;
 $("#note-commentaire").addEventListener("input", (e) => {

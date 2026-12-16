@@ -31,15 +31,14 @@ Un **agent IA optionnel** peut rédiger des réponses à partir des manuels, ave
 
 ## Fonctionnalités
 
-**📋 Quart (écran d'accueil)** : ▶ Commencer → travailler → 🏁 Terminer
+**📋 Quart (écran d'accueil)** : ▶ Commencer → page du quart → 🏁 Terminer
 - **Commencer un quart** : choisir la **checklist** du quart parmi les éléments prédéfinis (cochée à la fin, pas avant).
-- **Tâches** : catégorie (icône), provenance, statut, échéance, collègues, références techniques, **photos** ; un
-  **Work Order** peut être **associé** à n'importe quelle tâche (prolongation, nouveau n°, échéance révisée).
+- **Page du quart** (une seule page) : **tâches** ajoutées à tout moment (＋ flottant), chacune avec ses détails, ses
+  photos et un **Work Order** associé si besoin ; **notes spéciales**, **photos du quart**, **personnes impliquées** ;
+  checklist et **note du quart** (bien / pas bien) dans des listes repliées.
 - **Alarmes des WO en retard** : son, notification, bandeau ; acquitter ≠ fermer ; rappel **Calendrier (.ics)** quand l'app est fermée.
-- **Observations** pendant le quart.
-- **Terminer le quart** : avertissement s'il reste des **tâches en attente**, checklist à cocher, **note du quart**
-  (1 à 10), **rapport optionnel** généré automatiquement, modifiable, à **approuver** avant l'envoi (texte + photos).
-  Le quart et son rapport sont rangés dans le **Carnet**.
+- **Terminer le quart** : avertissement s'il reste des **tâches en attente**, checklist à cocher, **rapport optionnel**
+  généré automatiquement, modifiable, à **approuver** avant l'envoi (texte + photos). Le quart est rangé dans le **Carnet**.
 
 **📚 Manuels**
 - Onglets **Tous · Manuels · Favoris · Signets · Notes surlignées · Historique**, affichage **grille ou liste**.
@@ -165,7 +164,8 @@ Si l'icône de l'app est supprimée, iOS efface tout ce qu'elle contient.
 │   ├── app.js            Démarrage et navigation (menu ☰, gestes)
 │   ├── taches.js         Tâches et Work Orders : formulaire, photos, références, collègues, rappel .ics
 │   ├── alarmes.js        Alarmes des WO en retard (son, notification, bandeau, acquittement)
-│   ├── quart.js          Commencer / terminer un quart, checklist choisie, observations, note du quart
+│   ├── quart.js          Commencer / terminer un quart, checklist choisie, notes spéciales, note du quart
+│   ├── quart-details.js  Photos du quart et personnes impliquées
 │   ├── rapport.js        Fin du quart : tâches en attente, rapport (génération, approbation, envoi)
 │   ├── manuels.js        Ajout guidé, doublons, langue, recherche dans tous les manuels, favoris, sélection
 │   ├── lecteur.js        Lecteur PDF : recherche surlignée, pages, signets, sommaire, reprise

@@ -57,31 +57,32 @@ L'onglet **Agent IA** et tes conversations apparaissent alors dans le menu ☰. 
 - **Appui long** sur un élément (manuel, entrée du carnet, message, conversation) : ses actions.
 
 ### 📋 Quart (écran d'accueil)
-Un quart se déroule en trois temps : **▶ Commencer → travailler → 🏁 Terminer**.
-- **▶ Commencer un quart** : choisis les éléments de **checklist** à faire pendant ce quart (ton choix est proposé la fois
-  suivante). Rien n'est coché à ce moment-là. Appui long sur un élément : modifier, monter, descendre, supprimer ;
-  **＋ Ajouter un élément** pour en créer un.
-- **📋 Tâches** : **＋** crée une tâche (une à la fois) : titre, description, date et heure (remplies toutes seules,
-  modifiables), catégorie (🛠 préventive, 🔧 corrective, 🔍 inspection, 📐 projet, 🩺 dépannage, 📌 autre), provenance
-  (assignée par le superviseur / reçue pendant le quart / suivie d'un quart précédent), statut, échéance, action requise,
-  collègues, références (manuel + page, plan, lien), **photos** (appareil ou photothèque) et notes.
-- **🧾 Work Order associé** : n'importe quelle tâche peut avoir un WO. Coche la case, puis : n° du WO, échéance,
-  prolongation demandée (date), nouveau n°, échéance révisée, commentaires. Le filtre **🧾 Avec WO** les regroupe.
+Un quart se déroule en trois temps : **▶ Commencer → la page du quart → 🏁 Terminer**.
+- **▶ Commencer un quart** : choisis les éléments de **checklist** à faire pendant ce quart (ton choix est reproposé la fois
+  suivante). Rien n'est coché à ce moment-là. Appui long sur un élément : modifier, monter, descendre, supprimer.
+- **La page du quart** (une seule page, de haut en bas) :
+  - **📋 Tâches** : **＋ Tâche**, ou le **＋ orange** toujours visible en bas à droite pour ajouter une tâche **à tout
+    moment** (même au milieu de la nuit). Chaque tâche a ses détails : titre, description, date et heure (remplies toutes
+    seules), catégorie, provenance, statut, échéance, action requise, collègues, références, **photos**, notes.
+    **🧾 Work Order associé** : coche la case pour ajouter le n° de WO, son échéance, une prolongation… **Filtrer** (replié)
+    pour ne voir qu'une catégorie ou les tâches avec WO.
+  - **📝 Notes spéciales du quart** : **＋ Note** (type au choix : note, complication, sécurité, retard, à l'attention du
+    prochain quart…).
+  - **📷 Photos du quart** : appareil photo ou photothèque (en plus des photos dans chaque tâche).
+  - **👥 Personnes impliquées**, **☑ Checklist du quart** et **⭐ Noter le quart** (1 à 10, ce qui était bien / pas bien) :
+    ces listes sont **repliées** ; touche le titre pour les ouvrir. Fermées, elles montrent un résumé (« 8/10 », les noms…).
 - **WO en retard** : alarme sonore, notification (si activée dans Réglages) et **bandeau rouge**. **Acquitter** coupe le
   son, mais le WO reste en retard jusqu'à sa **fermeture**. Une prolongation ou un nouveau n° relance la surveillance.
   ⚠ iOS ne laisse pas une app web sonner **quand elle est fermée** : appui long sur la tâche › **📅 Rappel dans le Calendrier**.
 - **Appui long sur une tâche** : ✎ Modifier · ✅ Fermer le WO / Terminer · ▶ Commencer · ↺ Rouvrir · 📅 Calendrier ·
-  📤 Partager · 🗑 Supprimer. **Appui long sur une photo** : description, remplacer, supprimer.
-- **☑ Checklist** : la liste choisie pour ce quart (**✎ Choisir les éléments** pour la changer). Elle se coche à la fin.
-- **👁 Observations** : complications, sécurité, retards, à l'attention du prochain quart…
-- **🏁 Terminer le quart** :
+  📤 Partager · 🗑 Supprimer. **Appui long sur une photo** : description, (remplacer,) supprimer.
+- **🏁 Terminer le quart** (en bas de la page) :
   1. s'il reste des **tâches en attente**, elles sont listées en rouge (et l'app te le redemande avant de terminer) ;
   2. tu **coches la checklist** ;
-  3. tu donnes la **note du quart** (1 à 10, ce que tu as aimé / pas aimé) ;
-  4. **rapport optionnel** : coche « Rédiger un rapport », il est généré tout seul ; tu le relis, le modifies,
-     l'**approuves** et l'**envoies** (avec les photos si tu veux).
-  Le quart et son rapport sont alors rangés dans **Carnet › 🗂 Quarts passés**. Les tâches en attente restent visibles au
-  quart suivant.
+  3. **rapport optionnel** : coche « Rédiger un rapport », il est généré tout seul (tâches, notes spéciales, photos,
+     personnes, checklist, note du quart) ; tu le relis, le modifies, l'**approuves** et l'**envoies** (photos jointes si tu veux).
+  Le quart est alors rangé dans **Carnet › 🗂 Quarts passés**, avec son rapport et ses photos. Les tâches en attente
+  restent visibles au quart suivant.
 
 ### 📚 Manuels
 - **Onglets** : Tous · 📚 Manuels · ⭐ Favoris · 🔖 Signets · 🖍 Notes surlignées · 🕘 Historique.
@@ -106,7 +107,7 @@ Un quart se déroule en trois temps : **▶ Commencer → travailler → 🏁 Te
 ### 📓 Carnet : ce que tu gardes (reste sur le téléphone)
 **Quart = ta journée en cours. Carnet = ce que tu gardes pour plus tard.**
 - **🗂 Quarts passés** (onglet ouvert par défaut) : chaque fois que tu termines un quart, il est rangé
-  ici avec son rapport (ou, sans rapport, le résumé de ses tâches, observations et note). Touche-le pour le relire ;
+  ici avec son rapport (ou, sans rapport, le résumé de ses tâches, observations et note). Touche-le pour le relire (avec ses photos) ;
   **📤 Partager** pour le renvoyer. Appui long : 📖 Ouvrir · ⭐ Favori · 📤 Partager.
 - **🔧 Notes** : tes notes de dépannage (ce que tu veux retrouver dans 6 mois). **＋** : nouvelle note.
   Appui long : ✎ Modifier · ⭐ Favori · 📤 Partager · ⧉ Dupliquer pour aujourd'hui · 🗑 Supprimer.

@@ -1,5 +1,5 @@
 // S&C ElectricByFranck · © 2026 ElectricByFranck · EBF-24AD-74AA-AFC7 · voir LICENSE.md
-// Démarrage et navigation. L'app : 📋 Quart (accueil : commencer · tâches · checklist · observations · terminer) · 📚 Manuels · 📓 Carnet · ⚙️ Réglages · 💬 Agent IA (optionnel).
+// Démarrage et navigation. L'app : 📋 Quart (accueil : commencer · page du quart · terminer) · 📚 Manuels · 📓 Carnet · ⚙️ Réglages · 💬 Agent IA (optionnel).
 // Tout est stocké sur le téléphone ; seul l'agent IA (si tu l'actives) envoie des pages de manuels à ton service d'IA.
 import * as db from "./db.js";
 import { t, appliquer as appliquerTraductions } from "./i18n.js";
@@ -12,6 +12,7 @@ import * as agentUi from "./agent-ui.js";
 import * as agent from "./agent-local.js";
 import * as taches from "./taches.js";
 import * as quart from "./quart.js";
+import * as details from "./quart-details.js";
 import "./rapport.js"; // 🏁 fin du quart et rapport
 import { initAlarmes, verifier as verifierRetards } from "./alarmes.js";
 // Identifiant d'origine de l'app (sans effet sur son fonctionnement).
@@ -133,8 +134,7 @@ document.addEventListener("touchcancel", () => {
   geste = null;
 });
 
-// ---------- 📋 Quart : ▶ Commencer (aucun quart en cours) ou onglets Tâches · Checklist · Observations ----------
-let ongletQuart = "taches";
+// ---------- 📋 Quart : ▶ Commencer (aucun quart en cours) ou la page du quart (une seule page) ----------
 async function rendreQuart() {
   const q = await quart.quartOuvert();
   $("#quart-accueil").hidden = !!q;
@@ -144,16 +144,19 @@ async function rendreQuart() {
     return;
   }
   quart.majEnTete();
-  for (const b of document.querySelectorAll("#onglets-quart [role=tab]")) b.setAttribute("aria-selected", String(b.dataset.onglet === ongletQuart));
-  for (const p of document.querySelectorAll("#vue-quart .onglet")) p.hidden = p.dataset.onglet !== ongletQuart;
-  if (ongletQuart === "taches") taches.rendre();
-  if (ongletQuart === "checklist") quart.rendreChecklistPrevue();
-  if (ongletQuart === "observations") quart.rendreObservations();
+  taches.rendre();
+  quart.rendreObservations();
+  details.rendrePhotos();
+  details.rendrePersonnes();
+  quart.rendreChecklistPrevue();
+  quart.rendreNote();
 }
-for (const b of document.querySelectorAll("#onglets-quart [role=tab]")) b.onclick = () => { ongletQuart = b.dataset.onglet; rendreQuart(); };
-window.addEventListener("quart", (e) => {
-  if (e.detail?.onglet) { ongletQuart = e.detail.onglet; if (vueCourante !== "quart") afficher("quart"); }
-  if (vueCourante === "quart") rendreQuart();
+// ＋ flottant : ajouter une tâche à tout moment, où qu'on soit dans la page.
+$("#quart-fab").onclick = () => taches.ouvrirFormulaire();
+window.addEventListener("quart", async (e) => {
+  if (e.detail?.onglet && vueCourante !== "quart") afficher("quart");
+  if (vueCourante === "quart") await rendreQuart();
+  if (e.detail?.onglet === "taches") $("#section-taches")?.scrollIntoView({ behavior: "smooth", block: "start" });
   verifierRetards();
 });
 
@@ -175,7 +178,7 @@ majReseau();
 // ✕ dans chaque barre de recherche (vide le champ d'un toucher).
 for (const champ of document.querySelectorAll("input[type=search]")) brancherEffacer(champ);
 taches.initTaches({ changement: () => verifierRetards() });
-initAlarmes({ ouvrirTache: (id) => { afficher("quart"); ongletQuart = "taches"; rendreQuart(); taches.ouvrirFormulaire(id); } });
+initAlarmes({ ouvrirTache: (id) => { afficher("quart"); taches.ouvrirFormulaire(id); } });
 afficher("quart");
 window.addEventListener("langue", majTitre);
 // Une seule fois : l'ancienne Mémoire devient des notes du carnet ; ses pages quittent la recherche (et l'IA).

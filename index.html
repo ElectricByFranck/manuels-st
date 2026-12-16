@@ -39,42 +39,31 @@
     <div id="quart-accueil" class="accueil-quart" hidden>
       <p class="grand-icone" aria-hidden="true">🌅</p>
       <h2 data-i18n="quart.pret">Prêt pour ton quart ?</h2>
-      <p class="reglages-note" data-i18n="quart.pretAide">Commence ton quart et choisis ta checklist. Pendant le quart, note tes tâches et tes observations. À la fin, tu coches la checklist et tu rédiges ton rapport si tu veux ; le quart est alors rangé dans le Carnet.</p>
+      <p class="reglages-note" data-i18n="quart.pretAide">Commence ton quart et choisis ta checklist. Sur la page du quart, ajoute tes tâches à tout moment, tes notes spéciales, tes photos et les personnes impliquées, puis la note du quart. À la fin, tu coches la checklist et tu rédiges ton rapport si tu veux ; le quart est alors rangé dans le Carnet.</p>
       <button id="quart-commencer" type="button" class="pleine" data-i18n="quart.commencer">▶ Commencer un quart</button>
       <p id="quart-attente" class="reglages-note" hidden></p>
     </div>
 
-    <!-- Quart en cours -->
-    <div id="quart-actif" hidden>
-      <div class="entete-quart">
-        <p id="quart-debut" class="quart-debut"></p>
-        <button id="quart-terminer" type="button" class="secondaire" data-i18n="quart.terminer">🏁 Terminer le quart</button>
-      </div>
-      <div class="onglets" role="tablist" id="onglets-quart">
-        <button type="button" role="tab" data-onglet="taches" aria-selected="true" data-i18n="quart.onglet.taches">📋 Tâches</button>
-        <button type="button" role="tab" data-onglet="checklist" aria-selected="false" data-i18n="quart.onglet.checklist">☑ Checklist</button>
-        <button type="button" role="tab" data-onglet="observations" aria-selected="false" data-i18n="quart.onglet.observations">👁 Observations</button>
-      </div>
+    <!-- Quart en cours : une seule page qu'on fait défiler -->
+    <div id="quart-actif" class="page-quart" hidden>
+      <p id="quart-debut" class="quart-debut"></p>
 
-      <div class="onglet" data-onglet="taches" role="tabpanel">
-        <div class="barre-outils">
-          <button id="taches-ajouter" type="button" class="icone" data-i18n-aria-label="taches.nouvelle" aria-label="Nouvelle tâche">＋</button>
-        </div>
-        <div id="taches-filtres" class="filtres defile-x" role="group" data-i18n-aria-label="carnet.filtrer" aria-label="Filtrer"></div>
+      <section class="section-quart" id="section-taches" aria-labelledby="titre-taches">
+        <div class="titre-quart"><h3 id="titre-taches" data-i18n="quart.section.taches">📋 Tâches</h3>
+          <button id="taches-ajouter" type="button" class="secondaire" data-i18n="taches.ajouterCourt">＋ Tâche</button></div>
+        <details class="pli-filtres" id="pli-filtres"><summary id="resume-filtre"></summary>
+          <div id="taches-filtres" class="filtres" role="group" data-i18n-aria-label="carnet.filtrer" aria-label="Filtrer"></div></details>
         <div id="taches-liste" aria-live="polite"></div>
-      </div>
+      </section>
 
-      <div class="onglet" data-onglet="checklist" role="tabpanel" hidden>
-        <p class="reglages-note" data-i18n="checklist.aideQuart">Ta checklist pour ce quart. Tu la coches à la fin du quart.</p>
-        <ul id="checklist-prevue" class="liste-checklist prevue"></ul>
-        <button id="checklist-modifier" type="button" class="secondaire" data-i18n="checklist.modifierQuart">✎ Choisir les éléments</button>
-      </div>
-
-      <div class="onglet" data-onglet="observations" role="tabpanel" hidden>
-              <div id="observations-liste"></div>
+      <section class="section-quart" aria-labelledby="titre-notes-quart">
+        <div class="titre-quart"><h3 id="titre-notes-quart" data-i18n="quart.section.notes">📝 Notes spéciales du quart</h3>
+          <button id="observation-ajouter" type="button" class="secondaire" data-i18n="quart.ajouterNote">＋ Note</button></div>
+        <div id="observations-liste"></div>
         <div id="bloc-observation" class="reglages-carte" hidden>
           <label><span data-i18n="observation.type">Type</span>
             <select id="observation-type">
+              <option value="general" data-i18n="observation.general">📝 Note</option>
               <option value="complication" data-i18n="observation.complication">Complication technique</option>
               <option value="comportement" data-i18n="observation.comportement">Comportement inattendu d'un équipement</option>
               <option value="operationnel" data-i18n="observation.operationnel">Difficulté opérationnelle</option>
@@ -88,9 +77,49 @@
           <div class="deux"><button id="observation-annuler" type="button" class="secondaire" data-i18n="commun.annuler">Annuler</button>
             <button id="observation-valider" type="button" data-i18n="commun.enregistrer">Enregistrer</button></div>
         </div>
-        <button id="observation-ajouter" type="button" class="secondaire" data-i18n="observation.ajouter">＋ Observation</button>
+      </section>
 
-      </div>
+      <section class="section-quart" aria-labelledby="titre-photos-quart">
+        <div class="titre-quart"><h3 id="titre-photos-quart" data-i18n="quart.section.photos">📷 Photos du quart</h3></div>
+        <div id="quart-photos" class="vignettes"></div>
+        <div class="deux">
+          <label class="bouton secondaire"><span data-i18n="photos.prendre">📷 Prendre une photo</span><input id="quart-photo-camera" type="file" accept="image/*" capture="environment" hidden></label>
+          <label class="bouton secondaire"><span data-i18n="photos.choisir">🖼 Depuis la photothèque</span><input id="quart-photo-galerie" type="file" accept="image/*" multiple hidden></label>
+        </div>
+      </section>
+
+      <details class="section-quart pliable">
+        <summary class="titre-quart"><h3 data-i18n="quart.section.personnes">👥 Personnes impliquées</h3><span id="resume-personnes" class="resume-pli"></span></summary>
+        <div class="contenu-pli">
+          <div id="quart-personnes" class="puces"></div>
+          <button id="quart-personne-ajouter" type="button" class="secondaire" data-i18n="quart.ajouterPersonne">＋ Personne</button>
+        </div>
+      </details>
+
+      <details class="section-quart pliable">
+        <summary class="titre-quart"><h3 data-i18n="quart.section.checklist">☑ Checklist du quart</h3><span id="resume-checklist" class="resume-pli"></span></summary>
+        <div class="contenu-pli">
+          <p class="reglages-note" data-i18n="checklist.aideQuart">Tu la coches à la fin du quart.</p>
+          <ul id="checklist-prevue" class="liste-checklist prevue"></ul>
+          <button id="checklist-modifier" type="button" class="secondaire" data-i18n="checklist.modifierQuart">✎ Choisir</button>
+        </div>
+      </details>
+
+      <details class="section-quart pliable">
+        <summary class="titre-quart"><h3 data-i18n="quart.section.note">⭐ Noter le quart</h3><span id="resume-note" class="resume-pli"></span></summary>
+        <div class="contenu-pli">
+          <div id="note-quart" class="note-quart" role="radiogroup" data-i18n-aria-label="note.titre" aria-label="Note du quart"></div>
+          <p class="sous-titre" data-i18n="note.aime">👍 Ce que j'ai aimé</p>
+          <div id="note-positifs" class="puces"></div>
+          <p class="sous-titre" data-i18n="note.pasAime">👎 Ce que je n'ai pas aimé</p>
+          <div id="note-negatifs" class="puces"></div>
+          <textarea id="note-commentaire" rows="2" data-i18n-placeholder="note.autre" placeholder="Autre chose à noter…" data-i18n-aria-label="note.autre" aria-label="Autre chose à noter"></textarea>
+        </div>
+      </details>
+
+      <button id="quart-terminer" type="button" class="pleine" data-i18n="quart.terminer">🏁 Terminer le quart</button>
+      <!-- Ajouter une tâche à tout moment (les tâches arrivent souvent en pleine nuit) -->
+      <button id="quart-fab" type="button" class="bouton-flottant" data-i18n-aria-label="taches.nouvelle" aria-label="Nouvelle tâche">＋</button>
     </div>
   </section>
 
@@ -375,11 +404,11 @@
           <label><span data-i18n="wo.commentaires">Commentaires et informations utiles</span><textarea name="woCommentaires" rows="3"></textarea></label>
         </fieldset>
 
-        <div class="bloc-champ">
-          <span class="etiquette" data-i18n="taches.champ.collegues">Collègues impliqués</span>
+        <details class="bloc-champ pliable-champ">
+          <summary><span class="etiquette" data-i18n="taches.champ.collegues">Collègues impliqués</span><span id="resume-tache-collegues" class="resume-pli"></span></summary>
           <div id="tache-collegues" class="puces"></div>
           <button id="tache-collegue-ajouter" type="button" class="lien" data-i18n="collegues.ajouter">＋ Ajouter un collègue</button>
-        </div>
+        </details>
         <div class="bloc-champ">
           <span class="etiquette" data-i18n="taches.champ.references">Références techniques</span>
           <div id="tache-references"></div>
@@ -482,21 +511,13 @@
       <h3 class="titre-section" data-i18n="fin.etapeChecklist">1. Checklist du quart</h3>
       <div class="progression-checklist"><span id="checklist-progression"></span><progress id="checklist-barre" max="1" value="0"></progress></div>
       <ul id="checklist-liste" class="liste-checklist"></ul>
-      <h3 class="titre-section" data-i18n="fin.etapeNote">2. Note du quart</h3>
-      <div id="note-quart" class="note-quart" role="radiogroup" data-i18n-aria-label="note.titre" aria-label="Note du quart"></div>
-      <p class="sous-titre" data-i18n="note.aime">👍 Ce que j'ai aimé</p>
-      <div id="note-positifs" class="puces"></div>
-      <p class="sous-titre" data-i18n="note.pasAime">👎 Ce que je n'ai pas aimé</p>
-      <div id="note-negatifs" class="puces"></div>
-      <textarea id="note-commentaire" rows="2" data-i18n-placeholder="note.autre" placeholder="Autre chose à noter…" data-i18n-aria-label="note.autre" aria-label="Autre chose à noter"></textarea>
-
-      <h3 class="titre-section" data-i18n="fin.etapeRapport">3. Rapport de fin de quart (optionnel)</h3>
+      <h3 class="titre-section" data-i18n="fin.etapeRapport">2. Rapport de fin de quart (optionnel)</h3>
       <label class="case-option"><input type="checkbox" id="fin-avec-rapport"> <span data-i18n="fin.avecRapport">Rédiger un rapport (il sera gardé dans le Carnet)</span></label>
       <div id="bloc-rapport" hidden>
         <button id="rapport-generer" type="button" class="pleine" data-i18n="rapport.generer">⚙ Générer le rapport</button>
         <textarea id="rapport-texte" rows="16" class="texte-rapport" data-i18n-aria-label="rapport.titre" aria-label="Rapport du matin"></textarea>
         <p id="rapport-etat" class="reglages-note" role="status"></p>
-        <label class="case-option"><input type="checkbox" id="rapport-photos" checked> <span data-i18n="rapport.joindrePhotos">Joindre les photos des tâches</span></label>
+        <label class="case-option"><input type="checkbox" id="rapport-photos" checked> <span data-i18n="rapport.joindrePhotos">Joindre les photos du quart et des tâches</span></label>
         <div class="deux">
           <button id="rapport-approuver" type="button" data-i18n="rapport.approuver">✓ Approuver</button>
           <button id="rapport-copier" type="button" class="secondaire" data-i18n="commun.copier">Copier</button>
@@ -514,7 +535,8 @@
       <span id="quart-passe-titre"></span>
       <button type="button" id="quart-passe-partager" data-i18n="commun.partager">Partager</button>
     </div>
-    <div class="champs"><pre id="quart-passe-texte" class="texte-quart-passe"></pre></div>
+    <div class="champs"><pre id="quart-passe-texte" class="texte-quart-passe"></pre>
+      <div id="quart-passe-photos" class="vignettes"></div></div>
   </div>
 
   <!-- Lecteur de manuel -->
